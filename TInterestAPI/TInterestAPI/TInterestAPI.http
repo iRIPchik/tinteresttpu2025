@@ -1,0 +1,6 @@
+@TInterestAPI_HostAddress = http://localhost:5084
+
+GET {{TInterestAPI_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
