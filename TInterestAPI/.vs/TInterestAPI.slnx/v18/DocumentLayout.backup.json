@@ -3,16 +3,16 @@
   "WorkspaceRootPath": "C:\\Users\\egor-\\tinteresttpu2025\\TInterestAPI\\",
   "Documents": [
     {
+      "AbsoluteMoniker": "D:0:0:{6447DBF1-FCA7-C132-D002-7CC8C68BC10D}|TInterestAPI\\TInterestAPI.csproj|c:\\users\\egor-\\tinteresttpu2025\\tinterestapi\\tinterestapi\\appsettings.json||{90A6B3A7-C1A3-4009-A288-E2FF89E96FA0}",
+      "RelativeMoniker": "D:0:0:{6447DBF1-FCA7-C132-D002-7CC8C68BC10D}|TInterestAPI\\TInterestAPI.csproj|solutionrelative:tinterestapi\\appsettings.json||{90A6B3A7-C1A3-4009-A288-E2FF89E96FA0}"
+    },
+    {
       "AbsoluteMoniker": "D:0:0:{6447DBF1-FCA7-C132-D002-7CC8C68BC10D}|TInterestAPI\\TInterestAPI.csproj|c:\\users\\egor-\\tinteresttpu2025\\tinterestapi\\tinterestapi\\program.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
       "RelativeMoniker": "D:0:0:{6447DBF1-FCA7-C132-D002-7CC8C68BC10D}|TInterestAPI\\TInterestAPI.csproj|solutionrelative:tinterestapi\\program.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
     {
       "AbsoluteMoniker": "D:0:0:{6447DBF1-FCA7-C132-D002-7CC8C68BC10D}|TInterestAPI\\TInterestAPI.csproj|c:\\users\\egor-\\tinteresttpu2025\\tinterestapi\\tinterestapi\\controllers\\matchingcontroller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
       "RelativeMoniker": "D:0:0:{6447DBF1-FCA7-C132-D002-7CC8C68BC10D}|TInterestAPI\\TInterestAPI.csproj|solutionrelative:tinterestapi\\controllers\\matchingcontroller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
-    },
-    {
-      "AbsoluteMoniker": "D:0:0:{6447DBF1-FCA7-C132-D002-7CC8C68BC10D}|TInterestAPI\\TInterestAPI.csproj|c:\\users\\egor-\\tinteresttpu2025\\tinterestapi\\tinterestapi\\appsettings.json||{90A6B3A7-C1A3-4009-A288-E2FF89E96FA0}",
-      "RelativeMoniker": "D:0:0:{6447DBF1-FCA7-C132-D002-7CC8C68BC10D}|TInterestAPI\\TInterestAPI.csproj|solutionrelative:tinterestapi\\appsettings.json||{90A6B3A7-C1A3-4009-A288-E2FF89E96FA0}"
     },
     {
       "AbsoluteMoniker": "D:0:0:{6447DBF1-FCA7-C132-D002-7CC8C68BC10D}|TInterestAPI\\TInterestAPI.csproj|c:\\users\\egor-\\tinteresttpu2025\\tinterestapi\\tinterestapi\\properties\\launchsettings.json||{90A6B3A7-C1A3-4009-A288-E2FF89E96FA0}",
@@ -96,7 +96,7 @@
       "DocumentGroups": [
         {
           "DockedWidth": 200,
-          "SelectedChildIndex": 9,
+          "SelectedChildIndex": 10,
           "Children": [
             {
               "$type": "Bookmark",
@@ -104,7 +104,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 1,
+              "DocumentIndex": 2,
               "Title": "MatchingController.cs",
               "DocumentMoniker": "C:\\Users\\egor-\\tinteresttpu2025\\TInterestAPI\\TInterestAPI\\Controllers\\MatchingController.cs",
               "RelativeDocumentMoniker": "TInterestAPI\\Controllers\\MatchingController.cs",
@@ -200,7 +200,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 0,
+              "DocumentIndex": 1,
               "Title": "Program.cs",
               "DocumentMoniker": "C:\\Users\\egor-\\tinteresttpu2025\\TInterestAPI\\TInterestAPI\\Program.cs",
               "RelativeDocumentMoniker": "TInterestAPI\\Program.cs",
@@ -213,7 +213,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 2,
+              "DocumentIndex": 0,
               "Title": "appsettings.json",
               "DocumentMoniker": "C:\\Users\\egor-\\tinteresttpu2025\\TInterestAPI\\TInterestAPI\\appsettings.json",
               "RelativeDocumentMoniker": "TInterestAPI\\appsettings.json",
@@ -221,7 +221,8 @@
               "RelativeToolTip": "TInterestAPI\\appsettings.json",
               "ViewState": "AgIAAAAAAAAAAAAAAAAAABsAAAAAAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.001642|",
-              "WhenOpened": "2025-12-04T06:10:32.258Z"
+              "WhenOpened": "2025-12-04T06:10:32.258Z",
+              "EditorCaption": ""
             },
             {
               "$type": "Document",
@@ -349,7 +350,7 @@
               "Title": "dbo.OnboardingAnswers.sql",
               "DocumentMoniker": "ViewDataWindow_MSSQL__/_localdb__MSSQLLocalDB/TInterestDb/True/SqlTable/dbo.OnboardingAnswers.sql",
               "ToolTip": "ViewDataWindow_MSSQL__/_localdb__MSSQLLocalDB/TInterestDb/True/SqlTable/dbo.OnboardingAnswers.sql",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.002897|",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000826|",
               "WhenOpened": "2025-12-04T08:52:51.104Z"
             },
             {
@@ -358,7 +359,7 @@
               "Title": "dbo.AspNetUsers.sql",
               "DocumentMoniker": "ViewDataWindow_MSSQL__/_localdb__MSSQLLocalDB/TInterestDb/True/SqlTable/dbo.AspNetUsers.sql",
               "ToolTip": "ViewDataWindow_MSSQL__/_localdb__MSSQLLocalDB/TInterestDb/True/SqlTable/dbo.AspNetUsers.sql",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.002897|",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000826|",
               "WhenOpened": "2025-12-04T07:40:25.573Z"
             }
           ]
