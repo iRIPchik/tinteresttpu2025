@@ -12,15 +12,15 @@ using TInterestAPI.Data;
 namespace TInterestAPI.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20251123104054_InitialCreate")]
-    partial class InitialCreate
+    [Migration("20251204095919_AddBioToUser")]
+    partial class AddBioToUser
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.0")
+                .HasAnnotation("ProductVersion", "9.0.0")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -158,7 +158,7 @@ namespace TInterestAPI.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
-            modelBuilder.Entity("TInterestAPI.Models.ApplicationUser", b =>
+            modelBuilder.Entity("TInterestAPI.Data.ApplicationUser", b =>
                 {
                     b.Property<string>("Id")
                         .HasColumnType("nvarchar(450)");
@@ -167,6 +167,9 @@ namespace TInterestAPI.Migrations
                         .HasColumnType("int");
 
                     b.Property<string>("AvatarUrl")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Bio")
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("ConcurrencyStamp")
@@ -184,6 +187,9 @@ namespace TInterestAPI.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<bool>("IsOnboardingCompleted")
+                        .HasColumnType("bit");
+
                     b.Property<string>("LastName")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
@@ -193,6 +199,10 @@ namespace TInterestAPI.Migrations
 
                     b.Property<DateTimeOffset?>("LockoutEnd")
                         .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Nickname")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
 
                     b.Property<string>("NormalizedEmail")
                         .HasMaxLength(256)
@@ -211,6 +221,9 @@ namespace TInterestAPI.Migrations
                     b.Property<bool>("PhoneNumberConfirmed")
                         .HasColumnType("bit");
 
+                    b.Property<DateTime>("RegisteredAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("SecurityStamp")
                         .HasColumnType("nvarchar(max)");
 
@@ -223,6 +236,9 @@ namespace TInterestAPI.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("Nickname")
+                        .IsUnique();
+
                     b.HasIndex("NormalizedEmail")
                         .HasDatabaseName("EmailIndex");
 
@@ -234,7 +250,7 @@ namespace TInterestAPI.Migrations
                     b.ToTable("AspNetUsers", (string)null);
                 });
 
-            modelBuilder.Entity("TInterestAPI.Models.Profile", b =>
+            modelBuilder.Entity("TInterestAPI.Data.OnboardingAnswer", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -242,52 +258,13 @@ namespace TInterestAPI.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<string>("About")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("AvatarUrl")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("City")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("Phone")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<DateTime>("UpdatedAt")
+                    b.Property<DateTime>("AnsweredAt")
                         .HasColumnType("datetime2");
 
-                    b.Property<string>("UserId")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(450)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("UserId")
-                        .IsUnique();
-
-                    b.ToTable("Profiles");
-                });
-
-            modelBuilder.Entity("TInterestAPI.Models.Questionnaire", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
+                    b.Property<int>("QuestionId")
                         .HasColumnType("int");
 
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<decimal>("DesiredSalary")
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<string>("Education")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<bool>("IsPublic")
-                        .HasColumnType("bit");
-
-                    b.Property<string>("Skills")
+                    b.PrimitiveCollection<string>("SelectedOptionIds")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
@@ -297,10 +274,9 @@ namespace TInterestAPI.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("UserId")
-                        .IsUnique();
+                    b.HasIndex("UserId");
 
-                    b.ToTable("Questionnaires");
+                    b.ToTable("OnboardingAnswers");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
@@ -314,7 +290,7 @@ namespace TInterestAPI.Migrations
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserClaim<string>", b =>
                 {
-                    b.HasOne("TInterestAPI.Models.ApplicationUser", null)
+                    b.HasOne("TInterestAPI.Data.ApplicationUser", null)
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -323,7 +299,7 @@ namespace TInterestAPI.Migrations
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserLogin<string>", b =>
                 {
-                    b.HasOne("TInterestAPI.Models.ApplicationUser", null)
+                    b.HasOne("TInterestAPI.Data.ApplicationUser", null)
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -338,7 +314,7 @@ namespace TInterestAPI.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("TInterestAPI.Models.ApplicationUser", null)
+                    b.HasOne("TInterestAPI.Data.ApplicationUser", null)
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -347,40 +323,27 @@ namespace TInterestAPI.Migrations
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserToken<string>", b =>
                 {
-                    b.HasOne("TInterestAPI.Models.ApplicationUser", null)
+                    b.HasOne("TInterestAPI.Data.ApplicationUser", null)
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("TInterestAPI.Models.Profile", b =>
+            modelBuilder.Entity("TInterestAPI.Data.OnboardingAnswer", b =>
                 {
-                    b.HasOne("TInterestAPI.Models.ApplicationUser", "User")
-                        .WithOne("Profile")
-                        .HasForeignKey("TInterestAPI.Models.Profile", "UserId")
+                    b.HasOne("TInterestAPI.Data.ApplicationUser", "User")
+                        .WithMany("OnboardingAnswers")
+                        .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
                     b.Navigation("User");
                 });
 
-            modelBuilder.Entity("TInterestAPI.Models.Questionnaire", b =>
+            modelBuilder.Entity("TInterestAPI.Data.ApplicationUser", b =>
                 {
-                    b.HasOne("TInterestAPI.Models.ApplicationUser", "User")
-                        .WithOne("Questionnaire")
-                        .HasForeignKey("TInterestAPI.Models.Questionnaire", "UserId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("User");
-                });
-
-            modelBuilder.Entity("TInterestAPI.Models.ApplicationUser", b =>
-                {
-                    b.Navigation("Profile");
-
-                    b.Navigation("Questionnaire");
+                    b.Navigation("OnboardingAnswers");
                 });
 #pragma warning restore 612, 618
         }

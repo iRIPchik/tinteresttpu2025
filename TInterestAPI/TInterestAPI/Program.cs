@@ -2,30 +2,69 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using Microsoft.OpenApi.Models;
+using System.Net;
 using System.Text;
 using TInterestAPI.Data;
 using TInterestAPI.Models;
-using NSwag.Generation.Processors.Security;
+using TInterestAPI.Services;
+
+// ⭐ 1. ФИКС НА СИСТЕМНОМ УРОВНЕ - ОТКЛЮЧАЕМ HTTPS
+Environment.SetEnvironmentVariable("ASPNETCORE_URLS", "http://localhost:7031");
 
 var builder = WebApplication.CreateBuilder(args);
 
-// База данных
-builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+// ⭐ 2. ЯВНО НАСТРАИВАЕМ KESTREL ТОЛЬКО НА HTTP
+builder.WebHost.ConfigureKestrel(serverOptions =>
+{
+    // Очищаем все стандартные настройки
+    serverOptions.Limits.MaxConcurrentConnections = 100;
 
-// Identity
+    // ТОЛЬКО HTTP порт 7031
+    serverOptions.Listen(IPAddress.Loopback, 7031);    // localhost
+    serverOptions.Listen(IPAddress.Any, 7031);         // все сетевые интерфейсы
+});
+
+// ⭐ 3. ОТКЛЮЧАЕМ HTTPS РЕДИРЕКТЫ
+builder.Services.AddHttpsRedirection(options =>
+{
+    options.HttpsPort = null; // Полностью отключаем
+});
+
+// ──────────────────────────────────────────────────────────────
+// БАЗА ДАННЫХ (Supabase)
+// ──────────────────────────────────────────────────────────────
+builder.Services.AddDbContext<AppDbContext>(options =>
+    options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
+
+// ──────────────────────────────────────────────────────────────
+// IDENTITY
+// ──────────────────────────────────────────────────────────────
 builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
 {
-    options.Password.RequireDigit = false;
-    options.Password.RequireNonAlphanumeric = false;
-    options.Password.RequireUppercase = false;
+    options.SignIn.RequireConfirmedEmail = true;
+    options.Password.RequireDigit = true;
     options.Password.RequiredLength = 6;
+    options.User.RequireUniqueEmail = true;
 })
-    .AddEntityFrameworkStores<AppDbContext>()
-    .AddDefaultTokenProviders();
+.AddEntityFrameworkStores<AppDbContext>()
+.AddDefaultTokenProviders();
 
+// ──────────────────────────────────────────────────────────────
+// SMTP (Mail.ru - исправленный порт)
+// ──────────────────────────────────────────────────────────────
+builder.Services.Configure<SmtpSettings>(builder.Configuration.GetSection("SmtpSettings"));
+builder.Services.AddScoped<ICustomEmailSender, EmailSender>();
+
+// ⭐ 4. КОРРЕКТНЫЕ НАСТРОЙКИ ДЛЯ MAIL.RU
+// Mail.ru использует порт 465 с SSL или порт 587 с STARTTLS
+// В вашем appsettings.json порт 465 - это правильно для SSL
+
+// ──────────────────────────────────────────────────────────────
 // JWT
-var key = Encoding.UTF8.GetBytes(builder.Configuration["Jwt:Key"]!);
+// ──────────────────────────────────────────────────────────────
+var jwtKey = builder.Configuration["Jwt:Key"] ?? "MySuperSecretKey1234567890_AtLeast32Characters_abcdef1234567890";
+
 builder.Services.AddAuthentication(options =>
 {
     options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
@@ -39,153 +78,146 @@ builder.Services.AddAuthentication(options =>
         ValidateAudience = true,
         ValidateLifetime = true,
         ValidateIssuerSigningKey = true,
-        ValidIssuer = builder.Configuration["Jwt:Issuer"],
-        ValidAudience = builder.Configuration["Jwt:Audience"],
-        IssuerSigningKey = new SymmetricSecurityKey(key)
+        ValidIssuer = builder.Configuration["Jwt:Issuer"] ?? "TInterestAPI",
+        ValidAudience = builder.Configuration["Jwt:Audience"] ?? "TInterestUsers",
+        IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey))
     };
+});
+
+builder.Services.AddAuthorization();
+
+// ──────────────────────────────────────────────────────────────
+// SWAGGER (упрощенная конфигурация)
+// ──────────────────────────────────────────────────────────────
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen(c =>
+{
+    c.SwaggerDoc("v1", new OpenApiInfo
+    {
+        Title = "TInterest API",
+        Version = "v1",
+        Description = "Pinterest-клон на .NET 9 с Supabase",
+        Contact = new OpenApiContact
+        {
+            Name = "TInterest Team",
+            Email = "tinterest@mail.ru"
+        }
+    });
+
+    c.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+    {
+        Name = "Authorization",
+        Type = SecuritySchemeType.Http,
+        Scheme = "bearer",
+        BearerFormat = "JWT",
+        In = ParameterLocation.Header,
+        Description = "Введите JWT токен: Bearer {ваш_токен}"
+    });
+
+    c.AddSecurityRequirement(new OpenApiSecurityRequirement
+    {
+        {
+            new OpenApiSecurityScheme
+            {
+                Reference = new OpenApiReference
+                {
+                    Type = ReferenceType.SecurityScheme,
+                    Id = "Bearer"
+                }
+            },
+            Array.Empty<string>()
+        }
+    });
 });
 
 builder.Services.AddControllers();
 
-
+// ⭐ 5. CORS ДЛЯ ФРОНТЕНДА
 builder.Services.AddCors(options =>
-    options.AddPolicy("AllowAll", p => p.AllowAnyOrigin().AllowAnyMethod().AllowAnyHeader()));
-
-
-builder.Services.AddOpenApiDocument(document =>
 {
-    document.Title = "TInterestAPI";
-    document.Version = "v1";
-
-    document.AddSecurity("Bearer", new NSwag.OpenApiSecurityScheme
+    options.AddPolicy("AllowFrontend", policy =>
     {
-        Type = NSwag.OpenApiSecuritySchemeType.Http,
-        Scheme = "bearer",
-        Name = "Authorization",
-        In = NSwag.OpenApiSecurityApiKeyLocation.Header,
-        BearerFormat = "JWT",
-        Description = "JWT Authorization. Вставь: Bearer {токен}"
+        policy.WithOrigins("http://localhost:3000")  // React
+              .AllowAnyHeader()
+              .AllowAnyMethod()
+              .AllowCredentials();
     });
-
-    document.DocumentProcessors.Add(new SecurityDefinitionAppender(
-        "Bearer",
-        Enumerable.Empty<string>(),
-        new NSwag.OpenApiSecurityScheme
-        {
-            Type = NSwag.OpenApiSecuritySchemeType.Http,
-            Scheme = "bearer",
-            Name = "Authorization",
-            In = NSwag.OpenApiSecurityApiKeyLocation.Header
-        }));
 });
 
 var app = builder.Build();
 
-if (app.Environment.IsDevelopment())
+// ──────────────────────────────────────────────────────────────
+// MIDDLEWARE
+// ──────────────────────────────────────────────────────────────
+
+// 1. CORS (первым!)
+app.UseCors("AllowFrontend");
+
+// 2. Статические файлы
+app.UseStaticFiles();
+
+// ⭐ 6. НЕТ HTTPS РЕДИРЕКТА!
+// НИКАКОГО app.UseHttpsRedirection() ЗДЕСЬ!
+
+// 3. Swagger
+app.UseSwagger();
+app.UseSwaggerUI(c =>
 {
-    app.UseOpenApi();
-    app.UseSwaggerUi();  
-}
+    c.SwaggerEndpoint("/swagger/v1/swagger.json", "TInterest API v1");
+    c.RoutePrefix = "swagger";
 
-using (var scope = app.Services.CreateScope())
-{
-    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    // Явно указываем HTTP схему
+    c.ConfigObject.AdditionalItems["schemes"] = new[] { "http" };
+});
 
-    if (!db.Questions.Any())
-    {
-        var questions = new List<Question>
-        {
-            new Question
-            {
-                Text = "Ваш пол?",
-                Type = "radio",
-                Options = new List<QuestionOption>
-                {
-                    new() { Text = "Мужской" },
-                    new() { Text = "Женский" }
-                }
-            },
-            new Question
-            {
-                Text = "Сколько вам лет?",
-                Type = "radio",
-                Options = new List<QuestionOption>
-                {
-                    new() { Text = "18–24" },
-                    new() { Text = "25–34" },
-                    new() { Text = "35–44" },
-                    new() { Text = "45+" }
-                }
-            },
-            new Question
-            {
-                Text = "Ваш город?",
-                Type = "radio",
-                Options = new List<QuestionOption>
-                {
-                    new() { Text = "Москва" },
-                    new() { Text = "Санкт-Петербург" },
-                    new() { Text = "Другой город в России" },
-                    new() { Text = "За границей" },
-                    new() { Text = "Удалённо (любой город)" }
-                }
-            },
-            new Question
-            {
-                Text = "Какой у вас опыт работы?",
-                Type = "radio",
-                Options = new List<QuestionOption>
-                {
-                    new() { Text = "Нет опыта" },
-                    new() { Text = "Менее 1 года" },
-                    new() { Text = "1–3 года" },
-                    new() { Text = "3–5 лет" },
-                    new() { Text = "Более 5 лет" }
-                }
-            },
-            new Question
-            {
-                Text = "Чем вы увлекаетесь? (можно несколько)",
-                Type = "checkbox",
-                Options = new List<QuestionOption>
-                {
-                    new() { Text = "Спорт и фитнес" },
-                    new() { Text = "Путешествия" },
-                    new() { Text = "Музыка" },
-                    new() { Text = "Кино и сериалы" },
-                    new() { Text = "Книги" },
-                    new() { Text = "Игры" },
-                    new() { Text = "Готовка" },
-                    new() { Text = "Фотография" }
-                }
-            },
-            new Question
-            {
-                Text = "Какую зарплату вы хотите (в месяц)?",
-                Type = "radio",
-                Options = new List<QuestionOption>
-                {
-                    new() { Text = "До 100 000 ₽" },
-                    new() { Text = "100 000 – 200 000 ₽" },
-                    new() { Text = "200 000 – 350 000 ₽" },
-                    new() { Text = "350 000 – 500 000 ₽" },
-                    new() { Text = "Более 500 000 ₽" }
-                }
-            }
-        };
-
-        db.Questions.AddRange(questions);
-        await db.SaveChangesAsync();
-    }
-}
-
-app.UseHttpsRedirection();
-app.UseStaticFiles(); 
-
-app.UseCors("AllowAll");
+// 4. Аутентификация и авторизация
 app.UseAuthentication();
 app.UseAuthorization();
 
+// 5. Контроллеры
 app.MapControllers();
+
+// ──────────────────────────────────────────────────────────────
+// МИГРАЦИИ БАЗЫ ДАННЫХ
+// ──────────────────────────────────────────────────────────────
+using var scope = app.Services.CreateScope();
+var services = scope.ServiceProvider;
+
+try
+{
+    var context = services.GetRequiredService<AppDbContext>();
+    var userManager = services.GetRequiredService<UserManager<ApplicationUser>>();
+
+    // Проверяем есть ли ожидающие миграции
+    var pendingMigrations = context.Database.GetPendingMigrations();
+    if (pendingMigrations.Any())
+    {
+        Console.WriteLine($"Применяем миграции: {string.Join(", ", pendingMigrations)}");
+        await context.Database.MigrateAsync();
+        Console.WriteLine("Миграции применены успешно");
+    }
+    else
+    {
+        Console.WriteLine("База данных актуальна, миграции не требуются");
+    }
+
+    // Заполняем тестовыми данными
+    Console.WriteLine("Загружаем начальные данные...");
+    await SeedData.InitializeAsync(userManager, context);
+    Console.WriteLine("Начальные данные загружены");
+}
+catch (Exception ex)
+{
+    var logger = services.GetRequiredService<ILogger<Program>>();
+    logger.LogError(ex, "Ошибка при настройке базы данных");
+    // Не бросаем исключение, чтобы приложение могло запуститься
+}
+
+// ──────────────────────────────────────────────────────────────
+// ИНФОРМАЦИЯ О ЗАПУСКЕ
+// ──────────────────────────────────────────────────────────────
+Console.WriteLine("TInterest API ЗАПУЩЕН УСПЕШНО!");
+Console.WriteLine($"Swagger UI(Нужно перейти по этой ссылке): http://localhost:7031/swagger");
+
 
 app.Run();

@@ -1,71 +1,75 @@
 ﻿using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using System.Text.Json;
 using TInterestAPI.Models;
 
-namespace TInterestAPI.Data
+namespace TInterestAPI.Data;
+
+public class AppDbContext : IdentityDbContext<ApplicationUser>
 {
-    public class AppDbContext : IdentityDbContext<ApplicationUser>
+    public AppDbContext(DbContextOptions<AppDbContext> options) : base(options) { }
+
+    // ──────────────────────────────────────────────────────────────
+    //   Таблицы приложения
+    // ──────────────────────────────────────────────────────────────
+
+    public DbSet<OnboardingAnswer> OnboardingAnswers => Set<OnboardingAnswer>();
+    public DbSet<Like> Likes => Set<Like>();
+
+    // ──────────────────────────────────────────────────────────────
+    //   Fluent API — конфигурация моделей
+    // ──────────────────────────────────────────────────────────────
+
+    protected override void OnModelCreating(ModelBuilder builder)
     {
-        public AppDbContext(DbContextOptions<AppDbContext> options)
-            : base(options)
-        {
-        }
+        // Identity MUST go first
+        base.OnModelCreating(builder);
 
+        // ──────────────────────────────────────────────────────────────
+        //   Пользователь (ApplicationUser)
+        // ──────────────────────────────────────────────────────────────
 
-        public DbSet<Profile> Profiles { get; set; } = null!;
-        public DbSet<Questionnaire> Questionnaires { get; set; } = null!;
+        builder.Entity<ApplicationUser>()
+            .HasIndex(u => u.Nickname)
+            .IsUnique();
 
-        public DbSet<Question> Questions { get; set; } = null!;
-        public DbSet<QuestionOption> QuestionOptions { get; set; } = null!;
-        public DbSet<UserAnswer> UserAnswers { get; set; } = null!;
+        // ──────────────────────────────────────────────────────────────
+        //   OnboardingAnswer (JSONB для PostgreSQL)
+        // ──────────────────────────────────────────────────────────────
 
-        protected override void OnModelCreating(ModelBuilder builder)
-        {
-            base.OnModelCreating(builder);
+        builder.Entity<OnboardingAnswer>(ConfigureOnboardingAnswer);
 
+        // ──────────────────────────────────────────────────────────────
+        //   Like (лайки)
+        // ──────────────────────────────────────────────────────────────
 
-            builder.Entity<Profile>()
-                .HasOne(p => p.User)
-                .WithOne(u => u.Profile)
-                .HasForeignKey<Profile>(p => p.UserId)
-                .OnDelete(DeleteBehavior.Cascade);
+        builder.Entity<Like>()
+            .HasOne(l => l.FromUser)
+            .WithMany()
+            .HasForeignKey(l => l.FromUserId)
+            .OnDelete(DeleteBehavior.NoAction);
 
-            builder.Entity<Questionnaire>()
-                .HasOne(q => q.User)
-                .WithOne(u => u.Questionnaire)
-                .HasForeignKey<Questionnaire>(q => q.UserId)
-                .OnDelete(DeleteBehavior.Cascade);
+        builder.Entity<Like>()
+            .HasOne(l => l.ToUser)
+            .WithMany()
+            .HasForeignKey(l => l.ToUserId)
+            .OnDelete(DeleteBehavior.NoAction);
 
-
-            builder.Entity<QuestionOption>()
-                .HasOne(qo => qo.Question)
-                .WithMany(q => q.Options)
-                .HasForeignKey(qo => qo.QuestionId)
-                .OnDelete(DeleteBehavior.Cascade);
-
-            builder.Entity<UserAnswer>()
-                .HasOne(ua => ua.User)
-                .WithMany(u => u.UserAnswers)
-                .HasForeignKey(ua => ua.UserId)
-                .OnDelete(DeleteBehavior.Cascade);
-
-            builder.Entity<UserAnswer>()
-                .HasOne(ua => ua.Question)
-                .WithMany(q => q.UserAnswers)
-                .HasForeignKey(ua => ua.QuestionId)
-                .OnDelete(DeleteBehavior.Restrict);   
-
- 
-            builder.Entity<UserAnswer>()
-                .HasOne(ua => ua.SelectedOption)
-                .WithMany()
-                .HasForeignKey(ua => ua.SelectedOptionId)
-                .OnDelete(DeleteBehavior.SetNull);
-
-
-            builder.Entity<Questionnaire>()
-                .Property(q => q.DesiredSalary)
-                .HasColumnType("decimal(18,2)");
-        }
+        builder.Entity<Like>()
+            .HasIndex(l => new { l.FromUserId, l.ToUserId })
+            .IsUnique();
     }
+
+    private void ConfigureOnboardingAnswer(EntityTypeBuilder<OnboardingAnswer> builder)
+    {
+        builder.HasKey(a => a.Id); // Явный PK
+        builder.Property(a => a.SelectedOptionIdsJson)
+               .HasColumnType("jsonb")
+               .IsRequired();
+
+        builder.Property(a => a.AnsweredAt)
+               .IsRequired(); // Для SeedData
+    }
+
 }
