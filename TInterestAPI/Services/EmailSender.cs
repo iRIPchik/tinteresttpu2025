@@ -33,7 +33,7 @@ public class EmailSender : ICustomEmailSender
         var message = new MimeMessage();
 
         // От кого письмо
-        message.From.Add(MailboxAddress.Parse(_settings.Username));
+        message.From.Add(new MailboxAddress("T-Interest", _settings.Username));
 
         // Кому письмо
         message.To.Add(MailboxAddress.Parse(email));

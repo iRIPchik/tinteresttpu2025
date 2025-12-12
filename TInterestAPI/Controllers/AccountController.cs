@@ -73,8 +73,7 @@ public class AccountController : ControllerBase
         // Генерация токена подтверждения email
         var token = await _userManager.GenerateEmailConfirmationTokenAsync(user);
         var encoded = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(token));
-        var callbackUrl = Url.Action(nameof(ConfirmEmail), "Account",
-            new { userId = user.Id, token = encoded }, Request.Scheme)!;
+        var callbackUrl = Url.Link("ConfirmEmailRoute", new { userId = user.Id, token = encoded });
 
         // Отправка письма с подтверждением
         try
@@ -130,7 +129,7 @@ public class AccountController : ControllerBase
     //
     // Подтверждение email по ссылке из письма.
     // 
-    [HttpGet("confirm-email")]
+    [HttpGet("confirm-email", Name = "ConfirmEmailRoute")]
     public async Task<IActionResult> ConfirmEmail(string userId, string token)
     {
         if (string.IsNullOrEmpty(userId) || string.IsNullOrEmpty(token))
