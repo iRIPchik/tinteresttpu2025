@@ -180,7 +180,6 @@ public class LikesController : ControllerBase
             t.l1.ToUser.FirstName,
             t.l1.ToUser.Bio,
             AvatarUrl = t.l1.ToUser.AvatarUrl ?? "/avatars/default-avatar.jpg",
-
             LikedAtByMe = t.l1.CreatedAt,
             LikedAtByThem = t.l2.CreatedAt,
 
