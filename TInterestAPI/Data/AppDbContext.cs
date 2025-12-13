@@ -19,6 +19,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<Like> Likes => Set<Like>();
     public DbSet<Friendship> Friendships => Set<Friendship>();
     public DbSet<ProfileView> ProfileViews => Set<ProfileView>();
+    public DbSet<UserAvatar> UserAvatars => Set<UserAvatar>();
 
     // ──────────────────────────────────────────────────────────────
     // Fluent API — конфигурация моделей
@@ -78,9 +79,28 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
             entity.HasIndex(l => new { l.FromUserId, l.ToUserId })
                   .IsUnique();
         });
+
+        builder.Entity<Friendship>(entity =>
+        {
+            entity.HasIndex(f => f.PairKey).IsUnique();
+        });
+
         builder.Entity<ProfileView>()
         .HasIndex(v => v.ViewerId);
         builder.Entity<ProfileView>()
             .HasIndex(v => new { v.ViewerId, v.ViewedAt });
+
+        builder.Entity<UserAvatar>(entity =>
+        {
+            entity.HasKey(a => a.Id);
+
+            entity.HasIndex(a => new { a.UserId, a.CreatedAt });
+
+            entity.HasOne(a => a.User)
+                  .WithMany()
+                  .HasForeignKey(a => a.UserId)
+                  .OnDelete(DeleteBehavior.Cascade);
+        });
+
     }
 }

@@ -266,6 +266,10 @@ namespace TInterestAPI.Migrations
                     b.Property<DateTime>("BecameFriendsAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("PairKey")
+                        .IsRequired()
+                        .HasColumnType("text");
+
                     b.Property<string>("UserId1")
                         .IsRequired()
                         .HasColumnType("text");
@@ -275,6 +279,9 @@ namespace TInterestAPI.Migrations
                         .HasColumnType("text");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("PairKey")
+                        .IsUnique();
 
                     b.ToTable("Friendships");
                 });
@@ -369,6 +376,35 @@ namespace TInterestAPI.Migrations
                     b.ToTable("ProfileViews");
                 });
 
+            modelBuilder.Entity("TInterestAPI.Data.UserAvatar", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsPrimary")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Url")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "CreatedAt");
+
+                    b.ToTable("UserAvatars");
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
                 {
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole", null)
@@ -443,6 +479,17 @@ namespace TInterestAPI.Migrations
                 {
                     b.HasOne("TInterestAPI.Data.ApplicationUser", "User")
                         .WithMany("OnboardingAnswers")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("TInterestAPI.Data.UserAvatar", b =>
+                {
+                    b.HasOne("TInterestAPI.Data.ApplicationUser", "User")
+                        .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();

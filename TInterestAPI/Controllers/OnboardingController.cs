@@ -32,165 +32,133 @@ public class OnboardingController : ControllerBase
         return Ok(new { showOnboarding = !user.IsOnboardingCompleted });
     }
 
-    // 2️ Получить текущий вопрос онбординга
-    [HttpGet("question")]
-    public async Task<IActionResult> GetCurrentQuestion()
-    {
-        var user = await _userManager.GetUserAsync(User);
-        if (user.IsOnboardingCompleted)
-            return Ok(new { completed = true });
-
-        var answeredCount = await _context.OnboardingAnswers
-            .CountAsync(a => a.UserId == user.Id);
-
-        // Если ответы заполнены — помечаем онбординг завершённым
-        if (answeredCount >= OnboardingData.Questions.Count)
-        {
-            user.IsOnboardingCompleted = true;
-            await _userManager.UpdateAsync(user);
-            return Ok(new { completed = true, message = "Добро пожаловать в TInterest!" });
-        }
-
-        var question = OnboardingData.Questions[answeredCount];
-
-        return Ok(new
-        {
-            currentStep = answeredCount + 1,
-            totalSteps = OnboardingData.Questions.Count,
-            question = question.Text,
-            options = question.Options.Select(o => new { o.Id, o.Text }),
-            isLast = answeredCount == OnboardingData.Questions.Count - 1
-        });
-    }
-
-    // 3️ Отправка ответа на текущий вопрос
-    [HttpPost("answer")]
-    public async Task<IActionResult> SubmitAnswer([FromBody] SubmitAnswerDto dto)
-    {
-        var user = await _userManager.GetUserAsync(User);
-        if (user.IsOnboardingCompleted)
-            return BadRequest("Онбординг уже завершён");
-
-        var answeredCount = await _context.OnboardingAnswers.CountAsync(a => a.UserId == user.Id);
-        var currentQuestionId = answeredCount + 1;
-
-        if (currentQuestionId > OnboardingData.Questions.Count)
-            return BadRequest("Все вопросы уже отвечены");
-
-        var answer = new OnboardingAnswer
-        {
-            UserId = user.Id,
-            QuestionId = currentQuestionId,
-            SelectedOptionIds = dto.SelectedOptionIds ?? new List<int>()
-        };
-
-        _context.OnboardingAnswers.Add(answer);
-        await _context.SaveChangesAsync();
-
-        // Если это последний вопрос — помечаем онбординг завершённым
-        if (currentQuestionId == OnboardingData.Questions.Count)
-        {
-            user.IsOnboardingCompleted = true;
-            await _userManager.UpdateAsync(user);
-        }
-
-        return Ok(new { next = true });
-    }
-
     //
     // DTO для отправки ответа на вопрос
     // 
-    public class SubmitAnswerDto
-    {
-        public List<int> SelectedOptionIds { get; set; } = new();
-    }
-
-    // 4️ Вернуться к предыдущему вопросу
-    [HttpPost("back")]
-    public async Task<IActionResult> GoBack()
-    {
-        var user = await _userManager.GetUserAsync(User);
-        if (user.IsOnboardingCompleted) return BadRequest("Онбординг завершён");
-
-        var answers = await _context.OnboardingAnswers
-            .Where(a => a.UserId == user.Id)
-            .OrderByDescending(a => a.QuestionId)
-            .ToListAsync();
-
-        if (answers.Any())
-        {
-            var lastAnswer = answers.First();
-            _context.OnboardingAnswers.Remove(lastAnswer);
-            await _context.SaveChangesAsync();
-        }
-
-        return Ok(new { message = "Вернулись к предыдущему вопросу" });
-    }
-
-    // 5️ Получить все ответы с текстами вопросов и выбранными вариантами (для редактирования)
-    [HttpGet("answers/edit")]
-    public async Task<IActionResult> GetAnswersForEdit()
+    // ✅ Получить ответ на конкретный вопрос (как edit, но один)
+    [HttpGet("answers/{questionId:int}")]
+    public async Task<IActionResult> GetAnswerByQuestionId(int questionId)
     {
         var user = await _userManager.GetUserAsync(User);
 
-        var answers = await _context.OnboardingAnswers
-            .Where(a => a.UserId == user.Id)
-            .OrderBy(a => a.QuestionId)
-            .ToListAsync();
-
-        var result = new List<object>();
-
-        foreach (var answer in answers)
-        {
-            var question = OnboardingData.Questions.FirstOrDefault(q => q.Id == answer.QuestionId);
-            if (question == null) continue;
-
-            var selectedOptions = question.Options
-                .Where(o => answer.SelectedOptionIds.Contains(o.Id))
-                .Select(o => new { o.Id, o.Text })
-                .ToList();
-
-            result.Add(new
-            {
-                questionId = answer.QuestionId,
-                question = question.Text,
-                selectedOptionIds = answer.SelectedOptionIds,
-                selectedOptions
-            });
-        }
-
-        return Ok(result);
-    }
-
-    // 6️ Обновить ответ на конкретный вопрос (даже после завершения онбординга)
-    [HttpPut("answers/{questionId}")]
-    public async Task<IActionResult> UpdateAnswer(int questionId, [FromBody] List<int> selectedOptionIds)
-    {
-        var user = await _userManager.GetUserAsync(User);
-
-        if (questionId < 1 || questionId > OnboardingData.Questions.Count)
-            return BadRequest("Неверный номер вопроса");
+        var question = OnboardingData.Questions.FirstOrDefault(q => q.Id == questionId);
+        if (question == null)
+            return BadRequest("Неверный id вопроса");
 
         var answer = await _context.OnboardingAnswers
+            .AsNoTracking()
             .FirstOrDefaultAsync(a => a.UserId == user.Id && a.QuestionId == questionId);
 
-        if (answer == null)
+        var selectedOptionIds = answer?.SelectedOptionIds ?? new List<int>();
+
+        var selectedOptions = question.Options
+            .Where(o => selectedOptionIds.Contains(o.Id))
+            .Select(o => new { o.Id, o.Text })
+            .ToList();
+
+        return Ok(new
         {
-            // Если ответа нет — создаём новый
-            answer = new OnboardingAnswer
-            {
-                UserId = user.Id,
-                QuestionId = questionId,
-                SelectedOptionIds = selectedOptionIds
-            };
-            _context.OnboardingAnswers.Add(answer);
+            questionId,
+            question = question.Text,
+            selectedOptionIds,
+            selectedOptions
+        });
+    }
+
+
+    // 5️ Получить все ответы с текстами вопросов и выбранными вариантами (для редактирования)
+    // ✅ Получить вопрос по индексу (1..N)
+    [HttpGet("questions/{index:int}")]
+public IActionResult GetQuestionByIndex(int index)
+{
+    if (index < 1 || index > OnboardingData.Questions.Count)
+        return BadRequest("Неверный индекс вопроса");
+
+    var q = OnboardingData.Questions[index - 1];
+
+    return Ok(new
+    {
+        index,
+        totalSteps = OnboardingData.Questions.Count,
+        questionId = q.Id,
+        question = q.Text,
+        options = q.Options.Select(o => new { o.Id, o.Text }),
+        isLast = index == OnboardingData.Questions.Count
+    });
+}
+
+
+    // ✅ Массовое обновление: index -> selectedOptionIds
+    [HttpPut("answers/by-index")]
+    public async Task<IActionResult> UpsertAnswersByIndex([FromBody] Dictionary<int, List<int>> payload)
+    {
+        var user = await _userManager.GetUserAsync(User);
+
+        if (payload == null || payload.Count == 0)
+            return BadRequest("Пустые данные");
+
+        // 1) валидируем индексы
+        foreach (var idx in payload.Keys)
+        {
+            if (idx < 1 || idx > OnboardingData.Questions.Count)
+                return BadRequest($"Неверный индекс вопроса: {idx}");
         }
-        else
+
+        // 2) подгружаем существующие ответы пользователя
+        var userAnswers = await _context.OnboardingAnswers
+            .Where(a => a.UserId == user.Id)
+            .ToListAsync();
+
+        var byQuestionId = userAnswers.ToDictionary(a => a.QuestionId, a => a);
+
+        // 3) upsert
+        foreach (var (index, selectedIds) in payload)
         {
-            answer.SelectedOptionIds = selectedOptionIds;
+            var questionId = OnboardingData.Questions[index - 1].Id;
+            var normalizedSelectedIds = selectedIds ?? new List<int>();
+
+            if (!byQuestionId.TryGetValue(questionId, out var existing))
+            {
+                var created = new OnboardingAnswer
+                {
+                    UserId = user.Id,
+                    QuestionId = questionId,
+                    SelectedOptionIds = selectedIds
+                };
+
+                _context.OnboardingAnswers.Add(created);
+                byQuestionId[questionId] = created; // важно: чтобы проверка ниже учитывала новые
+            }
+            else
+            {
+                existing.SelectedOptionIds = selectedIds;
+            }
         }
 
         await _context.SaveChangesAsync();
-        return Ok(new { message = "Ответ сохранён" });
+
+        // 4) проверяем: есть ли для КАЖДОГО вопроса хотя бы один выбранный вариант
+        //    (берём актуальные данные из byQuestionId; оно уже обновлено)
+        var allQuestionIds = OnboardingData.Questions.Select(q => q.Id).ToList();
+
+        var completed = allQuestionIds.All(qid =>
+            byQuestionId.TryGetValue(qid, out var ans) &&
+            ans.SelectedOptionIds != null &&
+            ans.SelectedOptionIds.Count > 0);
+
+        // 5) если всё заполнено — помечаем онбординг завершённым
+        if (completed && !user.IsOnboardingCompleted)
+        {
+            user.IsOnboardingCompleted = true;
+            await _userManager.UpdateAsync(user);
+        }
+
+        return Ok(new
+        {
+            message = "Ответы сохранены",
+            onboardingCompleted = user.IsOnboardingCompleted
+        });
     }
+
+
 }

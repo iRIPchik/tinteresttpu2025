@@ -2,10 +2,13 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
+using Microsoft.EntityFrameworkCore;
+using TInterestAPI.Services;
 using TInterestAPI.Data;
 using System.IO;
 using System.Text.Json;
 using TInterestAPI.Models;
+
 
 namespace TInterestAPI.Controllers;
 
@@ -19,12 +22,18 @@ public class ProfileController : ControllerBase
 {
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly IWebHostEnvironment _env;
+    private readonly AppDbContext _db;
 
-    public ProfileController(UserManager<ApplicationUser> userManager, IWebHostEnvironment env)
+    public ProfileController(
+        UserManager<ApplicationUser> userManager,
+        IWebHostEnvironment env,
+        AppDbContext db)
     {
         _userManager = userManager;
         _env = env;
+        _db = db;
     }
+
 
     // 1️⃣ Получить профиль текущего пользователя
     [HttpGet("me")]
@@ -48,6 +57,48 @@ public class ProfileController : ControllerBase
             }
         }
 
+        var userId = user.Id;
+
+        // ✅ Количество друзей
+        var friendsCount = await _db.Friendships
+            .CountAsync(f => f.UserId1 == userId || f.UserId2 == userId);
+
+        // ✅ Ответы анкеты (без "Другое")
+        var answers = await _db.OnboardingAnswers
+            .AsNoTracking()
+            .Where(a => a.UserId == userId)
+            .ToListAsync();
+
+        // Карта OptionId -> Text
+        var optionTextById = OnboardingData.Questions
+            .SelectMany(q => q.Options)
+            .GroupBy(o => o.Id)
+            .ToDictionary(g => g.Key, g => g.First().Text);
+
+        var onboarding = answers
+            .Select(a =>
+            {
+                OnboardingData.OtherOptionIds.TryGetValue(a.QuestionId, out var otherOptionId);
+
+                var filtered = a.SelectedOptionIds
+                    .Where(id => id != otherOptionId) // убираем "Другое"
+                    .Distinct()
+                    .ToList();
+
+                return new
+                {
+                    QuestionId = a.QuestionId,
+                    Selected = filtered.Select(id => new
+                    {
+                        Id = id,
+                        Text = optionTextById.TryGetValue(id, out var text) ? text : $"Option #{id}"
+                    }).ToArray()
+                };
+            })
+            .Where(x => x.Selected.Length > 0) // если после фильтра ничего нет — не возвращаем вопрос
+            .OrderBy(x => x.QuestionId)
+            .ToArray();
+
         return Ok(new
         {
             user.Id,
@@ -60,10 +111,101 @@ public class ProfileController : ControllerBase
             user.JobTitle,
             user.BirthDate,
             Age = age,
+            FriendsCount = friendsCount,
+            Onboarding = onboarding,
             AvatarUrl = user.AvatarUrl ?? "/avatars/default-avatar.jpg",
             user.RegisteredAt
         });
     }
+
+    // ✅ Публичный профиль другого пользователя по никнейму
+    [HttpGet("by-nickname/{nickname}")]
+    [Authorize] // можно оставить; если хотите публично — уберите Authorize только с этого метода
+    public async Task<IActionResult> GetProfileByNickname(string nickname)
+    {
+        if (string.IsNullOrWhiteSpace(nickname))
+            return BadRequest("Nickname обязателен");
+
+        var currentUser = await GetCurrentUserAsync();
+        var normalized = nickname.Trim();
+
+        var user = await _db.Users
+            .AsNoTracking()
+            .FirstOrDefaultAsync(u => u.Nickname == normalized);
+
+        if (user == null)
+            return NotFound("Пользователь не найден");
+
+        // если запросили себя — можно вернуть редирект/тот же формат
+        if (user.Id == currentUser.Id)
+            return await GetProfile();
+
+        // ✅ FriendsCount
+        var friendsCount = await _db.Friendships
+            .CountAsync(f => f.UserId1 == user.Id || f.UserId2 == user.Id);
+
+        // ✅ Onboarding (без "Другое")
+        var answers = await _db.OnboardingAnswers
+            .AsNoTracking()
+            .Where(a => a.UserId == user.Id)
+            .ToListAsync();
+
+        var optionTextById = OnboardingData.Questions
+            .SelectMany(q => q.Options)
+            .GroupBy(o => o.Id)
+            .ToDictionary(g => g.Key, g => g.First().Text);
+
+        int? age = null;
+        if (user.BirthDate.HasValue)
+        {
+            var today = DateOnly.FromDateTime(DateTime.UtcNow);
+            var birthDate = user.BirthDate.Value;
+
+            age = today.Year - birthDate.Year;
+            if (birthDate.Month > today.Month ||
+                (birthDate.Month == today.Month && birthDate.Day > today.Day))
+                age--;
+        }
+
+        var onboarding = answers
+            .Select(a =>
+            {
+                OnboardingData.OtherOptionIds.TryGetValue(a.QuestionId, out var otherOptionId);
+
+                var filtered = a.SelectedOptionIds
+                    .Where(id => id != otherOptionId)
+                    .Distinct()
+                    .ToList();
+
+                return new
+                {
+                    QuestionId = a.QuestionId,
+                    Selected = filtered.Select(id => new
+                    {
+                        Id = id,
+                        Text = optionTextById.TryGetValue(id, out var text) ? text : $"Option #{id}"
+                    }).ToArray()
+                };
+            })
+            .Where(x => x.Selected.Length > 0)
+            .OrderBy(x => x.QuestionId)
+            .ToArray();
+
+        return Ok(new
+        {
+            user.FirstName,
+            user.LastName,
+            user.Nickname,
+            user.Bio,
+            user.City,
+            user.JobTitle,
+            Age = age,
+            AvatarUrl = user.AvatarUrl ?? "/avatars/default-avatar.jpg",
+            FriendsCount = friendsCount,
+            Onboarding = onboarding
+        });
+    }
+
 
     // 2️⃣ Обновление профиля
     [HttpPut("me")]
@@ -180,32 +322,205 @@ public class ProfileController : ControllerBase
 
         return Ok(suggestions);
     }
-
-    // 5️⃣ Загрузка аватара
-    [HttpPost("avatar")]
-    public async Task<IActionResult> UploadAvatar(IFormFile file)
+    // ✅ Получить все аватары текущего пользователя
+    [HttpGet("avatars")]
+    public async Task<IActionResult> GetAvatars()
     {
-        if (file == null || file.Length == 0) return BadRequest("Файл обязателен");
-        if (file.Length > 5 * 1024 * 1024) return BadRequest("Максимум 5 МБ");
-        var ext = Path.GetExtension(file.FileName).ToLowerInvariant();
-        if (!new[] { ".jpg", ".jpeg", ".png", ".gif", ".webp" }.Contains(ext))
-            return BadRequest("Только изображения");
+        var user = await GetCurrentUserAsync();
+
+        var avatars = await _db.UserAvatars
+            .AsNoTracking()
+            .Where(a => a.UserId == user.Id)
+            .OrderByDescending(a => a.IsPrimary)
+            .ThenByDescending(a => a.CreatedAt)
+            .Select(a => new { a.Id, a.Url, a.IsPrimary, a.CreatedAt })
+            .ToListAsync();
+
+        return Ok(new
+        {
+            primaryAvatarUrl = user.AvatarUrl ?? "/avatars/default-avatar.jpg",
+            avatars
+        });
+    }
+
+    // ✅ Загрузка одного или нескольких аватаров
+    [HttpPost("avatars")]
+    [RequestSizeLimit(25 * 1024 * 1024)]
+    public async Task<IActionResult> UploadAvatars(
+    [FromForm] IFormFileCollection files,
+    [FromQuery] bool makePrimary = false)
+    {
+        if (files == null || files.Count == 0)
+            return BadRequest("Файлы обязательны");
+
+        var allowed = new HashSet<string> { ".jpg", ".jpeg", ".png", ".gif", ".webp" };
 
         var user = await GetCurrentUserAsync();
-        var avatarsPath = Path.Combine(_env.WebRootPath, "avatars");
+
+        var existingCount = await _db.UserAvatars.CountAsync(a => a.UserId == user.Id);
+        if (existingCount + files.Count > 10)
+            return BadRequest("Максимум 10 аватаров");
+
+        var avatarsPath = Path.Combine(_env.WebRootPath, "avatars", user.Id);
         Directory.CreateDirectory(avatarsPath);
 
-        var fileName = $"{user.Id}{ext}";
-        var fullPath = Path.Combine(avatarsPath, fileName);
+        var createdEntities = new List<UserAvatar>();
 
-        using (var stream = new FileStream(fullPath, FileMode.Create))
-            await file.CopyToAsync(stream);
+        foreach (var file in files)
+        {
+            if (file == null || file.Length == 0) continue;
+            if (file.Length > 5 * 1024 * 1024) return BadRequest("Каждый файл максимум 5 МБ");
 
-        user.AvatarUrl = $"/avatars/{fileName}";
-        await _userManager.UpdateAsync(user);
+            var ext = Path.GetExtension(file.FileName).ToLowerInvariant();
+            if (!allowed.Contains(ext)) return BadRequest("Только изображения");
 
-        return Ok(new { avatarUrl = user.AvatarUrl });
+            var fileName = $"{Guid.NewGuid():N}{ext}";
+            var fullPath = Path.Combine(avatarsPath, fileName);
+
+            using (var stream = new FileStream(fullPath, FileMode.Create))
+                await file.CopyToAsync(stream);
+
+            var url = $"/avatars/{user.Id}/{fileName}";
+
+            var avatar = new UserAvatar
+            {
+                UserId = user.Id,
+                Url = url,
+                IsPrimary = false
+            };
+
+            _db.UserAvatars.Add(avatar);
+            createdEntities.Add(avatar);
+        }
+
+        await _db.SaveChangesAsync(); // здесь появятся Id
+
+        // ✅ Если makePrimary=true — сделаем главным последний загруженный в этом запросе
+        if (makePrimary && createdEntities.Count > 0)
+        {
+            var primaryId = createdEntities.Last().Id;
+
+            var all = await _db.UserAvatars
+                .Where(a => a.UserId == user.Id)
+                .ToListAsync();
+
+            foreach (var a in all)
+                a.IsPrimary = (a.Id == primaryId);
+
+            var primary = all.First(a => a.Id == primaryId);
+
+            user.AvatarUrl = primary.Url;
+            await _userManager.UpdateAsync(user);
+            await _db.SaveChangesAsync();
+        }
+
+        return Ok(new
+        {
+            message = "Аватары загружены",
+            avatarUrl = user.AvatarUrl, // главный (если makePrimary=true — обновится)
+            uploaded = createdEntities.Select(a => new { a.Id, a.Url }).ToList()
+        });
     }
+
+    [HttpGet("{userId}/avatars")]
+    public async Task<IActionResult> GetUserAvatars(string userId)
+    {
+        if (string.IsNullOrWhiteSpace(userId))
+            return BadRequest("userId обязателен");
+
+        // Проверяем, что пользователь существует
+        var targetUser = await _db.Users
+            .AsNoTracking()
+            .FirstOrDefaultAsync(u => u.Id == userId);
+
+        if (targetUser == null)
+            return NotFound("Пользователь не найден");
+
+        var avatars = await _db.UserAvatars
+            .AsNoTracking()
+            .Where(a => a.UserId == userId)
+            .OrderByDescending(a => a.IsPrimary)
+            .ThenByDescending(a => a.CreatedAt)
+            .Select(a => new { a.Id, a.Url, a.IsPrimary, a.CreatedAt })
+            .ToListAsync();
+
+        return Ok(new
+        {
+            userId = targetUser.Id,
+            primaryAvatarUrl = targetUser.AvatarUrl ?? "/avatars/default-avatar.jpg",
+            avatars
+        });
+    }
+
+
+    // ✅ Сделать аватар главным
+    [HttpPut("avatars/{avatarId:int}/primary")]
+    public async Task<IActionResult> SetPrimaryAvatar(int avatarId)
+    {
+        var user = await GetCurrentUserAsync();
+
+        var avatar = await _db.UserAvatars
+            .FirstOrDefaultAsync(a => a.Id == avatarId && a.UserId == user.Id);
+
+        if (avatar == null) return NotFound("Аватар не найден");
+
+        var all = await _db.UserAvatars.Where(a => a.UserId == user.Id).ToListAsync();
+        foreach (var a in all) a.IsPrimary = (a.Id == avatarId);
+
+        user.AvatarUrl = avatar.Url;
+        await _userManager.UpdateAsync(user);
+        await _db.SaveChangesAsync();
+
+        return Ok(new { message = "Главный аватар обновлён", avatarUrl = user.AvatarUrl });
+    }
+
+    // ✅ Удалить аватар
+    [HttpDelete("avatars/{avatarId:int}")]
+    public async Task<IActionResult> DeleteAvatar(int avatarId)
+    {
+        var user = await GetCurrentUserAsync();
+
+        var avatar = await _db.UserAvatars
+            .FirstOrDefaultAsync(a => a.Id == avatarId && a.UserId == user.Id);
+
+        if (avatar == null) return NotFound("Аватар не найден");
+
+        var wasPrimary = avatar.IsPrimary;
+
+        // удаляем файл с диска
+        var relative = avatar.Url.TrimStart('/').Replace("/", Path.DirectorySeparatorChar.ToString());
+        var fullPath = Path.Combine(_env.WebRootPath, relative);
+        if (System.IO.File.Exists(fullPath))
+            System.IO.File.Delete(fullPath);
+
+        _db.UserAvatars.Remove(avatar);
+        await _db.SaveChangesAsync();
+
+        // если удалили primary — назначаем новый primary или default
+        if (wasPrimary)
+        {
+            var newPrimary = await _db.UserAvatars
+                .Where(a => a.UserId == user.Id)
+                .OrderByDescending(a => a.CreatedAt)
+                .FirstOrDefaultAsync();
+
+            if (newPrimary != null)
+            {
+                newPrimary.IsPrimary = true;
+                user.AvatarUrl = newPrimary.Url;
+            }
+            else
+            {
+                user.AvatarUrl = "/avatars/default-avatar.jpg";
+            }
+
+            await _userManager.UpdateAsync(user);
+            await _db.SaveChangesAsync();
+        }
+
+        return Ok(new { message = "Аватар удалён" });
+    }
+
 
     // 6️⃣ Вспомогательный метод для получения текущего пользователя
     private Task<ApplicationUser> GetCurrentUserAsync()

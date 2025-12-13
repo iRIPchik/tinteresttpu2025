@@ -1,4 +1,5 @@
 ﻿// Data/Friendship.cs
+using Supabase.Gotrue;
 using System.ComponentModel.DataAnnotations;
 
 namespace TInterestAPI.Data;
@@ -7,14 +8,14 @@ public class Friendship
 {
     [Key]
     public int Id { get; set; }
-
+    [Required]
     public string UserId1 { get; set; } = string.Empty;
+    [Required]
     public string UserId2 { get; set; } = string.Empty;
 
     public DateTime BecameFriendsAt { get; set; } = DateTime.UtcNow;
 
-    // Для уникальности пары (A-B и B-A — одно и то же)
-    public string SortedKey => UserId1.CompareTo(UserId2) < 0
-        ? $"{UserId1}_{UserId2}"
-        : $"{UserId2}_{UserId1}";
+    [Required]
+    public string PairKey { get; set; } = string.Empty;
+
 }

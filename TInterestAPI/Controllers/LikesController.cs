@@ -25,8 +25,14 @@ public class LikesController : ControllerBase
     public async Task<IActionResult> ToggleLike(string userId)
     {
         var currentUser = await _userManager.GetUserAsync(User);
+        if (currentUser == null) return Unauthorized();
+
         if (currentUser.Id == userId)
             return BadRequest("Нельзя лайкнуть себя");
+
+        var pairKey = string.CompareOrdinal(currentUser.Id, userId) < 0
+    ? $"{currentUser.Id}_{userId}"
+    : $"{userId}_{currentUser.Id}";
 
         // Проверяем, есть ли лайк от currentUser к userId
         var existingLike = await _context.Likes
@@ -39,10 +45,8 @@ public class LikesController : ControllerBase
 
             // Проверяем, есть ли дружба
             var friendship = await _context.Friendships
-                .FirstOrDefaultAsync(f =>
-                    (f.UserId1 == currentUser.Id && f.UserId2 == userId) ||
-                    (f.UserId1 == userId && f.UserId2 == currentUser.Id)
-                );
+    .FirstOrDefaultAsync(f => f.PairKey == pairKey);
+
 
             if (friendship != null)
                 _context.Friendships.Remove(friendship);
@@ -59,7 +63,8 @@ public class LikesController : ControllerBase
         _context.Likes.Add(new Like
         {
             FromUserId = currentUser.Id,
-            ToUserId = userId
+            ToUserId = userId,
+            CreatedAt = DateTime.UtcNow
         });
 
         // Проверяем взаимный лайк
@@ -69,17 +74,16 @@ public class LikesController : ControllerBase
         if (isMutualNew)
         {
             // Проверяем, есть ли уже запись дружбы
-            var exists = await _context.Friendships.AnyAsync(f =>
-                (f.UserId1 == currentUser.Id && f.UserId2 == userId) ||
-                (f.UserId1 == userId && f.UserId2 == currentUser.Id)
-            );
+            var exists = await _context.Friendships.AnyAsync(f => f.PairKey == pairKey);
 
             if (!exists)
             {
                 _context.Friendships.Add(new Friendship
                 {
                     UserId1 = currentUser.Id,
-                    UserId2 = userId
+                    UserId2 = userId,
+                    PairKey = pairKey,
+                    BecameFriendsAt = DateTime.UtcNow
                 });
             }
         }
@@ -105,7 +109,8 @@ public class LikesController : ControllerBase
                 l.ToUser.Nickname,
                 l.ToUser.FirstName,
                 l.ToUser.Bio,
-                AvatarUrl = l.ToUser.AvatarUrl ?? "/avatars/default-avatar.jpg"
+                AvatarUrl = l.ToUser.AvatarUrl ?? "/avatars/default-avatar.jpg",
+                LikedAt = l.CreatedAt
             })
             .ToListAsync();
 
@@ -128,7 +133,8 @@ public class LikesController : ControllerBase
                 l.FromUser.Nickname,
                 l.FromUser.FirstName,
                 l.FromUser.Bio,
-                AvatarUrl = l.FromUser.AvatarUrl ?? "/avatars/default-avatar.jpg"
+                AvatarUrl = l.FromUser.AvatarUrl ?? "/avatars/default-avatar.jpg",
+                LikedAt = l.CreatedAt
             })
             .ToListAsync();
 
@@ -155,15 +161,31 @@ public class LikesController : ControllerBase
                 l2 => l2.FromUserId,
                 (l1, l2) => new { l1, l2 }
             )
-            .Where(joined => joined.l2.ToUserId == currentUser.Id)
-            .Select(joined => new
-            {
-                joined.l1.ToUser.Id,
-                joined.l1.ToUser.Nickname,
-                joined.l1.ToUser.FirstName,
-                joined.l1.ToUser.Bio,
-                AvatarUrl = joined.l1.ToUser.AvatarUrl ?? "/avatars/default-avatar.jpg"
-            })
+            .Where(x => x.l2.ToUserId == currentUser.Id)
+        // ✅ join с Friendship (дружба может быть записана в любом порядке)
+        .Join(
+            _context.Friendships,
+            x => 1,
+            f => 1,
+            (x, f) => new { x.l1, x.l2, f }
+        )
+        .Where(t =>
+            (t.f.UserId1 == currentUser.Id && t.f.UserId2 == t.l1.ToUserId) ||
+            (t.f.UserId2 == currentUser.Id && t.f.UserId1 == t.l1.ToUserId)
+        )
+            .Select(t => new
+        {
+            t.l1.ToUser.Id,
+            t.l1.ToUser.Nickname,
+            t.l1.ToUser.FirstName,
+            t.l1.ToUser.Bio,
+            AvatarUrl = t.l1.ToUser.AvatarUrl ?? "/avatars/default-avatar.jpg",
+
+            LikedAtByMe = t.l1.CreatedAt,
+            LikedAtByThem = t.l2.CreatedAt,
+
+            BecameFriendsAt = t.f.BecameFriendsAt // ✅ дата начала дружбы
+        })
             .ToListAsync();
 
         return Ok(mutualUsers);
