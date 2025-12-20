@@ -1,5 +1,4 @@
 ﻿// Controllers/TestUsersController.cs
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -25,18 +24,14 @@ public class TestUsersController : ControllerBase
     [HttpPost("create")]
     public async Task<IActionResult> CreateTestUser([FromBody] TestUserCreateDto dto)
     {
-        // ─────────────────────────────────────────────
-        // 1. Базовые проверки
-        // ─────────────────────────────────────────────
+        // 1) Базовые проверки
         if (await _userManager.FindByEmailAsync(dto.Email) != null)
             return BadRequest($"Пользователь с email {dto.Email} уже существует");
 
         if (await _userManager.Users.AnyAsync(u => u.Nickname == dto.Nickname))
             return BadRequest($"Никнейм {dto.Nickname} уже занят");
 
-        // ─────────────────────────────────────────────
-        // 2. Создание пользователя
-        // ─────────────────────────────────────────────
+        // 2) Создание пользователя
         var user = new ApplicationUser
         {
             UserName = dto.Email,
@@ -56,38 +51,35 @@ public class TestUsersController : ControllerBase
         if (!result.Succeeded)
             return BadRequest(result.Errors);
 
-        // ─────────────────────────────────────────────
-        // 3. Обработка ответов анкеты
-        // ─────────────────────────────────────────────
-        var answers = dto.Answers ?? new Dictionary<int, List<int>>();
+        // 3) Обработка ответов анкеты
+        var answers = dto.Answers ?? new Dictionary<int, int[]>();
 
-        var validOptionsByQuestion = OnboardingData.Questions
-            .ToDictionary(
-                q => q.Id,
-                q => q.Options.Select(o => o.Id).ToHashSet()
-            );
+        var validOptionsByQuestion = OnboardingData.Questions.ToDictionary(
+            q => q.Id,
+            q => q.Options.Select(o => o.Id).ToHashSet()
+        );
 
-        var normalizedAnswers = new Dictionary<int, List<int>>();
+        var normalizedAnswers = new Dictionary<int, int[]>();
 
         foreach (var (questionId, optionIds) in answers)
         {
             if (!validOptionsByQuestion.ContainsKey(questionId))
                 return BadRequest($"Неверный QuestionId: {questionId}");
 
-            var ids = (optionIds ?? new List<int>()).Distinct().ToList();
+            var ids = (optionIds ?? Array.Empty<int>())
+                .Distinct()
+                .ToArray();
 
             // убрать "Другое"
             if (OnboardingData.OtherOptionIds.TryGetValue(questionId, out var otherId))
-                ids = ids.Where(x => x != otherId).ToList();
+                ids = ids.Where(x => x != otherId).ToArray();
 
             // валидация optionId
             var allowed = validOptionsByQuestion[questionId];
-            var invalid = ids.Where(x => !allowed.Contains(x)).ToList();
+            var invalid = ids.Where(x => !allowed.Contains(x)).ToArray();
 
-            if (invalid.Count > 0)
-                return BadRequest(
-                    $"Вопрос {questionId}: недопустимые optionId: {string.Join(", ", invalid)}"
-                );
+            if (invalid.Length > 0)
+                return BadRequest($"Вопрос {questionId}: недопустимые optionId: {string.Join(", ", invalid)}");
 
             normalizedAnswers[questionId] = ids;
 
@@ -102,29 +94,91 @@ public class TestUsersController : ControllerBase
 
         await _context.SaveChangesAsync();
 
-        // ─────────────────────────────────────────────
-        // 4. Автовычисление завершения онбординга
-        // ─────────────────────────────────────────────
+        // 4) Автовычисление завершения онбординга
         var completed = OnboardingData.Questions.All(q =>
             normalizedAnswers.TryGetValue(q.Id, out var ids) &&
-            ids.Count > 0
+            ids.Length > 0
         );
 
-        user.IsOnboardingCompleted =
-            dto.IsOnboardingCompleted ?? completed;
+        user.IsOnboardingCompleted = dto.IsOnboardingCompleted ?? completed;
 
-        await _userManager.UpdateAsync(user);
+        var upd = await _userManager.UpdateAsync(user);
+        if (!upd.Succeeded)
+            return BadRequest(upd.Errors);
 
-        // ─────────────────────────────────────────────
-        // 5. Ответ
-        // ─────────────────────────────────────────────
+        // 5) Пересчёт и сохранение кластеров (только если онбординг завершён)
+        if (user.IsOnboardingCompleted)
+        {
+            await RecalculateAndUpsertUserClustersAsync(user.Id);
+        }
+
+        // 6) Для проверки — вернём кластеры
+        List<object> clusters = new();
+
+        if (user.IsOnboardingCompleted)
+        {
+            clusters = await _context.UserClusters.AsNoTracking()
+                .Where(x => x.UserId == user.Id)
+                .OrderByDescending(x => x.IsPrimary)
+                .ThenByDescending(x => x.Score)
+                .Select(x => (object)new { x.ClusterId, x.Score, x.IsPrimary })
+                .ToListAsync();
+        }
+
         return Ok(new
         {
             message = "Тестовый пользователь создан",
             userId = user.Id,
             email = user.Email,
-            onboardingCompleted = user.IsOnboardingCompleted
+            onboardingCompleted = user.IsOnboardingCompleted,
+            clusters
         });
+    }
+
+    private async Task RecalculateAndUpsertUserClustersAsync(string userId)
+    {
+        // 1) собрать все выбранные optionIds пользователя
+        var optionIds = await _context.OnboardingAnswers
+            .AsNoTracking()
+            .Where(a => a.UserId == userId)
+            .SelectMany(a => a.SelectedOptionIds)
+            .Distinct()
+            .ToListAsync();
+
+        // 2) посчитать кластеры
+        // ВАЖНО: метод должен существовать в OnboardingData
+        var computed = OnboardingData.CalculateUserClusters(optionIds, topK: 5, threshold: 0.35);
+
+        // 3) защита на случай, если справочник Clusters не засиден (FK)
+        var computedIds = computed.Select(x => x.ClusterId).Distinct().ToArray();
+        var existing = await _context.Clusters
+            .AsNoTracking()
+            .Where(c => computedIds.Contains(c.Id))
+            .Select(c => c.Id)
+            .ToListAsync();
+
+        var missing = computedIds.Except(existing).ToList();
+        if (missing.Count > 0)
+            throw new InvalidOperationException($"Clusters справочник не заполнен. Не найдены ClusterId: {string.Join(",", missing)}");
+
+        // 4) удалить старые кластеры пользователя (EF Core 7+)
+        await _context.UserClusters
+            .Where(x => x.UserId == userId)
+            .ExecuteDeleteAsync();
+
+        // 5) вставить новые
+        var now = DateTime.UtcNow;
+
+        _context.UserClusters.AddRange(computed.Select(x => new UserCluster
+        {
+            UserId = userId,
+            ClusterId = x.ClusterId,
+            Score = (float)x.Score,
+            IsPrimary = x.IsPrimary,
+            UpdatedAt = now
+        }));
+
+        await _context.SaveChangesAsync();
     }
 }
 
@@ -146,7 +200,7 @@ public class TestUserCreateDto
     /// QuestionId → OptionIds
     /// Пример: { "1": [101,104], "5": [501] }
     /// </summary>
-    public Dictionary<int, List<int>>? Answers { get; set; }
+    public Dictionary<int, int[]>? Answers { get; set; }
 
     /// <summary>
     /// Позволяет вручную пометить онбординг завершённым

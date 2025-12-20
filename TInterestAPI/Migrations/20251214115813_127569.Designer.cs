@@ -12,8 +12,8 @@ using TInterestAPI.Data;
 namespace TInterestAPI.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20251213085610_AddPairKeyToFriendships")]
-    partial class AddPairKeyToFriendships
+    [Migration("20251214115813_127569")]
+    partial class _127569
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -258,6 +258,17 @@ namespace TInterestAPI.Migrations
                     b.ToTable("AspNetUsers", (string)null);
                 });
 
+            modelBuilder.Entity("TInterestAPI.Data.CandidateRankRow", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasColumnType("text");
+
+                    b.Property<int>("RoughScore")
+                        .HasColumnType("integer");
+
+                    b.ToTable("CandidateRankRows");
+                });
+
             modelBuilder.Entity("TInterestAPI.Data.Friendship", b =>
                 {
                     b.Property<int>("Id")
@@ -332,13 +343,9 @@ namespace TInterestAPI.Migrations
                     b.Property<int>("QuestionId")
                         .HasColumnType("integer");
 
-                    b.Property<string>("SelectedOptionIds")
+                    b.PrimitiveCollection<int[]>("SelectedOptionIds")
                         .IsRequired()
-                        .HasColumnType("jsonb");
-
-                    b.Property<string>("SelectedOptionIdsJson")
-                        .IsRequired()
-                        .HasColumnType("text");
+                        .HasColumnType("integer[]");
 
                     b.Property<string>("UserId")
                         .IsRequired()
@@ -347,6 +354,9 @@ namespace TInterestAPI.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("UserId");
+
+                    b.HasIndex("UserId", "QuestionId")
+                        .IsUnique();
 
                     b.ToTable("OnboardingAnswers");
                 });
@@ -375,6 +385,8 @@ namespace TInterestAPI.Migrations
                     b.HasIndex("ViewerId");
 
                     b.HasIndex("ViewerId", "ViewedAt");
+
+                    b.HasIndex("ViewerId", "ViewedAt", "ViewedId");
 
                     b.ToTable("ProfileViews");
                 });

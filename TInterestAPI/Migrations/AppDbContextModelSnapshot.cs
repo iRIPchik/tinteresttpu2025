@@ -255,6 +255,394 @@ namespace TInterestAPI.Migrations
                     b.ToTable("AspNetUsers", (string)null);
                 });
 
+            modelBuilder.Entity("TInterestAPI.Data.CandidateRankRow", b =>
+                {
+                    b.Property<bool>("HitsPrimary")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Id")
+                        .HasColumnType("text");
+
+                    b.Property<int>("OverlapCount")
+                        .HasColumnType("integer");
+
+                    b.Property<float>("OverlapWeight")
+                        .HasColumnType("real");
+
+                    b.Property<int>("RoughScore")
+                        .HasColumnType("integer");
+
+                    b.ToTable("CandidateRankRows");
+                });
+
+            modelBuilder.Entity("TInterestAPI.Data.Cluster", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Family")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.HasIndex("Family");
+
+                    b.ToTable("Clusters");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Code = "D01",
+                            Family = "Leisure",
+                            Name = "Активный outdoor"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Code = "D02",
+                            Family = "Leisure",
+                            Name = "Активный социальный"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Code = "D03",
+                            Family = "Leisure",
+                            Name = "Домашний спокойный"
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Code = "D04",
+                            Family = "Leisure",
+                            Name = "Домашний интеллектуальный"
+                        },
+                        new
+                        {
+                            Id = 5,
+                            Code = "D05",
+                            Family = "Leisure",
+                            Name = "Ивенты и впечатления"
+                        },
+                        new
+                        {
+                            Id = 6,
+                            Code = "D06",
+                            Family = "Leisure",
+                            Name = "Культурный досуг"
+                        },
+                        new
+                        {
+                            Id = 7,
+                            Code = "D07",
+                            Family = "Leisure",
+                            Name = "Путешествия — эмоции"
+                        },
+                        new
+                        {
+                            Id = 8,
+                            Code = "D08",
+                            Family = "Leisure",
+                            Name = "Путешествия — исследование"
+                        },
+                        new
+                        {
+                            Id = 9,
+                            Code = "D09",
+                            Family = "Leisure",
+                            Name = "Социальный досуг"
+                        },
+                        new
+                        {
+                            Id = 10,
+                            Code = "D10",
+                            Family = "Leisure",
+                            Name = "Гейминг"
+                        },
+                        new
+                        {
+                            Id = 11,
+                            Code = "D11",
+                            Family = "Leisure",
+                            Name = "Гастро-лайфстайл"
+                        },
+                        new
+                        {
+                            Id = 12,
+                            Code = "D12",
+                            Family = "Leisure",
+                            Name = "Музыкальный"
+                        },
+                        new
+                        {
+                            Id = 13,
+                            Code = "D13",
+                            Family = "Leisure",
+                            Name = "Смешанный актив"
+                        },
+                        new
+                        {
+                            Id = 14,
+                            Code = "D14",
+                            Family = "Leisure",
+                            Name = "Гибкий досуг"
+                        },
+                        new
+                        {
+                            Id = 15,
+                            Code = "C01",
+                            Family = "Communication",
+                            Name = "Глубокое 1-на-1"
+                        },
+                        new
+                        {
+                            Id = 16,
+                            Code = "C02",
+                            Family = "Communication",
+                            Name = "Дружеское лёгкое"
+                        },
+                        new
+                        {
+                            Id = 17,
+                            Code = "C03",
+                            Family = "Communication",
+                            Name = "Лёгкий флирт"
+                        },
+                        new
+                        {
+                            Id = 18,
+                            Code = "C04",
+                            Family = "Communication",
+                            Name = "Партнёрский настрой"
+                        },
+                        new
+                        {
+                            Id = 19,
+                            Code = "C05",
+                            Family = "Communication",
+                            Name = "Онлайн-комфорт"
+                        },
+                        new
+                        {
+                            Id = 20,
+                            Code = "C06",
+                            Family = "Communication",
+                            Name = "Сразу оффлайн"
+                        },
+                        new
+                        {
+                            Id = 21,
+                            Code = "C07",
+                            Family = "Communication",
+                            Name = "Через совместные занятия"
+                        },
+                        new
+                        {
+                            Id = 22,
+                            Code = "C08",
+                            Family = "Communication",
+                            Name = "Групповая динамика"
+                        },
+                        new
+                        {
+                            Id = 23,
+                            Code = "C09",
+                            Family = "Communication",
+                            Name = "Гибкий формат общения"
+                        },
+                        new
+                        {
+                            Id = 24,
+                            Code = "T01",
+                            Family = "Topics",
+                            Name = "Культура и искусство"
+                        },
+                        new
+                        {
+                            Id = 25,
+                            Code = "T02",
+                            Family = "Topics",
+                            Name = "Наука и технологии"
+                        },
+                        new
+                        {
+                            Id = 26,
+                            Code = "T03",
+                            Family = "Topics",
+                            Name = "Саморазвитие и психология"
+                        },
+                        new
+                        {
+                            Id = 27,
+                            Code = "T04",
+                            Family = "Topics",
+                            Name = "Природа и животные"
+                        },
+                        new
+                        {
+                            Id = 28,
+                            Code = "T05",
+                            Family = "Topics",
+                            Name = "Спорт и здоровье"
+                        },
+                        new
+                        {
+                            Id = 29,
+                            Code = "T06",
+                            Family = "Topics",
+                            Name = "Кино и музыка"
+                        },
+                        new
+                        {
+                            Id = 30,
+                            Code = "T07",
+                            Family = "Topics",
+                            Name = "Гуманитарный микс"
+                        },
+                        new
+                        {
+                            Id = 31,
+                            Code = "T08",
+                            Family = "Topics",
+                            Name = "Рациональный микс"
+                        },
+                        new
+                        {
+                            Id = 32,
+                            Code = "V01",
+                            Family = "Values",
+                            Name = "Саморазвитие"
+                        },
+                        new
+                        {
+                            Id = 33,
+                            Code = "V02",
+                            Family = "Values",
+                            Name = "Семья и друзья"
+                        },
+                        new
+                        {
+                            Id = 34,
+                            Code = "V03",
+                            Family = "Values",
+                            Name = "Творчество"
+                        },
+                        new
+                        {
+                            Id = 35,
+                            Code = "V04",
+                            Family = "Values",
+                            Name = "Помощь другим"
+                        },
+                        new
+                        {
+                            Id = 36,
+                            Code = "V05",
+                            Family = "Values",
+                            Name = "Успех и признание"
+                        },
+                        new
+                        {
+                            Id = 37,
+                            Code = "V06",
+                            Family = "Values",
+                            Name = "Баланс жизни"
+                        },
+                        new
+                        {
+                            Id = 38,
+                            Code = "V07",
+                            Family = "Values",
+                            Name = "Самореализация"
+                        },
+                        new
+                        {
+                            Id = 39,
+                            Code = "V08",
+                            Family = "Values",
+                            Name = "Социальная значимость"
+                        },
+                        new
+                        {
+                            Id = 40,
+                            Code = "V09",
+                            Family = "Values",
+                            Name = "Гибкие ценности"
+                        },
+                        new
+                        {
+                            Id = 41,
+                            Code = "R01",
+                            Family = "Rhythm",
+                            Name = "Жаворонок"
+                        },
+                        new
+                        {
+                            Id = 42,
+                            Code = "R02",
+                            Family = "Rhythm",
+                            Name = "Ночной"
+                        },
+                        new
+                        {
+                            Id = 43,
+                            Code = "R03",
+                            Family = "Rhythm",
+                            Name = "Планировщик"
+                        },
+                        new
+                        {
+                            Id = 44,
+                            Code = "R04",
+                            Family = "Rhythm",
+                            Name = "Спонтанный"
+                        },
+                        new
+                        {
+                            Id = 45,
+                            Code = "R05",
+                            Family = "Rhythm",
+                            Name = "Постоянное обучение"
+                        },
+                        new
+                        {
+                            Id = 46,
+                            Code = "R06",
+                            Family = "Rhythm",
+                            Name = "Баланс и отдых"
+                        },
+                        new
+                        {
+                            Id = 47,
+                            Code = "R07",
+                            Family = "Rhythm",
+                            Name = "Спорт-режим"
+                        },
+                        new
+                        {
+                            Id = 48,
+                            Code = "R08",
+                            Family = "Rhythm",
+                            Name = "Гибкий ритм"
+                        });
+                });
+
             modelBuilder.Entity("TInterestAPI.Data.Friendship", b =>
                 {
                     b.Property<int>("Id")
@@ -329,13 +717,9 @@ namespace TInterestAPI.Migrations
                     b.Property<int>("QuestionId")
                         .HasColumnType("integer");
 
-                    b.Property<string>("SelectedOptionIds")
+                    b.PrimitiveCollection<int[]>("SelectedOptionIds")
                         .IsRequired()
-                        .HasColumnType("jsonb");
-
-                    b.Property<string>("SelectedOptionIdsJson")
-                        .IsRequired()
-                        .HasColumnType("text");
+                        .HasColumnType("integer[]");
 
                     b.Property<string>("UserId")
                         .IsRequired()
@@ -343,7 +727,14 @@ namespace TInterestAPI.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("SelectedOptionIds");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("SelectedOptionIds"), "gin");
+
                     b.HasIndex("UserId");
+
+                    b.HasIndex("UserId", "QuestionId")
+                        .IsUnique();
 
                     b.ToTable("OnboardingAnswers");
                 });
@@ -369,9 +760,7 @@ namespace TInterestAPI.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ViewerId");
-
-                    b.HasIndex("ViewerId", "ViewedAt");
+                    b.HasIndex("ViewerId", "ViewedAt", "ViewedId");
 
                     b.ToTable("ProfileViews");
                 });
@@ -403,6 +792,34 @@ namespace TInterestAPI.Migrations
                     b.HasIndex("UserId", "CreatedAt");
 
                     b.ToTable("UserAvatars");
+                });
+
+            modelBuilder.Entity("TInterestAPI.Data.UserCluster", b =>
+                {
+                    b.Property<string>("UserId")
+                        .HasColumnType("text");
+
+                    b.Property<int>("ClusterId")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("IsPrimary")
+                        .HasColumnType("boolean");
+
+                    b.Property<float>("Score")
+                        .HasColumnType("real");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("UserId", "ClusterId");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("ClusterId", "Score");
+
+                    b.HasIndex("ClusterId", "UserId");
+
+                    b.ToTable("UserClusters");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
@@ -493,6 +910,25 @@ namespace TInterestAPI.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("TInterestAPI.Data.UserCluster", b =>
+                {
+                    b.HasOne("TInterestAPI.Data.Cluster", "Cluster")
+                        .WithMany()
+                        .HasForeignKey("ClusterId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("TInterestAPI.Data.ApplicationUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Cluster");
 
                     b.Navigation("User");
                 });

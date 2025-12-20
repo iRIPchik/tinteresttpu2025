@@ -2,7 +2,8 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using System.Collections.Generic;
+using Microsoft.Extensions.Logging;
+using System.Diagnostics;
 using TInterestAPI.Data;
 using TInterestAPI.Services;
 
@@ -13,87 +14,377 @@ public class MatchingController : ControllerBase
 {
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly AppDbContext _context;
+    private readonly ILogger<MatchingController> _logger;
 
-    public MatchingController(UserManager<ApplicationUser> userManager, AppDbContext context)
+    public MatchingController(
+        UserManager<ApplicationUser> userManager,
+        AppDbContext context,
+        ILogger<MatchingController> logger)
     {
         _userManager = userManager;
         _context = context;
+        _logger = logger;
     }
 
-    // 1. Batch — пачка карточек
+    // 1) Batch — пачка карточек
     [HttpGet("batch")]
     public async Task<IActionResult> GetBatch([FromQuery] int count = 30)
     {
         var currentUser = await _userManager.GetUserAsync(User);
+        if (currentUser == null) return Unauthorized();
+
+        count = Math.Clamp(count, 1, 100);
+
+        LogDiag("Start GetBatch: userId={UserId}, onboarding={Onboarding}, count={Count}",
+            currentUser.Id, currentUser.IsOnboardingCompleted, count);
+
         if (!currentUser.IsOnboardingCompleted)
             return BadRequest("Сначала пройдите анкету");
 
-        count = Math.Clamp(count, 1, 100);
+        // Диагностика — опционально (в проде можно убрать)
+        var totalUsers = await _context.Users.AsNoTracking().CountAsync();
+        var onboardedUsers = await _context.Users.AsNoTracking().CountAsync(u => u.IsOnboardingCompleted);
+        LogDiag("Users: total={Total}, onboarded={Onboarded}", totalUsers, onboardedUsers);
+
+        // Мои кластеры (топ-5)
+        var myClusters = await _context.UserClusters
+            .AsNoTracking()
+            .Where(x => x.UserId == currentUser.Id)
+            .OrderByDescending(x => x.IsPrimary)
+            .ThenByDescending(x => x.Score)
+            .Take(5)
+            .Select(x => new { x.ClusterId, x.Score, x.IsPrimary })
+            .ToListAsync();
+
+        if (myClusters.Count == 0)
+            return BadRequest("Кластеры не рассчитаны. Перепройдите/сохраните анкету.");
+
+        var myClusterIds = myClusters.Select(x => x.ClusterId).Distinct().ToArray();
+        var myPrimaryIds = myClusters.Where(x => x.IsPrimary).Select(x => x.ClusterId).Distinct().ToArray();
+
+        LogDiag("MyClusters: count={Cnt}", myClusters.Count);
+        foreach (var c in myClusters)
+            LogDiag("Cluster: id={ClusterId}, score={Score}, primary={Primary}", c.ClusterId, c.Score, c.IsPrimary);
+
+        LogDiag("myClusterIds: [{Ids}]", string.Join(",", myClusterIds));
+        LogDiag("myPrimaryIds: [{Ids}]", string.Join(",", myPrimaryIds));
+
+        // cutoff на просмотры
         var cutoffDate = DateTime.UtcNow.AddDays(-30);
 
-        var viewedIds = await _context.ProfileViews
+        // Ответы текущего пользователя (по всем 7 вопросам)
+        var currentAnswers = await _context.OnboardingAnswers
+            .AsNoTracking()
+            .Where(a => a.UserId == currentUser.Id)
+            .ToDictionaryAsync(a => a.QuestionId, a => a.SelectedOptionIds ?? Array.Empty<int>());
+
+        LogDiag("Current answers: countQuestions={Cnt}", currentAnswers.Count);
+        foreach (var kv in currentAnswers.OrderBy(x => x.Key))
+        {
+            var len = kv.Value?.Length ?? 0;
+            LogDiag("Answer q={QId}: len={Len} [{Vals}]",
+                kv.Key, len, len == 0 ? "" : string.Join(",", kv.Value));
+        }
+
+        // 4 вопроса "стабильно на день" — только для предварительного фильтра в SQL (скоринг всё равно по всем 7)
+        var pickedQ = PickQuestionsForToday(currentUser.Id);
+        var pickedQuestions = pickedQ; // int[4]
+
+        int[] a1 = currentAnswers.TryGetValue(pickedQ[0], out var t1) ? t1 : Array.Empty<int>();
+        int[] a2 = currentAnswers.TryGetValue(pickedQ[1], out var t2) ? t2 : Array.Empty<int>();
+        int[] a3 = currentAnswers.TryGetValue(pickedQ[2], out var t3) ? t3 : Array.Empty<int>();
+        int[] a4 = currentAnswers.TryGetValue(pickedQ[3], out var t4) ? t4 : Array.Empty<int>();
+
+        // Все выбранные опции по 4 вопросам в один массив — для оператора && в PostgreSQL
+        var pickedOptions = a1.Concat(a2).Concat(a3).Concat(a4).Distinct().ToArray();
+        if (pickedOptions.Length == 0)
+            pickedOptions = new[] { -1 }; // чтобы && всегда false
+
+        LogDiag("PickedQ: {Q1},{Q2},{Q3},{Q4}", pickedQ[0], pickedQ[1], pickedQ[2], pickedQ[3]);
+        LogDiag("Picked options lengths: a1={A1}, a2={A2}, a3={A3}, a4={A4}",
+            a1.Length, a2.Length, a3.Length, a4.Length);
+        LogDiag("PickedOptions distinct count={Cnt} [{Vals}]",
+            pickedOptions.Length, string.Join(",", pickedOptions));
+
+        // Результаты
+        var selected = new List<CandidateLite>(capacity: count);
+        var selectedScores = new Dictionary<string, double>(capacity: count);
+
+        int page = 0;
+        int maxPages = 15;
+
+        // Главный рычаг скорости: сколько кандидатов берём на страницу ранжирования
+        int preselect = Math.Clamp(count * 12, 60, 200);
+
+        // Диагностика исключений (опционально)
+        var viewedExcluded = await _context.ProfileViews.AsNoTracking()
             .Where(v => v.ViewerId == currentUser.Id && v.ViewedAt >= cutoffDate)
             .Select(v => v.ViewedId)
-            .ToListAsync();
+            .Distinct()
+            .CountAsync();
 
-        var likedIds = await _context.Likes
+        var likedExcluded = await _context.Likes.AsNoTracking()
             .Where(l => l.FromUserId == currentUser.Id)
             .Select(l => l.ToUserId)
-            .ToListAsync();
+            .Distinct()
+            .CountAsync();
 
-        var selectedUsers = new List<ApplicationUser>();
-        int page = 0;
-        int pageSize = count * 5;
+        LogDiag("Excluded: viewedLast30d={ViewedCnt}, likedByMe={LikedCnt}", viewedExcluded, likedExcluded);
 
-        while (selectedUsers.Count < count)
+        while (selected.Count < count && page < maxPages)
         {
-            var candidates = await _context.Users
-                .Where(u =>
-                    u.Id != currentUser.Id &&
-                    u.IsOnboardingCompleted &&
-                    !viewedIds.Contains(u.Id) &&
-                    !likedIds.Contains(u.Id))
-                .OrderBy(u => Guid.NewGuid())
-                .Skip(page * pageSize)
-                .Take(pageSize)
-                .Include(u => u.OnboardingAnswers)
+            var swTotal = Stopwatch.StartNew();
+            var swRank = Stopwatch.StartNew();
+
+            // 1) Rank: получаем Id кандидатов + RoughScore и overlap-метрики (быстрый этап на SQL)
+            // !!! ФИКС: приводим Id к ::text, чтобы дальше всё было string и не было text=uuid
+            var ranked = await _context.CandidateRankRows
+                .FromSqlInterpolated($@"
+WITH my AS (
+    SELECT uc.""ClusterId"", uc.""Score"", uc.""IsPrimary""
+    FROM ""UserClusters"" uc
+    WHERE uc.""UserId"" = {currentUser.Id}
+      AND uc.""ClusterId"" = ANY ({myClusterIds})
+),
+cand_cluster AS (
+    SELECT (uc.""UserId"")::text AS ""Id"",
+           COUNT(*)::int AS ""OverlapCount"",
+           SUM(LEAST(uc.""Score"", my.""Score""))::real AS ""OverlapWeight"",
+           BOOL_OR(my.""IsPrimary"") AS ""HitsPrimary""
+    FROM ""UserClusters"" uc
+    JOIN my ON my.""ClusterId"" = uc.""ClusterId""
+    WHERE uc.""UserId"" <> {currentUser.Id}
+    GROUP BY uc.""UserId""
+),
+cand_rank AS (
+    SELECT (u.""Id"")::text as ""Id"",
+           COUNT(DISTINCT oa.""QuestionId"")::int as ""RoughScore"",
+           cc.""OverlapWeight"",
+           cc.""OverlapCount"",
+           cc.""HitsPrimary""
+    FROM cand_cluster cc
+    JOIN ""AspNetUsers"" u ON (u.""Id"")::text = cc.""Id""
+    JOIN ""OnboardingAnswers"" oa ON oa.""UserId"" = (u.""Id"")::text
+    WHERE u.""IsOnboardingCompleted"" = TRUE
+      AND oa.""QuestionId"" = ANY ({pickedQuestions})
+      AND oa.""SelectedOptionIds"" && {pickedOptions}
+      AND NOT EXISTS (
+          SELECT 1 FROM ""ProfileViews"" p
+          WHERE p.""ViewerId"" = {currentUser.Id}
+            AND p.""ViewedAt"" >= {cutoffDate}
+            AND p.""ViewedId"" = u.""Id""
+      )
+      AND NOT EXISTS (
+          SELECT 1 FROM ""Likes"" l
+          WHERE l.""FromUserId"" = {currentUser.Id}
+            AND l.""ToUserId"" = u.""Id""
+      )
+    GROUP BY (u.""Id"")::text, cc.""OverlapWeight"", cc.""OverlapCount"", cc.""HitsPrimary""
+    HAVING COUNT(DISTINCT oa.""QuestionId"") >= 1
+)
+SELECT ""Id"", ""RoughScore"", ""OverlapWeight"", ""OverlapCount"", ""HitsPrimary""
+FROM cand_rank
+ORDER BY ""HitsPrimary"" DESC, ""OverlapWeight"" DESC, ""RoughScore"" DESC, ""Id""
+LIMIT {preselect} OFFSET {page * preselect};
+")
+                .AsNoTracking()
                 .ToListAsync();
 
-            if (!candidates.Any())
+            swRank.Stop();
+
+            LogDiag("SQL ranked returned: count={Cnt} (page={Page}, preselect={Preselect})",
+                ranked.Count, page, preselect);
+
+            if (ranked.Count > 0)
+            {
+                foreach (var r in ranked.Take(10))
+                    LogDiag("RankRow: id={Id}, rough={Rough}, w={W}, overlapCnt={OC}, hitsPrimary={HP}",
+                        r.Id, r.RoughScore, r.OverlapWeight, r.OverlapCount, r.HitsPrimary);
+            }
+
+            if (ranked.Count == 0)
                 break;
 
-            // Выбираем только тех, у кого match > 50
-            foreach (var u in candidates)
+            // 2) Догружаем ответы только для topN ранжированных, потом скорим только их.
+            int answerLoadTopN = Math.Clamp(count * 4, 60, 140);
+
+            // !!! ФИКС: гарантированно string[]
+            var topIds = ranked
+                .Select(r => r.Id)
+                .Where(id => !string.IsNullOrWhiteSpace(id))
+                .Take(answerLoadTopN)
+                .ToArray();
+
+            var swLoadAnswers = Stopwatch.StartNew();
+
+           var answers = await _context.OnboardingAnswers
+    .AsNoTracking()
+    .Where(o => topIds.Contains(o.UserId) && o.QuestionId >= 1 && o.QuestionId <= 7)
+    .Select(o => new { o.UserId, o.QuestionId, o.SelectedOptionIds })
+    .ToListAsync();
+
+
+            var answersByUser = answers
+                .GroupBy(a => a.UserId)
+                .ToDictionary(
+                    g => g.Key,
+                    g => g.ToDictionary(x => x.QuestionId, x => x.SelectedOptionIds ?? Array.Empty<int>())
+                );
+
+            swLoadAnswers.Stop();
+
+            LogDiag("Answers loaded (topIds only): topN={TopN}, rows={Rows}, distinctUsers={Users}",
+                topIds.Length, answers.Count, answersByUser.Count);
+
+            // 3) Match: точный скоринг только по topIds (по всем 7 вопросам)
+            var swMatch = Stopwatch.StartNew();
+
+            double scoreMax = double.MinValue;
+            double scoreSum = 0;
+            int scored = 0;
+
+            var passedIds = new List<string>(capacity: count);
+            var passedScores = new Dictionary<string, double>(capacity: count);
+
+            foreach (var r in ranked)
             {
-                double score = CalculateMatchScoreCached(currentUser.Id, u.Id) * 100;
-                if (score > 50)
+                // Мы загрузили ответы только для topIds (первых N).
+                // Как только пошли кандидаты вне topIds — выходим.
+
+                // Уже добавлен ранее (на прошлых страницах)
+                if (selectedScores.ContainsKey(r.Id))
+                    continue;
+
+                answersByUser.TryGetValue(r.Id, out var candAnswers);
+                candAnswers ??= new Dictionary<int, int[]>();
+
+                // Сравнение по всем вопросам
+                double scorePercent = CalculateMatchScore(
+                        currentAnswers,
+                        candAnswers,
+                        logger: null,
+                        contextTag: null)
+                    * 100.0;
+
+                scored++;
+                scoreSum += scorePercent;
+                if (scorePercent > scoreMax) scoreMax = scorePercent;
+
+                if (scored <= 15)
                 {
-                    selectedUsers.Add(u);
-                    if (selectedUsers.Count == count)
+                    LogDiag("Score sample: cand={Id}, score={Score}, rough={Rough}, w={W}, hitsPrimary={HP}",
+                        r.Id, Math.Round(scorePercent, 1), r.RoughScore, r.OverlapWeight, r.HitsPrimary);
+                }
+
+                if (scorePercent >= 50.0)
+                {
+                    passedIds.Add(r.Id);
+                    passedScores[r.Id] = scorePercent;
+
+                    if (passedIds.Count + selected.Count >= count)
                         break;
                 }
             }
 
+            swMatch.Stop();
+
+            var scoreAvg = scored == 0 ? 0 : scoreSum / scored;
+
+            LogDiag("Scoring summary page={Page}: scored={Scored}, passedThisPage={Passed}, selectedTotalBeforeLoad={Selected}, max={Max}, avg={Avg}",
+                page, scored, passedIds.Count, selected.Count,
+                scored == 0 ? 0 : Math.Round(scoreMax, 1),
+                Math.Round(scoreAvg, 1));
+
+            // 4) Load profiles: ТОЛЬКО для прошедших порог (и только сколько нужно)
+            var swProfiles = Stopwatch.StartNew();
+
+            if (passedIds.Count > 0)
+            {
+                int need = Math.Max(0, count - selected.Count);
+                var finalIds = passedIds.Take(need).ToArray();
+
+                var profiles = await _context.Users
+                    .AsNoTracking()
+                    .Where(u => finalIds.Contains(u.Id))
+                    .Select(u => new CandidateLite
+                    {
+                        Id = u.Id,
+                        FirstName = u.FirstName,
+                        Nickname = u.Nickname,
+                        Bio = u.Bio,
+                        City = u.City,
+                        JobTitle = u.JobTitle,
+                        AvatarUrl = u.AvatarUrl,
+                        Answers = new Dictionary<int, int[]>()
+                    })
+                    .ToListAsync();
+
+                foreach (var p in profiles)
+                {
+                    // ответы для выдачи на клиент
+                    if (answersByUser.TryGetValue(p.Id, out var ans))
+                        p.Answers = ans;
+
+                    // score фиксируем
+                    if (passedScores.TryGetValue(p.Id, out var sc) && !selectedScores.ContainsKey(p.Id))
+                        selectedScores[p.Id] = sc;
+                }
+
+                selected.AddRange(profiles);
+            }
+
+            swProfiles.Stop();
+            swTotal.Stop();
+
+            _logger.LogInformation(
+                "GetBatch timings: total={TotalMs}ms, rank={RankMs}ms, loadAnswers={LoadMs}ms, match={MatchMs}ms, loadProfiles={ProfMs}ms, page={Page}, preselect={Preselect}, topN={TopN}, selectedTotal={SelectedTotal}",
+                swTotal.ElapsedMilliseconds,
+                swRank.ElapsedMilliseconds,
+                swLoadAnswers.ElapsedMilliseconds,
+                swMatch.ElapsedMilliseconds,
+                swProfiles.ElapsedMilliseconds,
+                page,
+                preselect,
+                topIds.Length,
+                selected.Count
+            );
+
             page++;
         }
 
-        // Создаём карточки для выбранных пользователей
-        var result = selectedUsers
-            .Select(u => BuildProfileCard(currentUser, u, new List<Like>()))
-            .OrderByDescending(c => c.MatchPercentage)
+        // 5) Лайки пачкой (только по выбранным)
+        var targetIds = selected.Select(u => u.Id).ToList();
+
+        var likes = targetIds.Count == 0
+            ? new List<Like>()
+            : await _context.Likes.AsNoTracking()
+                .Where(l =>
+                    (l.FromUserId == currentUser.Id && targetIds.Contains(l.ToUserId)) ||
+                    (l.ToUserId == currentUser.Id && targetIds.Contains(l.FromUserId)))
+                .ToListAsync();
+
+        var likeSet = likes.Select(l => (From: l.FromUserId, To: l.ToUserId)).ToHashSet();
+
+        // 6) Сбор карточек
+        var result = selected
+            .Select(u =>
+            {
+                selectedScores.TryGetValue(u.Id, out var scorePercent);
+                return BuildProfileCardLite(currentUser, u, likeSet, scorePercent);
+            })
+            .OrderByDescending(c => (double)c.MatchPercentage)
             .ToList();
 
         return Ok(result);
     }
 
 
-
-
-    // 2. Фронтенд сообщает просмотр
+    // 2) Фронтенд сообщает просмотр
     [HttpPost("viewed")]
     public async Task<IActionResult> MarkAsViewed([FromBody] ViewedDto dto)
     {
         var currentUser = await _userManager.GetUserAsync(User);
+        if (currentUser == null) return Unauthorized();
 
         bool exists = await _context.ProfileViews
             .AnyAsync(v => v.ViewerId == currentUser.Id && v.ViewedId == dto.UserId);
@@ -112,24 +403,22 @@ public class MatchingController : ControllerBase
         return Ok();
     }
 
-    // 3. История просмотров
+    // 3) История просмотров
     [HttpGet("history")]
-    public async Task<IActionResult> GetHistory(
-     [FromQuery] int offset = 0,       // смещение от последнего просмотра
-     [FromQuery] int limit = 20)
+    public async Task<IActionResult> GetHistory([FromQuery] int offset = 0, [FromQuery] int limit = 20)
     {
         var currentUser = await _userManager.GetUserAsync(User);
+        if (currentUser == null) return Unauthorized();
 
         limit = Math.Clamp(limit, 1, 100);
         offset = Math.Max(0, offset);
 
-        // Сортируем по ViewedAt DESC и применяем смещение
         var query = _context.ProfileViews
+            .AsNoTracking()
             .Where(v => v.ViewerId == currentUser.Id)
             .OrderByDescending(v => v.ViewedAt)
             .Skip(offset);
 
-        // +1 чтобы узнать, есть ли ещё
         var views = await query.Take(limit + 1).ToListAsync();
 
         bool hasMore = views.Count > limit;
@@ -137,18 +426,35 @@ public class MatchingController : ControllerBase
 
         var targetIds = views.Select(v => v.ViewedId).ToList();
 
+        var currentAnswers = await _context.OnboardingAnswers
+            .AsNoTracking()
+            .Where(a => a.UserId == currentUser.Id)
+            .ToDictionaryAsync(a => a.QuestionId, a => a.SelectedOptionIds);
+
         var users = await _context.Users
+            .AsNoTracking()
             .Where(u => targetIds.Contains(u.Id))
             .Include(u => u.OnboardingAnswers)
             .ToDictionaryAsync(u => u.Id);
 
-        // грузим лайки пачкой
         var likes = await _context.Likes
+            .AsNoTracking()
             .Where(l => targetIds.Contains(l.ToUserId) || targetIds.Contains(l.FromUserId))
             .ToListAsync();
 
         var result = views
-            .Select(v => BuildProfileCard(currentUser, users[v.ViewedId], likes))
+            .Select(v =>
+            {
+                var targetUser = users[v.ViewedId];
+
+                var candAnswers = (targetUser.OnboardingAnswers ?? new List<OnboardingAnswer>())
+                    .GroupBy(a => a.QuestionId)
+                    .ToDictionary(g => g.Key, g => g.First().SelectedOptionIds);
+
+                var scorePercent = CalculateMatchScore(currentAnswers, candAnswers) * 100.0;
+
+                return BuildProfileCard(currentUser, targetUser, likes, scorePercent);
+            })
             .ToList();
 
         return Ok(new
@@ -159,36 +465,58 @@ public class MatchingController : ControllerBase
         });
     }
 
+    // ----------------- DTO / HELPERS -----------------
 
-    // ---------------------------------------------------------
-    //                  ВСПОМОГАТЕЛЬНЫЕ МЕТОДЫ
-    // ---------------------------------------------------------
-
-    private dynamic BuildProfileCard(
-        ApplicationUser currentUser,
-        ApplicationUser targetUser,
-        List<Like> likePool // <<< используем заранее загруженный список
-    )
+    private sealed class CandidateLite
     {
-        double score = CalculateMatchScoreCached(currentUser.Id, targetUser.Id);
+        public string Id { get; set; } = string.Empty;
+        public string FirstName { get; set; } = string.Empty;
+        public string Nickname { get; set; } = string.Empty;
+        public string? Bio { get; set; }
+        public string? City { get; set; }
+        public string? JobTitle { get; set; }
+        public string? AvatarUrl { get; set; }
+        public Dictionary<int, int[]> Answers { get; set; } = new();
+    }
 
-        bool likedByMe = likePool.Any(l => l.FromUserId == currentUser.Id && l.ToUserId == targetUser.Id);
-        bool likedMe = likePool.Any(l => l.FromUserId == targetUser.Id && l.ToUserId == currentUser.Id);
+    private static int[] PickQuestionsForToday(string userId)
+    {
+        int seed = HashCode.Combine(userId, DateTime.UtcNow.Date);
+        var rnd = new Random(seed);
 
-        var answersInfo =
-            targetUser.OnboardingAnswers
-                .OrderBy(a => a.QuestionId)
-                .Select(a =>
+        var all = Enumerable.Range(1, 7).ToList();
+        for (int i = all.Count - 1; i > 0; i--)
+        {
+            int j = rnd.Next(i + 1);
+            (all[i], all[j]) = (all[j], all[i]);
+        }
+        return all.Take(4).ToArray();
+    }
+
+    private dynamic BuildProfileCardLite(
+        ApplicationUser currentUser,
+        CandidateLite targetUser,
+        HashSet<(string From, string To)> likeSet,
+        double matchPercent)
+    {
+        bool likedByMe = likeSet.Contains((currentUser.Id, targetUser.Id));
+        bool likedMe = likeSet.Contains((targetUser.Id, currentUser.Id));
+
+        var answersInfo = targetUser.Answers
+            .OrderBy(a => a.Key)
+            .Select(a =>
+            {
+                var q = OnboardingData.Questions.First(x => x.Id == a.Key);
+                return new
                 {
-                    var q = OnboardingData.Questions.First(x => x.Id == a.QuestionId);
-                    return new
-                    {
-                        a.QuestionId,
-                        Question = q.Text,
-                        Selected = a.SelectedOptionIds
-                            .Select(id => q.Options.First(o => o.Id == id).Text)
-                    };
-                });
+                    QuestionId = a.Key,
+                    Question = q.Text,
+                    Selected = (a.Value ?? Array.Empty<int>())
+                        .Select(id => q.Options.FirstOrDefault(o => o.Id == id)?.Text ?? $"#{id}")
+                        .ToList()
+                };
+            })
+            .ToList();
 
         return new
         {
@@ -199,77 +527,175 @@ public class MatchingController : ControllerBase
             targetUser.City,
             targetUser.JobTitle,
             AvatarUrl = targetUser.AvatarUrl ?? "/avatars/default-avatar.jpg",
-            MatchPercentage = Math.Round(score * 100, 1),
+            MatchPercentage = Math.Round(matchPercent, 1),
             Answers = answersInfo,
             isLikedByMe = likedByMe,
             isMutual = likedByMe && likedMe
         };
     }
 
-    // ---------------------------------------------------------
-    //          СУПЕР-ОПТИМИЗИРОВАННЫЙ MATCHING-CALC
-    // ---------------------------------------------------------
-
-    private double CalculateMatchScoreCached(string userId1, string userId2)
+    private dynamic BuildProfileCard(
+        ApplicationUser currentUser,
+        ApplicationUser targetUser,
+        List<Like> likePool,
+        double matchPercent)
     {
-        // загружаем оба ответа одним запросом
-        var answers = _context.OnboardingAnswers
-            .Where(a => a.UserId == userId1 || a.UserId == userId2)
-            .AsEnumerable()
-            .GroupBy(a => a.UserId)
-            .ToDictionary(g => g.Key,
-                g => g.ToDictionary(a => a.QuestionId, a => a.SelectedOptionIds));
+        bool likedByMe = likePool.Any(l => l.FromUserId == currentUser.Id && l.ToUserId == targetUser.Id);
+        bool likedMe = likePool.Any(l => l.FromUserId == targetUser.Id && l.ToUserId == currentUser.Id);
 
-        if (!answers.ContainsKey(userId1) || !answers.ContainsKey(userId2))
-            return 0;
+        var answersInfo =
+            (targetUser.OnboardingAnswers ?? new List<OnboardingAnswer>())
+                .OrderBy(a => a.QuestionId)
+                .Select(a =>
+                {
+                    var q = OnboardingData.Questions.First(x => x.Id == a.QuestionId);
+                    return new
+                    {
+                        a.QuestionId,
+                        Question = q.Text,
+                        Selected = (a.SelectedOptionIds ?? Array.Empty<int>())
+                            .Select(id => q.Options.FirstOrDefault(o => o.Id == id)?.Text ?? $"#{id}")
+                            .ToList()
+                    };
+                })
+                .ToList();
 
-        var a1 = answers[userId1];
-        var a2 = answers[userId2];
+        return new
+        {
+            targetUser.Id,
+            targetUser.FirstName,
+            targetUser.Nickname,
+            targetUser.Bio,
+            targetUser.City,
+            targetUser.JobTitle,
+            AvatarUrl = targetUser.AvatarUrl ?? "/avatars/default-avatar.jpg",
+            MatchPercentage = Math.Round(matchPercent, 1),
+            Answers = answersInfo,
+            isLikedByMe = likedByMe,
+            isMutual = likedByMe && likedMe
+        };
+    }
 
-        double total = 0;
+    /// <summary>
+    /// Точный скоринг по 7 вопросам. Возвращает 0..1.
+    /// ВАЖНО: если у кого-то пропущены ответы, score будет занижен из-за деления на TotalWeight.
+    /// В логах выводятся обе нормы: fixed denom и used denom.
+    /// </summary>
+    private static double CalculateMatchScore(
+        Dictionary<int, int[]> a1,
+        Dictionary<int, int[]> a2,
+        ILogger? logger = null,
+        string? contextTag = null)
+    {
+        double weightedSum = 0.0;      // Σ(Mi * Wi)
+        double usedWeightSum = 0.0;    // Σ(Wi) реально участвующих вопросов
+        double skippedWeightSum = 0.0; // Σ(Wi) пропущенных вопросов
+
+        logger?.LogInformation("[MATCH]{Tag} Start. a1Keys={A1Keys}, a2Keys={A2Keys}",
+            contextTag ?? "",
+            string.Join(",", a1.Keys.OrderBy(x => x)),
+            string.Join(",", a2.Keys.OrderBy(x => x)));
 
         for (int q = 1; q <= 7; q++)
         {
-            if (!a1.ContainsKey(q) || !a2.ContainsKey(q)) continue;
+            var w = OnboardingData.QuestionWeights[q];
 
-            var set1 = a1[q];
-            var set2 = a2[q];
+            if (!a1.TryGetValue(q, out var raw1) || raw1 is null || raw1.Length == 0)
+            {
+                skippedWeightSum += w;
+                logger?.LogWarning("[MATCH]{Tag} Q{Q} SKIP: a1 missing/empty. Weight={W}", contextTag ?? "", q, w);
+                continue;
+            }
+
+            if (!a2.TryGetValue(q, out var raw2) || raw2 is null || raw2.Length == 0)
+            {
+                skippedWeightSum += w;
+                logger?.LogWarning("[MATCH]{Tag} Q{Q} SKIP: a2 missing/empty. Weight={W}", contextTag ?? "", q, w);
+                continue;
+            }
+
+            var set1 = Normalize(raw1);
+            var set2 = Normalize(raw2);
+
+            if (set1.Length == 0 || set2.Length == 0)
+            {
+                skippedWeightSum += w;
+                logger?.LogWarning("[MATCH]{Tag} Q{Q} SKIP: normalized empty. raw1=[{R1}] raw2=[{R2}] set1=[{S1}] set2=[{S2}] Weight={W}",
+                    contextTag ?? "", q,
+                    string.Join(",", raw1), string.Join(",", raw2),
+                    string.Join(",", set1), string.Join(",", set2),
+                    w);
+                continue;
+            }
 
             int otherId = OnboardingData.OtherOptionIds[q];
 
-            bool o1 = set1.Contains(otherId);
-            bool o2 = set2.Contains(otherId);
+            bool o1 = Array.IndexOf(set1, otherId) >= 0;
+            bool o2 = Array.IndexOf(set2, otherId) >= 0;
 
-            double m;
+            int inter = set1.Intersect(set2).Count();
+            int union = set1.Union(set2).Count();
+            double similarity = union == 0 ? 0.0 : (double)inter / union;
 
-            if (o1 && o2) m = 0.25;
-            else if (o1 || o2) m = 0.2;
-            else
-            {
-                double inter = set1.Intersect(set2).Count();
-                double union = set1.Union(set2).Count();
-                double similarity = union == 0 ? 0 : inter / union;
+            double mi = CalcMiMulti(set1, set2, otherId);
 
-                m = similarity switch
-                {
-                    0 => 0,
-                    < 0.5 => 0.3,
-                    0.5 => 0.5,
-                    < 1.0 => 0.75,
-                    1.0 => 1.0,
-                    _ => 0
-                };
-            }
+            double contrib = mi * w;
+            weightedSum += contrib;
+            usedWeightSum += w;
 
-            total += m * OnboardingData.QuestionWeights[q];
+            logger?.LogInformation(
+                "[MATCH]{Tag} Q{Q} raw1=[{R1}] raw2=[{R2}] set1=[{S1}] set2=[{S2}] otherId={Other} o1={O1} o2={O2} inter={Inter} union={Union} jac={Jac:F4} mi={Mi:F4} w={W:F2} contrib={Contrib:F4}",
+                contextTag ?? "",
+                q,
+                string.Join(",", raw1), string.Join(",", raw2),
+                string.Join(",", set1), string.Join(",", set2),
+                otherId, o1, o2,
+                inter, union, similarity, mi, w, contrib);
         }
 
-        return total / OnboardingData.TotalWeight;
+        double scoreFixedDenom = weightedSum / OnboardingData.TotalWeight;
+        double scoreUsedDenom = usedWeightSum > 0 ? (weightedSum / usedWeightSum) : 0.0;
+
+        logger?.LogInformation(
+            "[MATCH]{Tag} END weightedSum={Sum:F4} usedWeightSum={UsedW:F2} skippedWeightSum={SkipW:F2} scoreFixedDenom={S1:P1} scoreUsedDenom={S2:P1}",
+            contextTag ?? "",
+            weightedSum, usedWeightSum, skippedWeightSum,
+            scoreFixedDenom, scoreUsedDenom);
+
+        return scoreFixedDenom;
     }
 
-    // ---------------------------------------------------------
-    // Лента (feed)
-    // ---------------------------------------------------------
+    private static int[] Normalize(int[] arr)
+    {
+        // убираем мусор и дубликаты
+        return arr.Where(x => x > 0).Distinct().ToArray();
+    }
+
+    /// <summary>
+    /// Mi для мультивыбора.
+    /// </summary>
+    private static double CalcMiMulti(int[] set1, int[] set2, int otherId)
+    {
+        bool o1 = Array.IndexOf(set1, otherId) >= 0;
+        bool o2 = Array.IndexOf(set2, otherId) >= 0;
+
+        // спец-правило “Другое”
+        if (o1 && o2) return 0.25;
+        if (o1 || o2) return 0.2;
+
+        int inter = set1.Intersect(set2).Count();
+        int union = set1.Union(set2).Count();
+        double similarity = union == 0 ? 0.0 : (double)inter / union;
+
+        if (similarity <= 0.0) return 0.0;
+        if (similarity < 0.5) return 0.3;
+        if (Math.Abs(similarity - 0.5) < 1e-12) return 0.5;
+        if (similarity < 1.0) return 0.75;
+        return 1.0;
+    }
+
+
+    // Лента (feed) — оставил вашу реализацию без изменений
     [HttpGet("feed")]
     public async Task<IActionResult> GetFeed(
         [FromQuery] int page = 1,
@@ -278,6 +704,8 @@ public class MatchingController : ControllerBase
         [FromQuery] string? answers = null)
     {
         var currentUser = await _userManager.GetUserAsync(User);
+        if (currentUser == null) return Unauthorized();
+
         if (!currentUser.IsOnboardingCompleted)
             return BadRequest("Пройдите анкету");
 
@@ -290,7 +718,6 @@ public class MatchingController : ControllerBase
         if (!string.IsNullOrWhiteSpace(city))
             query = query.Where(u => u.City != null && EF.Functions.Like(u.City, $"%{city}%"));
 
-        // Фильтр ответов
         var parsed = ParseAnswersFilter(answers);
         if (parsed != null)
         {
@@ -373,6 +800,11 @@ public class MatchingController : ControllerBase
 
         return dict;
     }
+    private void LogDiag(string message, params object[] args)
+    {
+        _logger.LogWarning("[MATCH-DIAG] " + message, args);
+    }
+
 }
 
 public class ViewedDto

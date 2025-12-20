@@ -25,14 +25,8 @@ namespace TInterestAPI.Data
         //   JSON для хранения выбранных опций
         // ──────────────────────────────────────────────────────────────
         [Required]
-        public string SelectedOptionIdsJson { get; set; } = "[]";
-
-        [NotMapped]
-        public List<int> SelectedOptionIds
-        {
-            get => JsonSerializer.Deserialize<List<int>>(SelectedOptionIdsJson) ?? new List<int>();
-            set => SelectedOptionIdsJson = JsonSerializer.Serialize(value);
-        }
+        [Column(TypeName = "integer[]")]
+        public int[] SelectedOptionIds { get; set; } = Array.Empty<int>();
 
         // ──────────────────────────────────────────────────────────────
         //   Время ответа

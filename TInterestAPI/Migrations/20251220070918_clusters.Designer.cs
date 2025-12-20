@@ -12,8 +12,8 @@ using TInterestAPI.Data;
 namespace TInterestAPI.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20251213080219_AddUserAvatars1")]
-    partial class AddUserAvatars1
+    [Migration("20251220070918_clusters")]
+    partial class clusters
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -258,6 +258,47 @@ namespace TInterestAPI.Migrations
                     b.ToTable("AspNetUsers", (string)null);
                 });
 
+            modelBuilder.Entity("TInterestAPI.Data.CandidateRankRow", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasColumnType("text");
+
+                    b.Property<int>("RoughScore")
+                        .HasColumnType("integer");
+
+                    b.ToTable("CandidateRankRows");
+                });
+
+            modelBuilder.Entity("TInterestAPI.Data.Cluster", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Family")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.HasIndex("Family");
+
+                    b.ToTable("Clusters");
+                });
+
             modelBuilder.Entity("TInterestAPI.Data.Friendship", b =>
                 {
                     b.Property<int>("Id")
@@ -269,6 +310,10 @@ namespace TInterestAPI.Migrations
                     b.Property<DateTime>("BecameFriendsAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("PairKey")
+                        .IsRequired()
+                        .HasColumnType("text");
+
                     b.Property<string>("UserId1")
                         .IsRequired()
                         .HasColumnType("text");
@@ -278,6 +323,9 @@ namespace TInterestAPI.Migrations
                         .HasColumnType("text");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("PairKey")
+                        .IsUnique();
 
                     b.ToTable("Friendships");
                 });
@@ -325,13 +373,9 @@ namespace TInterestAPI.Migrations
                     b.Property<int>("QuestionId")
                         .HasColumnType("integer");
 
-                    b.Property<string>("SelectedOptionIds")
+                    b.PrimitiveCollection<int[]>("SelectedOptionIds")
                         .IsRequired()
-                        .HasColumnType("jsonb");
-
-                    b.Property<string>("SelectedOptionIdsJson")
-                        .IsRequired()
-                        .HasColumnType("text");
+                        .HasColumnType("integer[]");
 
                     b.Property<string>("UserId")
                         .IsRequired()
@@ -340,6 +384,9 @@ namespace TInterestAPI.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("UserId");
+
+                    b.HasIndex("UserId", "QuestionId")
+                        .IsUnique();
 
                     b.ToTable("OnboardingAnswers");
                 });
@@ -368,6 +415,8 @@ namespace TInterestAPI.Migrations
                     b.HasIndex("ViewerId");
 
                     b.HasIndex("ViewerId", "ViewedAt");
+
+                    b.HasIndex("ViewerId", "ViewedAt", "ViewedId");
 
                     b.ToTable("ProfileViews");
                 });
@@ -399,6 +448,32 @@ namespace TInterestAPI.Migrations
                     b.HasIndex("UserId", "CreatedAt");
 
                     b.ToTable("UserAvatars");
+                });
+
+            modelBuilder.Entity("TInterestAPI.Data.UserCluster", b =>
+                {
+                    b.Property<string>("UserId")
+                        .HasColumnType("text");
+
+                    b.Property<int>("ClusterId")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("IsPrimary")
+                        .HasColumnType("boolean");
+
+                    b.Property<float>("Score")
+                        .HasColumnType("real");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("UserId", "ClusterId");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("ClusterId", "Score");
+
+                    b.ToTable("UserClusters");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
@@ -489,6 +564,25 @@ namespace TInterestAPI.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("TInterestAPI.Data.UserCluster", b =>
+                {
+                    b.HasOne("TInterestAPI.Data.Cluster", "Cluster")
+                        .WithMany()
+                        .HasForeignKey("ClusterId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("TInterestAPI.Data.ApplicationUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Cluster");
 
                     b.Navigation("User");
                 });

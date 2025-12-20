@@ -3,7 +3,9 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using TInterestAPI.Data;
+using TInterestAPI.Migrations;
 using TInterestAPI.Services;
+using static TInterestAPI.Services.OnboardingData;
 
 namespace TInterestAPI.Controllers;
 
@@ -49,7 +51,7 @@ public class OnboardingController : ControllerBase
             .AsNoTracking()
             .FirstOrDefaultAsync(a => a.UserId == user.Id && a.QuestionId == questionId);
 
-        var selectedOptionIds = answer?.SelectedOptionIds ?? new List<int>();
+        var selectedOptionIds = answer?.SelectedOptionIds ?? Array.Empty<int>();
 
         var selectedOptions = question.Options
             .Where(o => selectedOptionIds.Contains(o.Id))
@@ -90,7 +92,7 @@ public IActionResult GetQuestionByIndex(int index)
 
     // ✅ Массовое обновление: index -> selectedOptionIds
     [HttpPut("answers/by-index")]
-    public async Task<IActionResult> UpsertAnswersByIndex([FromBody] Dictionary<int, List<int>> payload)
+    public async Task<IActionResult> UpsertAnswersByIndex([FromBody] Dictionary<int, int[]> payload)
     {
         var user = await _userManager.GetUserAsync(User);
 
@@ -115,7 +117,10 @@ public IActionResult GetQuestionByIndex(int index)
         foreach (var (index, selectedIds) in payload)
         {
             var questionId = OnboardingData.Questions[index - 1].Id;
-            var normalizedSelectedIds = selectedIds ?? new List<int>();
+
+            var normalizedSelectedIds = (selectedIds ?? Array.Empty<int>())
+            .Distinct()
+            .ToArray();
 
             if (!byQuestionId.TryGetValue(questionId, out var existing))
             {
@@ -123,7 +128,8 @@ public IActionResult GetQuestionByIndex(int index)
                 {
                     UserId = user.Id,
                     QuestionId = questionId,
-                    SelectedOptionIds = selectedIds
+                    SelectedOptionIds = normalizedSelectedIds,
+                    AnsweredAt = DateTime.UtcNow
                 };
 
                 _context.OnboardingAnswers.Add(created);
@@ -131,7 +137,8 @@ public IActionResult GetQuestionByIndex(int index)
             }
             else
             {
-                existing.SelectedOptionIds = selectedIds;
+                existing.SelectedOptionIds = normalizedSelectedIds;
+                existing.AnsweredAt = DateTime.UtcNow;
             }
         }
 
@@ -144,7 +151,7 @@ public IActionResult GetQuestionByIndex(int index)
         var completed = allQuestionIds.All(qid =>
             byQuestionId.TryGetValue(qid, out var ans) &&
             ans.SelectedOptionIds != null &&
-            ans.SelectedOptionIds.Count > 0);
+            ans.SelectedOptionIds.Length > 0);
 
         // 5) если всё заполнено — помечаем онбординг завершённым
         if (completed && !user.IsOnboardingCompleted)
@@ -152,13 +159,78 @@ public IActionResult GetQuestionByIndex(int index)
             user.IsOnboardingCompleted = true;
             await _userManager.UpdateAsync(user);
         }
+        // 6) если анкета заполнена — пересчитать кластеры и сохранить
+        // (можно делать и при частичном заполнении, но чаще достаточно после completed)
+        IReadOnlyList<UserClusterScore>? clusters = null;
+        if (completed)
+        {
+            clusters = await RecalculateAndUpsertUserClustersAsync(user.Id);
+        }
+        if (completed)
+        {
+            // можно не пересчитывать второй раз: либо вернуть из метода, либо повторно вызвать CalculateUserClusters
+            var optionIds = await _context.OnboardingAnswers.AsNoTracking()
+                .Where(a => a.UserId == user.Id)
+                .SelectMany(a => a.SelectedOptionIds)
+                .Distinct()
+                .ToListAsync();
 
+            clusters = OnboardingData.CalculateUserClusters(optionIds, topK: 5, threshold: 0.35);
+        }
         return Ok(new
         {
             message = "Ответы сохранены",
-            onboardingCompleted = user.IsOnboardingCompleted
+            onboardingCompleted = user.IsOnboardingCompleted,
+            clusters
         });
-    }
 
+    }
+    private async Task<IReadOnlyList<UserClusterScore>> RecalculateAndUpsertUserClustersAsync(string userId)
+    {
+        // 1) собрать все выбранные optionIds пользователя
+        var optionIds = await _context.OnboardingAnswers
+            .AsNoTracking()
+            .Where(a => a.UserId == userId)
+            .SelectMany(a => a.SelectedOptionIds)
+            .Distinct()
+            .ToListAsync();
+
+        // 2) посчитать кластеры (Top-5 + Top-2 primary)
+        var computed = CalculateUserClusters(optionIds, topK: 5, threshold: 0.35);
+        var computedIds = computed.Select(x => x.ClusterId).Distinct().ToArray();
+
+        var existing = await _context.Clusters
+            .AsNoTracking()
+            .Where(c => computedIds.Contains(c.Id))
+            .Select(c => c.Id)
+            .ToListAsync();
+
+        var missing = computedIds.Except(existing).ToList();
+
+        if (missing.Count > 0)
+            throw new InvalidOperationException($"Clusters справочник не заполнен. Не найдены ClusterId: {string.Join(",", missing)}");
+
+        // 4) удалить старые user clusters (EF Core 7+)
+        await _context.UserClusters
+            .Where(x => x.UserId == userId)
+            .ExecuteDeleteAsync();
+
+        // 5) вставить новые
+        var now = DateTime.UtcNow;
+
+        var rows = computed.Select(x => new UserCluster
+        {
+            UserId = userId,
+            ClusterId = x.ClusterId,
+            Score = (float)x.Score,
+            IsPrimary = x.IsPrimary,
+            UpdatedAt = now
+        }).ToList();
+
+        _context.UserClusters.AddRange(rows);
+
+        await _context.SaveChangesAsync();
+        return computed;
+    }
 
 }

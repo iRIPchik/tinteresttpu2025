@@ -42,8 +42,14 @@ builder.Services.AddHttpsRedirection(options =>
 // ──────────────────────────────────────────────────────────────
 // БАЗА ДАННЫХ (Supabase)
 // ──────────────────────────────────────────────────────────────
-builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
+builder.Services.AddDbContext<AppDbContext>(opt =>
+{
+    opt.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection"))
+       .EnableSensitiveDataLogging()
+       .EnableDetailedErrors()
+       .LogTo(Console.WriteLine, LogLevel.Information);
+});
+
 
 // ──────────────────────────────────────────────────────────────
 // IDENTITY
