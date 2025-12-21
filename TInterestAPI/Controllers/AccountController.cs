@@ -49,9 +49,22 @@ public class AccountController : ControllerBase
         if (await _userManager.FindByEmailAsync(model.Email) != null)
             return BadRequest("Этот email уже зарегистрирован.");
 
-        // Проверка: никнейм уникален
-        if (await _userManager.Users.AnyAsync(u => u.Nickname == model.Nickname.Trim()))
+        var nickname = model.Nickname?.Trim();
+
+if (string.IsNullOrWhiteSpace(nickname))
+    return BadRequest("Никнейм обязателен");
+
+// Проверка: никнейм должен начинаться с '@'
+if (!nickname.StartsWith("@"))
+    return BadRequest("Никнейм должен начинаться с символа @");
+
+// Проверка: после '@' должен быть текст
+if (nickname.Length < 2)
+    return BadRequest("Никнейм должен содержать символы после @");
+
+        if (await _userManager.Users.AnyAsync(u => u.Nickname == nickname))
             return BadRequest("Этот никнейм уже занят. Выберите другой.");
+
 
         if (model.Password != model.ConfirmPassword)
             return BadRequest("Пароли не совпадают");

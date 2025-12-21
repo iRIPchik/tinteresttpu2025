@@ -128,6 +128,9 @@ public class ProfileController : ControllerBase
 
         var currentUser = await GetCurrentUserAsync();
         var normalized = nickname.Trim();
+        if (!normalized.StartsWith("@"))
+            normalized = "@" + normalized;
+
 
         var user = await _db.Users
             .AsNoTracking()
@@ -215,7 +218,32 @@ public class ProfileController : ControllerBase
 
         if (!string.IsNullOrWhiteSpace(dto.FirstName)) user.FirstName = dto.FirstName.Trim();
         if (!string.IsNullOrWhiteSpace(dto.LastName)) user.LastName = dto.LastName.Trim();
-        if (!string.IsNullOrWhiteSpace(dto.Nickname)) user.Nickname = dto.Nickname.Trim();
+        if (dto.Nickname != null)
+        {
+            string normalized;
+            try
+            {
+                normalized = NormalizeNicknameOrThrow(dto.Nickname);
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(ex.Message);
+            }
+
+            // если ник меняется — проверить уникальность
+            if (!string.Equals(user.Nickname, normalized, StringComparison.Ordinal))
+            {
+                var taken = await _userManager.Users
+                    .AsNoTracking()
+                    .AnyAsync(u => u.Nickname == normalized && u.Id != user.Id);
+
+                if (taken)
+                    return BadRequest("Этот никнейм уже занят. Выберите другой.");
+
+                user.Nickname = normalized;
+            }
+        }
+
         if (!string.IsNullOrWhiteSpace(dto.Bio)) user.Bio = dto.Bio.Trim();
         if (!string.IsNullOrWhiteSpace(dto.City)) user.City = dto.City.Trim();
 
@@ -521,6 +549,21 @@ public class ProfileController : ControllerBase
         return Ok(new { message = "Аватар удалён" });
     }
 
+    private static string NormalizeNicknameOrThrow(string? raw)
+    {
+        var nickname = raw?.Trim();
+
+        if (string.IsNullOrWhiteSpace(nickname))
+            throw new ArgumentException("Никнейм обязателен");
+
+        if (!nickname.StartsWith("@"))
+            throw new ArgumentException("Никнейм должен начинаться с символа @");
+
+        if (nickname.Length < 2)
+            throw new ArgumentException("Никнейм должен содержать символы после @");
+
+        return nickname;
+    }
 
     // 6️⃣ Вспомогательный метод для получения текущего пользователя
     private Task<ApplicationUser> GetCurrentUserAsync()

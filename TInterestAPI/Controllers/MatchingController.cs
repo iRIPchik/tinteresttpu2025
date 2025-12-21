@@ -245,12 +245,14 @@ LIMIT {preselect} OFFSET {page * preselect};
 
             var passedIds = new List<string>(capacity: count);
             var passedScores = new Dictionary<string, double>(capacity: count);
+            var topIdSet = topIds.ToHashSet();
 
             foreach (var r in ranked)
             {
                 // Мы загрузили ответы только для topIds (первых N).
                 // Как только пошли кандидаты вне topIds — выходим.
-
+                if (!topIdSet.Contains(r.Id))
+                    break;
                 // Уже добавлен ранее (на прошлых страницах)
                 if (selectedScores.ContainsKey(r.Id))
                     continue;
@@ -276,7 +278,7 @@ LIMIT {preselect} OFFSET {page * preselect};
                         r.Id, Math.Round(scorePercent, 1), r.RoughScore, r.OverlapWeight, r.HitsPrimary);
                 }
 
-                if (scorePercent >= 50.0)
+                if (scorePercent >= 30.0)
                 {
                     passedIds.Add(r.Id);
                     passedScores[r.Id] = scorePercent;
@@ -696,12 +698,38 @@ LIMIT {preselect} OFFSET {page * preselect};
 
 
     // Лента (feed) — оставил вашу реализацию без изменений
+    public sealed class FeedCursorDto
+    {
+        public int Hp { get; set; }               // 0/1
+        public double OverlapWeight { get; set; } // double/real
+        public int OverlapCount { get; set; }
+        public string Id { get; set; } = "";
+    }
+
+    // Ряд результата ранжирования
+    public class CandidateClusterRankRow
+    {
+        public string Id { get; set; } = "";
+        public double OverlapWeight { get; set; }
+        public int OverlapCount { get; set; }
+        public bool HitsPrimary { get; set; }
+    }
+
     [HttpGet("feed")]
-    public async Task<IActionResult> GetFeed(
-        [FromQuery] int page = 1,
-        [FromQuery] int pageSize = 10,
+    public async Task<IActionResult> GetFeedByClusters(
+        [FromQuery] int count = 20,
+
+        // фильтры
         [FromQuery] string? city = null,
-        [FromQuery] string? answers = null)
+        [FromQuery] int? minAge = null,
+        [FromQuery] int? maxAge = null,
+        [FromQuery] string? jobTitle = null,
+        [FromQuery] string? hobbies = null, // ids для Q1: 101..108, например "101,104"
+        [FromQuery] string? q = null,       // поиск по FirstName/Nickname
+
+        // keyset cursor
+        [FromQuery] string? cursor = null
+    )
     {
         var currentUser = await _userManager.GetUserAsync(User);
         if (currentUser == null) return Unauthorized();
@@ -709,71 +737,249 @@ LIMIT {preselect} OFFSET {page * preselect};
         if (!currentUser.IsOnboardingCompleted)
             return BadRequest("Пройдите анкету");
 
-        page = Math.Max(1, page);
-        pageSize = Math.Min(50, Math.Max(1, pageSize));
+        count = Math.Clamp(count, 1, 100);
 
-        IQueryable<ApplicationUser> query = _context.Users
-            .Where(u => u.Id != currentUser.Id && u.IsOnboardingCompleted);
+        // 1) Мои кластеры (топ-5)
+        var myClusters = await _context.UserClusters
+            .AsNoTracking()
+            .Where(x => x.UserId == currentUser.Id)
+            .OrderByDescending(x => x.IsPrimary)
+            .ThenByDescending(x => x.Score)
+            .Take(5)
+            .Select(x => new { x.ClusterId, x.Score, x.IsPrimary })
+            .ToListAsync();
 
-        if (!string.IsNullOrWhiteSpace(city))
-            query = query.Where(u => u.City != null && EF.Functions.Like(u.City, $"%{city}%"));
+        if (myClusters.Count == 0)
+            return BadRequest("Кластеры не рассчитаны. Перепройдите/сохраните анкету.");
 
-        var parsed = ParseAnswersFilter(answers);
-        if (parsed != null)
-        {
-            foreach (var kvp in parsed)
+        var myClusterIds = myClusters.Select(x => x.ClusterId).Distinct().ToArray();
+        var myPrimaryIds = myClusters.Where(x => x.IsPrimary).Select(x => x.ClusterId).Distinct().ToArray();
+
+        // 2) Фильтры: возраст -> границы BirthDate
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        DateOnly? minBirthDate = null; // кандидаты должны быть >= minBirthDate (не старше maxAge)
+        DateOnly? maxBirthDate = null; // кандидаты должны быть <= maxBirthDate (не младше minAge)
+
+        if (minAge.HasValue)
+            maxBirthDate = today.AddYears(-minAge.Value); // BirthDate <= this
+
+        if (maxAge.HasValue)
+            minBirthDate = today.AddYears(-(maxAge.Value + 1)).AddDays(1); // BirthDate >= this
+
+        // 3) Хобби (Q1)
+        var hobbyIds = ParseIntList(hobbies);
+        var hobbyArr = hobbyIds.Count > 0 ? hobbyIds.ToArray() : Array.Empty<int>();
+
+        // 4) Cursor decode
+        FeedCursorDto? cur = null;
+        if (!string.IsNullOrWhiteSpace(cursor))
+            cur = DecodeCursor(cursor);
+
+        // 5) SQL ранжирование + фильтры + keyset pagination
+        // Пояснение:
+        // - hp = 1/0, чтобы можно было делать tuple-сравнение.
+        // - keyset условие: (hp, weight, cnt, id) < (cursor...) при DESC сортировке.
+        //   Поэтому используем "меньше" по ключу, где hp/weight/cnt/id идут в том же порядке.
+        var qNorm = string.IsNullOrWhiteSpace(q) ? null : q.Trim();
+        if (!string.IsNullOrWhiteSpace(qNorm) && qNorm == "@")
+            return BadRequest("Введите никнейм после @");
+ 
+        var ranked = await _context.Set<CandidateClusterRankRow>()
+            .FromSqlInterpolated($@"
+WITH my AS (
+    SELECT uc.""ClusterId"", uc.""Score"", uc.""IsPrimary""
+    FROM ""UserClusters"" uc
+    WHERE uc.""UserId"" = {currentUser.Id}
+      AND uc.""ClusterId"" = ANY ({myClusterIds})
+),
+cand_cluster AS (
+    SELECT uc.""UserId"" AS ""Id"",
+           COUNT(*)::int AS ""OverlapCount"",
+           SUM(LEAST(uc.""Score"", my.""Score""))::double precision AS ""OverlapWeight"",
+           BOOL_OR(my.""IsPrimary"") AS ""HitsPrimary""
+    FROM ""UserClusters"" uc
+    JOIN my ON my.""ClusterId"" = uc.""ClusterId""
+    WHERE uc.""UserId"" <> {currentUser.Id}
+    GROUP BY uc.""UserId""
+),
+cand_filtered AS (
+    SELECT u.""Id"" AS ""Id"",
+           cc.""OverlapWeight"",
+           cc.""OverlapCount"",
+           cc.""HitsPrimary"",
+           (CASE WHEN cc.""HitsPrimary"" THEN 1 ELSE 0 END) AS hp
+    FROM cand_cluster cc
+    JOIN ""AspNetUsers"" u ON u.""Id"" = cc.""Id""
+    WHERE u.""IsOnboardingCompleted"" = TRUE
+
+      -- city filter
+      AND (
+          {city} IS NULL OR {city} = '' OR
+          (u.""City"" IS NOT NULL AND u.""City"" ILIKE ('%' || {city} || '%'))
+      )
+
+      -- jobTitle filter
+      AND (
+          {jobTitle} IS NULL OR {jobTitle} = '' OR
+          (u.""JobTitle"" IS NOT NULL AND u.""JobTitle"" ILIKE ('%' || {jobTitle} || '%'))
+      )
+
+      -- search by name/nick
+      -- search:
+-- if q starts with '@' => search by Nickname only
+-- else => search by FirstName or LastName
+AND (
+    {{qNorm}} IS NULL OR {{qNorm}} = '' OR
+    (
+        LEFT({{qNorm}}, 1) = '@'
+        AND u.""Nickname"" IS NOT NULL
+        AND u.""Nickname"" ILIKE ('%' || {{qNorm}} || '%')
+    )
+    OR
+    (
+        LEFT({{qNorm}}, 1) <> '@'
+        AND (
+            (u.""FirstName"" IS NOT NULL AND u.""FirstName"" ILIKE ('%' || {{qNorm}} || '%'))
+            OR
+            (u.""LastName"" IS NOT NULL AND u.""LastName"" ILIKE ('%' || {{qNorm}} || '%'))
+        )
+    )
+)
+
+      -- age filter (BirthDate: date)
+      AND (
+          {minBirthDate} IS NULL OR (u.""BirthDate"" IS NOT NULL AND u.""BirthDate"" >= {minBirthDate})
+      )
+      AND (
+          {maxBirthDate} IS NULL OR (u.""BirthDate"" IS NOT NULL AND u.""BirthDate"" <= {maxBirthDate})
+      )
+
+      -- hobbies filter: QuestionId=1 overlap SelectedOptionIds && hobbyArr
+      AND (
+          array_length({hobbyArr}, 1) IS NULL OR array_length({hobbyArr}, 1) = 0 OR
+          EXISTS (
+              SELECT 1
+              FROM ""OnboardingAnswers"" oa
+              WHERE oa.""UserId"" = u.""Id""
+                AND oa.""QuestionId"" = 1
+                AND oa.""SelectedOptionIds"" && {hobbyArr}
+          )
+      )
+)
+SELECT
+    ""Id"",
+    ""OverlapWeight"",
+    ""OverlapCount"",
+    ""HitsPrimary""
+FROM cand_filtered
+WHERE
+    (
+      {cur == null} = TRUE OR
+      (
+        (hp, ""OverlapWeight"", ""OverlapCount"", ""Id"")
+        <
+        ({cur!.Hp}, {cur.OverlapWeight}, {cur.OverlapCount}, {cur.Id})
+      )
+    )
+ORDER BY hp DESC, ""OverlapWeight"" DESC, ""OverlapCount"" DESC, ""Id"" DESC
+LIMIT {count};
+")
+            .AsNoTracking()
+            .ToListAsync();
+
+        if (ranked.Count == 0)
+            return Ok(new { items = Array.Empty<object>(), nextCursor = (string?)null });
+
+        var ids = ranked.Select(r => r.Id).ToArray();
+
+        // 6) Догружаем профили (минимальный набор полей)
+        var users = await _context.Users
+            .AsNoTracking()
+            .Where(u => ids.Contains(u.Id))
+            .Select(u => new
             {
-                int qId = kvp.Key;
-                var set = kvp.Value;
-
-                query = query.Where(u =>
-                    u.OnboardingAnswers.Any(a =>
-                        a.QuestionId == qId &&
-                        set.All(id => a.SelectedOptionIds.Contains(id))
-                    ));
-            }
-        }
-
-        var users = await query
-            .OrderBy(r => EF.Functions.Random())
-            .Skip((page - 1) * pageSize)
-            .Take(pageSize)
-            .Include(u => u.OnboardingAnswers)
+                u.Id,
+                u.Nickname,
+                u.FirstName,
+                u.Bio,
+                u.City,
+                u.JobTitle,
+                AvatarUrl = u.AvatarUrl ?? "/avatars/default-avatar.jpg"
+            })
             .ToListAsync();
 
-        var ids = users.Select(u => u.Id).ToList();
-        var likes = await _context.Likes
-            .Where(l => ids.Contains(l.ToUserId) || ids.Contains(l.FromUserId))
-            .ToListAsync();
+        var userDict = users.ToDictionary(x => x.Id);
 
-        var result = users.Select(u => new
-        {
-            u.Id,
-            u.Nickname,
-            u.FirstName,
-            u.Bio,
-            u.City,
-            AvatarUrl = u.AvatarUrl ?? "/avatars/default-avatar.jpg",
-
-            Answers = u.OnboardingAnswers
-                .OrderBy(a => a.QuestionId)
-                .Select(a => new
+        // 7) Собираем items в том же порядке, что ranked
+        var items = ranked
+            .Where(r => userDict.ContainsKey(r.Id))
+            .Select(r =>
+            {
+                var u = userDict[r.Id];
+                return new
                 {
-                    a.QuestionId,
-                    Question = OnboardingData.Questions.First(q => q.Id == a.QuestionId).Text,
-                    Selected = a.SelectedOptionIds.Select(id =>
-                        OnboardingData.Questions.First(q => q.Id == a.QuestionId).Options
-                            .First(o => o.Id == id).Text)
-                }),
+                    u.Id,
+                    u.Nickname,
+                    u.FirstName,
+                    u.Bio,
+                    u.City,
+                    u.JobTitle,
+                    u.AvatarUrl,
 
-            isLikedByMe = likes.Any(l => l.FromUserId == currentUser.Id && l.ToUserId == u.Id),
-            isMutual =
-                likes.Any(l => l.FromUserId == currentUser.Id && l.ToUserId == u.Id) &&
-                likes.Any(l => l.FromUserId == u.Id && l.ToUserId == currentUser.Id)
+                    // “кластерная релевантность” — можно отдавать фронту для UI, без процентов
+                    ClusterRank = new
+                    {
+                        hitsPrimary = r.HitsPrimary,
+                        overlapWeight = Math.Round(r.OverlapWeight, 4),
+                        overlapCount = r.OverlapCount
+                    }
+                };
+            })
+            .ToList();
+
+        // 8) nextCursor по последней строке
+        var last = ranked.Last();
+        var next = EncodeCursor(new FeedCursorDto
+        {
+            Hp = last.HitsPrimary ? 1 : 0,
+            OverlapWeight = last.OverlapWeight,
+            OverlapCount = last.OverlapCount,
+            Id = last.Id
         });
 
-        return Ok(result);
+        return Ok(new
+        {
+            items,
+            nextCursor = next
+        });
     }
+
+    private static List<int> ParseIntList(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw)) return new List<int>();
+
+        return raw
+            .Split(',', StringSplitOptions.RemoveEmptyEntries)
+            .Select(s => s.Trim())
+            .Where(s => int.TryParse(s, out _))
+            .Select(int.Parse)
+            .Distinct()
+            .ToList();
+    }
+
+    private static string EncodeCursor(FeedCursorDto dto)
+    {
+        var json = System.Text.Json.JsonSerializer.Serialize(dto);
+        return Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(json));
+    }
+
+    private static FeedCursorDto DecodeCursor(string cursor)
+    {
+        var json = System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(cursor));
+        return System.Text.Json.JsonSerializer.Deserialize<FeedCursorDto>(json)
+               ?? throw new InvalidOperationException("Invalid cursor");
+    }
+
 
     private Dictionary<int, List<int>>? ParseAnswersFilter(string? raw)
     {
