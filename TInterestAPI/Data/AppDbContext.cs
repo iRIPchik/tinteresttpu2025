@@ -119,7 +119,17 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
                   .HasForeignKey(a => a.UserId)
                   .OnDelete(DeleteBehavior.Cascade);
         });
-        builder.Entity<CandidateRankRow>().HasNoKey();
+        builder.Entity<CandidateRankRow>(eb =>
+        {
+            eb.HasNoKey();
+            eb.ToView(null); // говорит EF: это не таблица/не view
+        });
+
+        builder.Entity<CandidateRankRowWithKeys>(eb =>
+        {
+            eb.HasNoKey();
+            eb.ToView(null);
+        });
 
         // ──────────────────────────────────────────────────────────────
         // Clusters (справочник)

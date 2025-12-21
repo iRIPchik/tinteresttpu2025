@@ -22,6 +22,35 @@ namespace TInterestAPI.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("CandidateRankRowWithKeys", b =>
+                {
+                    b.Property<bool>("HitsPrimary")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Id")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("OverlapCount")
+                        .HasColumnType("integer");
+
+                    b.Property<double>("OverlapWeight")
+                        .HasColumnType("double precision");
+
+                    b.Property<int>("RoughScore")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("hp")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("qh")
+                        .HasColumnType("integer");
+
+                    b.ToTable((string)null);
+
+                    b.ToView(null, (string)null);
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole", b =>
                 {
                     b.Property<string>("Id")
@@ -261,18 +290,21 @@ namespace TInterestAPI.Migrations
                         .HasColumnType("boolean");
 
                     b.Property<string>("Id")
+                        .IsRequired()
                         .HasColumnType("text");
 
                     b.Property<int>("OverlapCount")
                         .HasColumnType("integer");
 
-                    b.Property<float>("OverlapWeight")
-                        .HasColumnType("real");
+                    b.Property<double>("OverlapWeight")
+                        .HasColumnType("double precision");
 
                     b.Property<int>("RoughScore")
                         .HasColumnType("integer");
 
-                    b.ToTable("CandidateRankRows");
+                    b.ToTable((string)null);
+
+                    b.ToView(null, (string)null);
                 });
 
             modelBuilder.Entity("TInterestAPI.Data.Cluster", b =>

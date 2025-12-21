@@ -698,21 +698,16 @@ LIMIT {preselect} OFFSET {page * preselect};
 
 
     // Лента (feed) — оставил вашу реализацию без изменений
-    public sealed class FeedCursorDto
-    {
-        public int Hp { get; set; }               // 0/1
-        public double OverlapWeight { get; set; } // double/real
-        public int OverlapCount { get; set; }
-        public string Id { get; set; } = "";
-    }
+    // внутри контроллера (там же, где у вас GetFeedByClusters)
 
-    // Ряд результата ранжирования
-    public class CandidateClusterRankRow
+    // DTO курсора (добавили Qh)
+    public class FeedCursorDto
     {
-        public string Id { get; set; } = "";
+        public int Qh { get; set; }              // NEW
+        public int Hp { get; set; }
         public double OverlapWeight { get; set; }
         public int OverlapCount { get; set; }
-        public bool HitsPrimary { get; set; }
+        public string Id { get; set; } = string.Empty;
     }
 
     [HttpGet("feed")]
@@ -725,7 +720,7 @@ LIMIT {preselect} OFFSET {page * preselect};
         [FromQuery] int? maxAge = null,
         [FromQuery] string? jobTitle = null,
         [FromQuery] string? hobbies = null, // ids для Q1: 101..108, например "101,104"
-        [FromQuery] string? q = null,       // поиск по FirstName/Nickname
+        [FromQuery] string? q = null,       // поиск по FirstName/LastName или Nickname через @
 
         // keyset cursor
         [FromQuery] string? cursor = null
@@ -753,9 +748,8 @@ LIMIT {preselect} OFFSET {page * preselect};
             return BadRequest("Кластеры не рассчитаны. Перепройдите/сохраните анкету.");
 
         var myClusterIds = myClusters.Select(x => x.ClusterId).Distinct().ToArray();
-        var myPrimaryIds = myClusters.Where(x => x.IsPrimary).Select(x => x.ClusterId).Distinct().ToArray();
 
-        // 2) Фильтры: возраст -> границы BirthDate
+        // 2) Фильтры: возраст -> границы BirthDate (DateOnly)
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
         DateOnly? minBirthDate = null; // кандидаты должны быть >= minBirthDate (не старше maxAge)
         DateOnly? maxBirthDate = null; // кандидаты должны быть <= maxBirthDate (не младше minAge)
@@ -770,23 +764,36 @@ LIMIT {preselect} OFFSET {page * preselect};
         var hobbyIds = ParseIntList(hobbies);
         var hobbyArr = hobbyIds.Count > 0 ? hobbyIds.ToArray() : Array.Empty<int>();
 
-        // 4) Cursor decode
-        FeedCursorDto? cur = null;
-        if (!string.IsNullOrWhiteSpace(cursor))
-            cur = DecodeCursor(cursor);
-
-        // 5) SQL ранжирование + фильтры + keyset pagination
-        // Пояснение:
-        // - hp = 1/0, чтобы можно было делать tuple-сравнение.
-        // - keyset условие: (hp, weight, cnt, id) < (cursor...) при DESC сортировке.
-        //   Поэтому используем "меньше" по ключу, где hp/weight/cnt/id идут в том же порядке.
+        // 4) q normalise (и валидация "@")
         var qNorm = string.IsNullOrWhiteSpace(q) ? null : q.Trim();
         if (!string.IsNullOrWhiteSpace(qNorm) && qNorm == "@")
             return BadRequest("Введите никнейм после @");
- 
-        var ranked = await _context.Set<CandidateClusterRankRow>()
-            .FromSqlInterpolated($@"
-WITH my AS (
+
+        // 5) Cursor decode (валидируем, чтобы не падать)
+        FeedCursorDto? cur = null;
+        if (!string.IsNullOrWhiteSpace(cursor))
+        {
+            try { cur = DecodeCursor(cursor); }
+            catch { return BadRequest("Invalid cursor"); }
+        }
+
+        // 6) Ранжирование + фильтры + keyset pagination
+        List<CandidateRankRowWithKeys> ranked;
+
+        if (cur == null)
+        {
+            ranked = await _context.Set<CandidateRankRowWithKeys>()
+                .FromSqlInterpolated($@"
+WITH params AS (
+    SELECT
+        {city}::text         AS city,
+        {jobTitle}::text     AS job,
+        {qNorm}::text        AS q,
+        {minBirthDate}::date AS min_bd,
+        {maxBirthDate}::date AS max_bd,
+        {hobbyArr}::int[]    AS hobby
+),
+my AS (
     SELECT uc.""ClusterId"", uc.""Score"", uc.""IsPrimary""
     FROM ""UserClusters"" uc
     WHERE uc.""UserId"" = {currentUser.Id}
@@ -803,97 +810,193 @@ cand_cluster AS (
     GROUP BY uc.""UserId""
 ),
 cand_filtered AS (
-    SELECT u.""Id"" AS ""Id"",
-           cc.""OverlapWeight"",
-           cc.""OverlapCount"",
-           cc.""HitsPrimary"",
-           (CASE WHEN cc.""HitsPrimary"" THEN 1 ELSE 0 END) AS hp
+    SELECT
+        u.""Id"" AS ""Id"",
+        0::int AS ""RoughScore"",
+        cc.""OverlapWeight"",
+        cc.""OverlapCount"",
+        cc.""HitsPrimary"",
+        (CASE WHEN cc.""HitsPrimary"" THEN 1 ELSE 0 END) AS hp,
+
+        -- q НЕ фильтрует, а только повышает в выдаче (qh = 1/0)
+        (CASE
+            WHEN params.q IS NULL OR params.q = '' THEN 0
+            WHEN LEFT(params.q, 1) = '@' THEN
+                CASE WHEN u.""Nickname"" IS NOT NULL AND u.""Nickname"" ILIKE ('%' || params.q || '%') THEN 1 ELSE 0 END
+            ELSE
+                CASE WHEN
+                    (u.""FirstName"" IS NOT NULL AND u.""FirstName"" ILIKE ('%' || params.q || '%'))
+                    OR
+                    (u.""LastName""  IS NOT NULL AND u.""LastName""  ILIKE ('%' || params.q || '%'))
+                THEN 1 ELSE 0 END
+         END) AS qh
+
     FROM cand_cluster cc
     JOIN ""AspNetUsers"" u ON u.""Id"" = cc.""Id""
+    CROSS JOIN params
     WHERE u.""IsOnboardingCompleted"" = TRUE
 
       -- city filter
       AND (
-          {city} IS NULL OR {city} = '' OR
-          (u.""City"" IS NOT NULL AND u.""City"" ILIKE ('%' || {city} || '%'))
+          params.city IS NULL OR params.city = '' OR
+          (u.""City"" IS NOT NULL AND u.""City"" ILIKE ('%' || params.city || '%'))
       )
 
       -- jobTitle filter
       AND (
-          {jobTitle} IS NULL OR {jobTitle} = '' OR
-          (u.""JobTitle"" IS NOT NULL AND u.""JobTitle"" ILIKE ('%' || {jobTitle} || '%'))
+          params.job IS NULL OR params.job = '' OR
+          (u.""JobTitle"" IS NOT NULL AND u.""JobTitle"" ILIKE ('%' || params.job || '%'))
       )
 
-      -- search by name/nick
-      -- search:
--- if q starts with '@' => search by Nickname only
--- else => search by FirstName or LastName
-AND (
-    {{qNorm}} IS NULL OR {{qNorm}} = '' OR
-    (
-        LEFT({{qNorm}}, 1) = '@'
-        AND u.""Nickname"" IS NOT NULL
-        AND u.""Nickname"" ILIKE ('%' || {{qNorm}} || '%')
-    )
-    OR
-    (
-        LEFT({{qNorm}}, 1) <> '@'
-        AND (
-            (u.""FirstName"" IS NOT NULL AND u.""FirstName"" ILIKE ('%' || {{qNorm}} || '%'))
-            OR
-            (u.""LastName"" IS NOT NULL AND u.""LastName"" ILIKE ('%' || {{qNorm}} || '%'))
-        )
-    )
-)
-
-      -- age filter (BirthDate: date)
+      -- age filter
       AND (
-          {minBirthDate} IS NULL OR (u.""BirthDate"" IS NOT NULL AND u.""BirthDate"" >= {minBirthDate})
+          params.min_bd IS NULL OR (u.""BirthDate"" IS NOT NULL AND u.""BirthDate"" >= params.min_bd)
       )
       AND (
-          {maxBirthDate} IS NULL OR (u.""BirthDate"" IS NOT NULL AND u.""BirthDate"" <= {maxBirthDate})
+          params.max_bd IS NULL OR (u.""BirthDate"" IS NOT NULL AND u.""BirthDate"" <= params.max_bd)
       )
 
-      -- hobbies filter: QuestionId=1 overlap SelectedOptionIds && hobbyArr
+      -- hobbies filter (Q1)
       AND (
-          array_length({hobbyArr}, 1) IS NULL OR array_length({hobbyArr}, 1) = 0 OR
+          array_length(params.hobby, 1) IS NULL OR array_length(params.hobby, 1) = 0 OR
           EXISTS (
               SELECT 1
               FROM ""OnboardingAnswers"" oa
               WHERE oa.""UserId"" = u.""Id""
                 AND oa.""QuestionId"" = 1
-                AND oa.""SelectedOptionIds"" && {hobbyArr}
+                AND oa.""SelectedOptionIds"" && params.hobby
           )
       )
 )
 SELECT
     ""Id"",
+    ""RoughScore"",
     ""OverlapWeight"",
     ""OverlapCount"",
-    ""HitsPrimary""
+    ""HitsPrimary"",
+    qh,
+    hp
 FROM cand_filtered
-WHERE
-    (
-      {cur == null} = TRUE OR
-      (
-        (hp, ""OverlapWeight"", ""OverlapCount"", ""Id"")
-        <
-        ({cur!.Hp}, {cur.OverlapWeight}, {cur.OverlapCount}, {cur.Id})
-      )
-    )
-ORDER BY hp DESC, ""OverlapWeight"" DESC, ""OverlapCount"" DESC, ""Id"" DESC
+ORDER BY qh DESC, hp DESC, ""OverlapWeight"" DESC, ""OverlapCount"" DESC, ""Id"" DESC
 LIMIT {count};
 ")
-            .AsNoTracking()
-            .ToListAsync();
+                .AsNoTracking()
+                .ToListAsync();
+        }
+        else
+        {
+            ranked = await _context.Set<CandidateRankRowWithKeys>()
+                .FromSqlInterpolated($@"
+WITH params AS (
+    SELECT
+        {city}::text         AS city,
+        {jobTitle}::text     AS job,
+        {qNorm}::text        AS q,
+        {minBirthDate}::date AS min_bd,
+        {maxBirthDate}::date AS max_bd,
+        {hobbyArr}::int[]    AS hobby,
+
+        {cur.Qh}::int                  AS cur_qh,
+        {cur.Hp}::int                  AS cur_hp,
+        {cur.OverlapWeight}::double precision AS cur_w,
+        {cur.OverlapCount}::int        AS cur_cnt,
+        {cur.Id}::text                 AS cur_id
+),
+my AS (
+    SELECT uc.""ClusterId"", uc.""Score"", uc.""IsPrimary""
+    FROM ""UserClusters"" uc
+    WHERE uc.""UserId"" = {currentUser.Id}
+      AND uc.""ClusterId"" = ANY ({myClusterIds})
+),
+cand_cluster AS (
+    SELECT uc.""UserId"" AS ""Id"",
+           COUNT(*)::int AS ""OverlapCount"",
+           SUM(LEAST(uc.""Score"", my.""Score""))::double precision AS ""OverlapWeight"",
+           BOOL_OR(my.""IsPrimary"") AS ""HitsPrimary""
+    FROM ""UserClusters"" uc
+    JOIN my ON my.""ClusterId"" = uc.""ClusterId""
+    WHERE uc.""UserId"" <> {currentUser.Id}
+    GROUP BY uc.""UserId""
+),
+cand_filtered AS (
+    SELECT
+        u.""Id"" AS ""Id"",
+        0::int AS ""RoughScore"",
+        cc.""OverlapWeight"",
+        cc.""OverlapCount"",
+        cc.""HitsPrimary"",
+        (CASE WHEN cc.""HitsPrimary"" THEN 1 ELSE 0 END) AS hp,
+
+        (CASE
+            WHEN params.q IS NULL OR params.q = '' THEN 0
+            WHEN LEFT(params.q, 1) = '@' THEN
+                CASE WHEN u.""Nickname"" IS NOT NULL AND u.""Nickname"" ILIKE ('%' || params.q || '%') THEN 1 ELSE 0 END
+            ELSE
+                CASE WHEN
+                    (u.""FirstName"" IS NOT NULL AND u.""FirstName"" ILIKE ('%' || params.q || '%'))
+                    OR
+                    (u.""LastName""  IS NOT NULL AND u.""LastName""  ILIKE ('%' || params.q || '%'))
+                THEN 1 ELSE 0 END
+         END) AS qh
+
+    FROM cand_cluster cc
+    JOIN ""AspNetUsers"" u ON u.""Id"" = cc.""Id""
+    CROSS JOIN params
+    WHERE u.""IsOnboardingCompleted"" = TRUE
+
+      AND (
+          params.city IS NULL OR params.city = '' OR
+          (u.""City"" IS NOT NULL AND u.""City"" ILIKE ('%' || params.city || '%'))
+      )
+      AND (
+          params.job IS NULL OR params.job = '' OR
+          (u.""JobTitle"" IS NOT NULL AND u.""JobTitle"" ILIKE ('%' || params.job || '%'))
+      )
+      AND (
+          params.min_bd IS NULL OR (u.""BirthDate"" IS NOT NULL AND u.""BirthDate"" >= params.min_bd)
+      )
+      AND (
+          params.max_bd IS NULL OR (u.""BirthDate"" IS NOT NULL AND u.""BirthDate"" <= params.max_bd)
+      )
+      AND (
+          array_length(params.hobby, 1) IS NULL OR array_length(params.hobby, 1) = 0 OR
+          EXISTS (
+              SELECT 1
+              FROM ""OnboardingAnswers"" oa
+              WHERE oa.""UserId"" = u.""Id""
+                AND oa.""QuestionId"" = 1
+                AND oa.""SelectedOptionIds"" && params.hobby
+          )
+      )
+)
+SELECT
+    ""Id"",
+    ""RoughScore"",
+    ""OverlapWeight"",
+    ""OverlapCount"",
+    ""HitsPrimary"",
+    qh,
+    hp
+FROM cand_filtered
+CROSS JOIN params
+WHERE
+    (qh, hp, ""OverlapWeight"", ""OverlapCount"", ""Id"")
+    <
+    (params.cur_qh, params.cur_hp, params.cur_w, params.cur_cnt, params.cur_id)
+ORDER BY qh DESC, hp DESC, ""OverlapWeight"" DESC, ""OverlapCount"" DESC, ""Id"" DESC
+LIMIT {count};
+")
+                .AsNoTracking()
+                .ToListAsync();
+        }
 
         if (ranked.Count == 0)
             return Ok(new { items = Array.Empty<object>(), nextCursor = (string?)null });
 
         var ids = ranked.Select(r => r.Id).ToArray();
 
-        // 6) Догружаем профили (минимальный набор полей)
-        var users = await _context.Users
+        // 7) Догружаем профили
+        var rawItems = await _context.Users
             .AsNoTracking()
             .Where(u => ids.Contains(u.Id))
             .Select(u => new
@@ -901,34 +1004,37 @@ LIMIT {count};
                 u.Id,
                 u.Nickname,
                 u.FirstName,
+                u.LastName,
                 u.Bio,
                 u.City,
                 u.JobTitle,
+                u.BirthDate,
                 AvatarUrl = u.AvatarUrl ?? "/avatars/default-avatar.jpg"
             })
             .ToListAsync();
 
-        var userDict = users.ToDictionary(x => x.Id);
+        var dict = rawItems.ToDictionary(x => x.Id);
 
-        // 7) Собираем items в том же порядке, что ranked
+        // 8) Собираем items в порядке ranked (и считаем возраст)
         var items = ranked
-            .Where(r => userDict.ContainsKey(r.Id))
+            .Where(r => dict.ContainsKey(r.Id))
             .Select(r =>
             {
-                var u = userDict[r.Id];
+                var u = dict[r.Id];
                 return new
                 {
                     u.Id,
                     u.Nickname,
                     u.FirstName,
+                    u.LastName,
                     u.Bio,
                     u.City,
                     u.JobTitle,
+                    Age = CalculateAge(u.BirthDate),
                     u.AvatarUrl,
-
-                    // “кластерная релевантность” — можно отдавать фронту для UI, без процентов
                     ClusterRank = new
                     {
+                        qHit = r.qh == 1,
                         hitsPrimary = r.HitsPrimary,
                         overlapWeight = Math.Round(r.OverlapWeight, 4),
                         overlapCount = r.OverlapCount
@@ -937,11 +1043,12 @@ LIMIT {count};
             })
             .ToList();
 
-        // 8) nextCursor по последней строке
+        // 9) nextCursor (берем qh/hp из последней строки)
         var last = ranked.Last();
-        var next = EncodeCursor(new FeedCursorDto
+        var nextCursor = EncodeCursor(new FeedCursorDto
         {
-            Hp = last.HitsPrimary ? 1 : 0,
+            Qh = last.qh,
+            Hp = last.hp,
             OverlapWeight = last.OverlapWeight,
             OverlapCount = last.OverlapCount,
             Id = last.Id
@@ -950,9 +1057,11 @@ LIMIT {count};
         return Ok(new
         {
             items,
-            nextCursor = next
+            nextCursor
         });
     }
+
+    // ───────── helpers ─────────
 
     private static List<int> ParseIntList(string? raw)
     {
@@ -970,16 +1079,46 @@ LIMIT {count};
     private static string EncodeCursor(FeedCursorDto dto)
     {
         var json = System.Text.Json.JsonSerializer.Serialize(dto);
-        return Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(json));
+        var bytes = System.Text.Encoding.UTF8.GetBytes(json);
+
+        // URL-safe base64
+        return Convert.ToBase64String(bytes)
+            .TrimEnd('=')
+            .Replace('+', '-')
+            .Replace('/', '_');
     }
 
     private static FeedCursorDto DecodeCursor(string cursor)
     {
-        var json = System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(cursor));
+        var padded = cursor
+            .Replace('-', '+')
+            .Replace('_', '/');
+
+        switch (padded.Length % 4)
+        {
+            case 2: padded += "=="; break;
+            case 3: padded += "="; break;
+        }
+
+        var json = System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(padded));
+
         return System.Text.Json.JsonSerializer.Deserialize<FeedCursorDto>(json)
-               ?? throw new InvalidOperationException("Invalid cursor");
+            ?? throw new InvalidOperationException("Invalid cursor payload");
     }
 
+    private static int? CalculateAge(DateOnly? birthDate)
+    {
+        if (!birthDate.HasValue) return null;
+
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var age = today.Year - birthDate.Value.Year;
+
+        if (birthDate.Value.Month > today.Month ||
+            (birthDate.Value.Month == today.Month && birthDate.Value.Day > today.Day))
+            age--;
+
+        return age;
+    }
 
     private Dictionary<int, List<int>>? ParseAnswersFilter(string? raw)
     {

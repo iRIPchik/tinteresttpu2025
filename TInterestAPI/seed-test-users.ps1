@@ -10,11 +10,11 @@ param(
 $Pools = @{
   "1" = [int[]]@(101,102,103,104,105,106,107,108)
   "2" = [int[]]@(201,202,203,204,205,206)
-  "3" = [int[]]@(301,302,303,304,305,306)
-  "4" = [int[]]@(401,402,403,404,405,406,407)
-  "5" = [int[]]@(501,502,503,504,505)
-  "6" = [int[]]@(601,602,603,604,605,606)
-  "7" = [int[]]@(701,702,703,704,705,706,707,708)
+  "3" = [int[]]@(301,302,303,304,305,306,307)
+  "4" = [int[]]@(401,402,403,404,405,406)
+  "5" = [int[]]@(501,502,503,504,505,506)
+  "6" = [int[]]@(601,602,603,604,605,606,607,608)
+  "7" = [int[]]@(701,702,703,704,705,706,707)
 }
 
 function Pick-Many {
@@ -39,17 +39,17 @@ if ($Token -ne "") {
 }
 
 for ($i = 1; $i -le $Count; $i++) {
-  $nick  = "seed_user_$i"
+  $nick  = "@seed_user_$i"
   $email = "seed_$i@test.ru"
 
   # Ключи СТРОКОВЫЕ — иначе ConvertTo-Json упадёт в PS 5.1
   $answers = @{
-    "1" = (Pick-Many -Arr $Pools["1"] -Min 2 -Max 4)
+    "1" = (Pick-Many -Arr $Pools["1"] -Min 2 -Max 3)
     "2" = (Pick-Many -Arr $Pools["2"] -Min 2 -Max 3)
-    "3" = (Pick-Many -Arr $Pools["3"] -Min 2 -Max 4)
-    "4" = (Pick-Many -Arr $Pools["4"] -Min 2 -Max 3)
-    "5" = (Pick-Many -Arr $Pools["5"] -Min 2 -Max 3)
-    "6" = (Pick-Many -Arr $Pools["6"] -Min 2 -Max 4)
+    "3" = (Pick-Many -Arr $Pools["3"] -Min 2 -Max 3)
+    "4" = (Pick-Many -Arr $Pools["4"] -Min 2 -Max 2)
+    "5" = (Pick-Many -Arr $Pools["5"] -Min 2 -Max 2)
+    "6" = (Pick-Many -Arr $Pools["6"] -Min 2 -Max 2)
     "7" = (Pick-Many -Arr $Pools["7"] -Min 2 -Max 3)
   }
 
