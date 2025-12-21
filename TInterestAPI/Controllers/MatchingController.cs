@@ -415,57 +415,80 @@ LIMIT {preselect} OFFSET {page * preselect};
         limit = Math.Clamp(limit, 1, 100);
         offset = Math.Max(0, offset);
 
-        var query = _context.ProfileViews
+        var baseQuery = _context.ProfileViews
             .AsNoTracking()
             .Where(v => v.ViewerId == currentUser.Id)
             .OrderByDescending(v => v.ViewedAt)
             .Skip(offset);
 
-        var views = await query.Take(limit + 1).ToListAsync();
+        // Берём limit+1, чтобы понять есть ли следующая страница
+        var views = await baseQuery.Take(limit + 1).ToListAsync();
 
         bool hasMore = views.Count > limit;
         if (hasMore) views = views.Take(limit).ToList();
 
-        var targetIds = views.Select(v => v.ViewedId).ToList();
+        // Вытаскиваем ids просмотренных
+        var targetIds = views
+            .Select(v => v.ViewedId)
+            .Where(id => !string.IsNullOrWhiteSpace(id))
+            .Distinct()
+            .ToList();
 
+        // ответы текущего
         var currentAnswers = await _context.OnboardingAnswers
             .AsNoTracking()
             .Where(a => a.UserId == currentUser.Id)
             .ToDictionaryAsync(a => a.QuestionId, a => a.SelectedOptionIds);
 
+        // Грузим пользователей (только тех, кто реально существует)
+        // Важно: если ViewedId у вас на самом деле Nickname — см. блок ниже "Если ViewedId = Nickname"
         var users = await _context.Users
             .AsNoTracking()
             .Where(u => targetIds.Contains(u.Id))
             .Include(u => u.OnboardingAnswers)
-            .ToDictionaryAsync(u => u.Id);
+            .ToListAsync();
 
+        var usersById = users.ToDictionary(u => u.Id);
+
+        // Лайки (можно сузить, но оставляем как было)
         var likes = await _context.Likes
             .AsNoTracking()
             .Where(l => targetIds.Contains(l.ToUserId) || targetIds.Contains(l.FromUserId))
             .ToListAsync();
 
-        var result = views
-            .Select(v =>
+        int skipped = 0;
+
+        var result = new List<object>(views.Count);
+
+        foreach (var v in views)
+        {
+            // Не падаем, если user не найден
+            if (!usersById.TryGetValue(v.ViewedId, out var targetUser))
             {
-                var targetUser = users[v.ViewedId];
+                skipped++;
+                continue;
+            }
 
-                var candAnswers = (targetUser.OnboardingAnswers ?? new List<OnboardingAnswer>())
-                    .GroupBy(a => a.QuestionId)
-                    .ToDictionary(g => g.Key, g => g.First().SelectedOptionIds);
+            var candAnswers = (targetUser.OnboardingAnswers ?? new List<OnboardingAnswer>())
+                .GroupBy(a => a.QuestionId)
+                .ToDictionary(g => g.Key, g => g.First().SelectedOptionIds);
 
-                var scorePercent = CalculateMatchScore(currentAnswers, candAnswers) * 100.0;
+            var scorePercent = CalculateMatchScore(currentAnswers, candAnswers) * 100.0;
 
-                return BuildProfileCard(currentUser, targetUser, likes, scorePercent);
-            })
-            .ToList();
+            result.Add(BuildProfileCard(currentUser, targetUser, likes, scorePercent));
+        }
 
+        // nextOffset — смещаемся на количество просмотренных записей истории (не карточек),
+        // чтобы пагинация не "зациклилась", даже если часть записей пропущена
         return Ok(new
         {
             items = result,
             nextOffset = offset + views.Count,
-            hasMore
+            hasMore,
+            skipped
         });
     }
+
 
     // ----------------- DTO / HELPERS -----------------
 
