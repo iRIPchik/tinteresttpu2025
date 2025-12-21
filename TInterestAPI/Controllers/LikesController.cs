@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Supabase.Gotrue;
 using TInterestAPI.Data;
 
 [Route("api/[controller]")]
@@ -147,47 +148,203 @@ public class LikesController : ControllerBase
     // ──────────────────────────────────────────────────────────────
     // Список пользователей с взаимными лайками (оптимизированный join)
     // ──────────────────────────────────────────────────────────────
+
+    // ──────────────────────────────────────────────────────────────
+    // Друзья (mutual-likes) — ТЕПЕРЬ ИЗ Friendship + фильтры
+    // ──────────────────────────────────────────────────────────────
     [HttpGet("mutual-likes")]
-    public async Task<IActionResult> GetMutualLikes()
+    public async Task<IActionResult> GetMutualLikes(
+        [FromQuery] int count = 20,
+
+        // фильтры
+        [FromQuery] string? city = null,
+        [FromQuery] int? minAge = null,
+        [FromQuery] int? maxAge = null,
+        [FromQuery] string? jobTitle = null,
+        [FromQuery] string? hobbies = null, // ids для Q1: 101..108, например "101,104"
+        [FromQuery] string? q = null        // поиск по FirstName/LastName или Nickname если начинается с "@"
+    )
     {
         var currentUser = await _userManager.GetUserAsync(User);
+        if (currentUser == null) return Unauthorized();
 
-        // Получаем взаимные лайки напрямую через join
-        var mutualUsers = await _context.Likes
-            .Where(l1 => l1.FromUserId == currentUser.Id)
+        count = Math.Clamp(count, 1, 100);
+
+        // Нормализация поиска
+        var qNorm = string.IsNullOrWhiteSpace(q) ? null : q.Trim();
+        if (!string.IsNullOrWhiteSpace(qNorm) && qNorm == "@")
+            return BadRequest("Введите никнейм после @");
+
+        // Возраст -> границы BirthDate (DateOnly)
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        DateOnly? minBirthDate = null; // BirthDate >= minBirthDate (не старше maxAge)
+        DateOnly? maxBirthDate = null; // BirthDate <= maxBirthDate (не младше minAge)
+
+        if (minAge.HasValue)
+            maxBirthDate = today.AddYears(-minAge.Value); // BirthDate <= this
+
+        if (maxAge.HasValue)
+            minBirthDate = today.AddYears(-(maxAge.Value + 1)).AddDays(1); // BirthDate >= this
+
+        // Хобби (Q1)
+        var hobbyIds = ParseIntList(hobbies);
+        var hobbyArr = hobbyIds.Count > 0 ? hobbyIds.ToArray() : Array.Empty<int>();
+
+        // 1) Берём пары дружбы и вычисляем FriendId "на лету"
+        var friendsBase = _context.Friendships
+            .AsNoTracking()
+            .Where(f => f.UserId1 == currentUser.Id || f.UserId2 == currentUser.Id)
+            .Select(f => new
+            {
+                FriendId = (f.UserId1 == currentUser.Id) ? f.UserId2 : f.UserId1,
+                f.BecameFriendsAt
+            });
+
+        // 2) Джойним на пользователей
+        var queryable = friendsBase
             .Join(
-                _context.Likes,
-                l1 => l1.ToUserId,
-                l2 => l2.FromUserId,
-                (l1, l2) => new { l1, l2 }
+                _context.Users.AsNoTracking(),
+                f => f.FriendId,
+                u => u.Id,
+                (f, u) => new
+                {
+                    f.BecameFriendsAt,
+                    User = u
+                }
             )
-            .Where(x => x.l2.ToUserId == currentUser.Id)
-        // ✅ join с Friendship (дружба может быть записана в любом порядке)
-        .Join(
-            _context.Friendships,
-            x => 1,
-            f => 1,
-            (x, f) => new { x.l1, x.l2, f }
-        )
-        .Where(t =>
-            (t.f.UserId1 == currentUser.Id && t.f.UserId2 == t.l1.ToUserId) ||
-            (t.f.UserId2 == currentUser.Id && t.f.UserId1 == t.l1.ToUserId)
-        )
-            .Select(t => new
-        {
-            t.l1.ToUser.Id,
-            t.l1.ToUser.Nickname,
-            t.l1.ToUser.FirstName,
-            t.l1.ToUser.Bio,
-            AvatarUrl = t.l1.ToUser.AvatarUrl ?? "/avatars/default-avatar.jpg",
-            LikedAtByMe = t.l1.CreatedAt,
-            LikedAtByThem = t.l2.CreatedAt,
+            // Только прошедшие анкету (если нужно — убери это условие)
+            .Where(x => x.User.IsOnboardingCompleted);
 
-            BecameFriendsAt = t.f.BecameFriendsAt // ✅ дата начала дружбы
-        })
+        // 3) Фильтры
+        if (!string.IsNullOrWhiteSpace(city))
+        {
+            var c = city.Trim();
+            queryable = queryable.Where(x =>
+                x.User.City != null && EF.Functions.ILike(x.User.City, $"%{c}%"));
+        }
+
+        if (!string.IsNullOrWhiteSpace(jobTitle))
+        {
+            var jt = jobTitle.Trim();
+            queryable = queryable.Where(x =>
+                x.User.JobTitle != null && EF.Functions.ILike(x.User.JobTitle, $"%{jt}%"));
+        }
+
+        if (minBirthDate.HasValue)
+        {
+            var minBd = minBirthDate.Value;
+            queryable = queryable.Where(x =>
+                x.User.BirthDate != null && x.User.BirthDate.Value >= minBd);
+        }
+
+        if (maxBirthDate.HasValue)
+        {
+            var maxBd = maxBirthDate.Value;
+            queryable = queryable.Where(x =>
+                x.User.BirthDate != null && x.User.BirthDate.Value <= maxBd);
+        }
+
+        // Поиск q:
+        // - если начинается с '@' => Nickname
+        // - иначе => FirstName или LastName
+        if (!string.IsNullOrWhiteSpace(qNorm))
+        {
+            if (qNorm.StartsWith("@"))
+            {
+                queryable = queryable.Where(x =>
+                    x.User.Nickname != null && EF.Functions.ILike(x.User.Nickname, $"%{qNorm}%"));
+            }
+            else
+            {
+                queryable = queryable.Where(x =>
+                    (x.User.FirstName != null && EF.Functions.ILike(x.User.FirstName, $"%{qNorm}%"))
+                    || (x.User.LastName != null && EF.Functions.ILike(x.User.LastName, $"%{qNorm}%")));
+            }
+        }
+
+        // hobbies filter (Q1): OnboardingAnswers.QuestionId = 1, SelectedOptionIds && hobbyArr
+        if (hobbyArr.Length > 0)
+        {
+            queryable = queryable.Where(x =>
+                _context.OnboardingAnswers.Any(oa =>
+                    oa.UserId == x.User.Id
+                    && oa.QuestionId == 1
+                    && oa.SelectedOptionIds != null
+                    && oa.SelectedOptionIds.Any(id => hobbyArr.Contains(id))
+                )
+            );
+        }
+
+
+        // 4) total после ВСЕХ фильтров
+        var total = await queryable.CountAsync();
+
+        // 5) Берём нужное количество карточек (если друзей меньше count — вернутся все)
+        var rawItems = await queryable
+            .OrderByDescending(x => x.BecameFriendsAt)
+            .Take(count)
+            .Select(x => new
+            {
+                x.User.Id,
+                x.User.Nickname,
+                x.User.FirstName,
+                x.User.LastName,
+                x.User.Bio,
+                x.User.City,
+                x.User.JobTitle,
+                x.User.BirthDate,
+                AvatarUrl = x.User.AvatarUrl ?? "/avatars/default-avatar.jpg",
+                x.BecameFriendsAt
+            })
             .ToListAsync();
 
-        return Ok(mutualUsers);
+        // 6) Возраст считаем в C# (DateOnly)
+        var items = rawItems.Select(x => new
+        {
+            x.Id,
+            x.Nickname,
+            x.FirstName,
+            x.LastName,
+            x.Bio,
+            x.City,
+            x.JobTitle,
+            Age = CalculateAge(x.BirthDate),
+            x.AvatarUrl,
+            x.BecameFriendsAt
+        });
+
+        return Ok(new
+        {
+            items,
+            total
+        });
     }
 
+    private static int? CalculateAge(DateOnly? birthDate)
+    {
+        if (!birthDate.HasValue) return null;
+
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var b = birthDate.Value;
+
+        var age = today.Year - b.Year;
+        if (b.Month > today.Month || (b.Month == today.Month && b.Day > today.Day))
+            age--;
+
+        return age;
+    }
+
+    private static List<int> ParseIntList(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw)) return new List<int>();
+
+        return raw
+            .Split(',', StringSplitOptions.RemoveEmptyEntries)
+            .Select(s => s.Trim())
+            .Where(s => int.TryParse(s, out _))
+            .Select(int.Parse)
+            .Distinct()
+            .ToList();
+    }
 }
+

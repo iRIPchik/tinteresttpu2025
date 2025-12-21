@@ -1,13 +1,14 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
-using TInterestAPI.Services;
-using TInterestAPI.Data;
 using System.IO;
+using System.Reflection;
+using System.Security.Claims;
 using System.Text.Json;
+using TInterestAPI.Data;
 using TInterestAPI.Models;
+using TInterestAPI.Services;
 
 
 namespace TInterestAPI.Controllers;
@@ -301,27 +302,69 @@ public class ProfileController : ControllerBase
         if (_citiesCache.Count > 0)
             return _citiesCache;
 
-        var path = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Data", "cities.json");
-
         try
         {
-            if (!System.IO.File.Exists(path))
+            // 1) Пытаемся прочитать как физический файл (Debug/обычный publish без single-file)
+            var filePath = Path.Combine(AppContext.BaseDirectory, "Data", "cities.json");
+            if (!System.IO.File.Exists(filePath))
             {
-                _citiesCache = new List<string> { "Москва", "Санкт-Петербург", "Екатеринбург" };
-                return _citiesCache;
+                // иногда папка у вас может быть "data" в проекте
+                var altPath = Path.Combine(AppContext.BaseDirectory, "data", "cities.json");
+                if (System.IO.File.Exists(altPath))
+                    filePath = altPath;
+                else
+                    filePath = string.Empty;
             }
 
-            var json = System.IO.File.ReadAllText(path);
+            string json;
+
+            if (!string.IsNullOrEmpty(filePath))
+            {
+                json = System.IO.File.ReadAllText(filePath);
+            }
+            else
+            {
+                // 2) Single-file: читаем как EmbeddedResource
+                var asm = Assembly.GetExecutingAssembly();
+
+                // Ищем ресурс, заканчивающийся на ".Data.cities.json" или ".data.cities.json"
+                var resourceName = asm.GetManifestResourceNames()
+                    .FirstOrDefault(n =>
+                        n.EndsWith(".Data.cities.json", StringComparison.OrdinalIgnoreCase) ||
+                        n.EndsWith(".data.cities.json", StringComparison.OrdinalIgnoreCase));
+
+                if (resourceName == null)
+                    throw new FileNotFoundException("Embedded resource cities.json not found");
+
+                using var stream = asm.GetManifestResourceStream(resourceName);
+                if (stream == null)
+                    throw new FileNotFoundException($"Embedded resource stream not found: {resourceName}");
+
+                using var reader = new StreamReader(stream);
+                json = reader.ReadToEnd();
+            }
+
             var cityObjects = JsonSerializer.Deserialize<List<CityData>>(json) ?? new List<CityData>();
 
             _citiesCache = cityObjects
-                .Where(c => !string.IsNullOrWhiteSpace(c.name))
-                .Select(c => c.region?.name != null && c.name != c.region.name
-                    ? $"{c.name}, {c.region.name}"
-                    : c.name!)
-                .Distinct()
-                .OrderBy(c => c)
-                .ToList();
+    .Where(c => !string.IsNullOrWhiteSpace(c.name))
+    .Select(c =>
+    {
+        var region = c.region?.fullname;        // ✅ полное имя
+        if (string.IsNullOrWhiteSpace(region))
+            region = c.region?.name;           // fallback
+
+        if (!string.IsNullOrWhiteSpace(region) &&
+            !string.Equals(c.name, region, StringComparison.OrdinalIgnoreCase))
+        {
+            return $"{c.name}, {region}";
+        }
+
+        return c.name!;
+    })
+    .Distinct()
+    .OrderBy(c => c)
+    .ToList();
         }
         catch
         {

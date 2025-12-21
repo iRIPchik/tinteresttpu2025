@@ -28,4 +28,5 @@ public class RegionData
     // Название региона.
     // 
     public string? name { get; set; }
+    public string? fullname { get; set; }
 }

@@ -26,5 +26,8 @@
   <ItemGroup>
     <Folder Include="wwwroot\avatars\" />
   </ItemGroup>
+	<ItemGroup>
+		<EmbeddedResource Include="Data\cities.json" />
+	</ItemGroup>
 
 </Project>
