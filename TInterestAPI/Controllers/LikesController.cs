@@ -102,18 +102,38 @@ public class LikesController : ControllerBase
     {
         var currentUser = await _userManager.GetUserAsync(User);
 
-        var users = await _context.Likes
+        var rawUsers = await _context.Likes
             .Where(l => l.FromUserId == currentUser.Id)
             .Select(l => new
             {
                 l.ToUser.Id,
                 l.ToUser.Nickname,
                 l.ToUser.FirstName,
+                l.ToUser.LastName,
                 l.ToUser.Bio,
+                l.ToUser.City,
+                l.ToUser.JobTitle,
+                l.ToUser.BirthDate,
                 AvatarUrl = l.ToUser.AvatarUrl ?? "/avatars/default-avatar.jpg",
                 LikedAt = l.CreatedAt
             })
             .ToListAsync();
+
+        var users = rawUsers
+            .Select(u => new
+            {
+                u.Id,
+                u.Nickname,
+                u.FirstName,
+                u.LastName,
+                u.Bio,
+                u.City,
+                u.JobTitle,
+                Age = CalculateAge(u.BirthDate),
+                u.AvatarUrl,
+                u.LikedAt
+            })
+            .ToList();
 
         return Ok(users);
     }
@@ -126,18 +146,38 @@ public class LikesController : ControllerBase
     {
         var currentUser = await _userManager.GetUserAsync(User);
 
-        var users = await _context.Likes
+        var rawUsers = await _context.Likes
             .Where(l => l.ToUserId == currentUser.Id)
             .Select(l => new
             {
                 l.FromUser.Id,
                 l.FromUser.Nickname,
                 l.FromUser.FirstName,
+                l.FromUser.LastName,
                 l.FromUser.Bio,
+                l.FromUser.City,
+                l.FromUser.JobTitle,
+                l.FromUser.BirthDate,
                 AvatarUrl = l.FromUser.AvatarUrl ?? "/avatars/default-avatar.jpg",
                 LikedAt = l.CreatedAt
             })
             .ToListAsync();
+
+        var users = rawUsers
+            .Select(u => new
+            {
+                u.Id,
+                u.Nickname,
+                u.FirstName,
+                u.LastName,
+                u.Bio,
+                u.City,
+                u.JobTitle,
+                Age = CalculateAge(u.BirthDate),
+                u.AvatarUrl,
+                u.LikedAt
+            })
+            .ToList();
 
         return Ok(users);
     }

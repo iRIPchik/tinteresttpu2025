@@ -106,7 +106,7 @@
       "DocumentGroups": [
         {
           "DockedWidth": 200,
-          "SelectedChildIndex": 7,
+          "SelectedChildIndex": 6,
           "Children": [
             {
               "$type": "Document",
@@ -126,10 +126,6 @@
               "Name": "ST:0:0:{aa2115a1-9712-457b-9047-dbb71ca2cdd2}"
             },
             {
-              "$type": "Bookmark",
-              "Name": "ST:0:0:{56df62a4-05a3-4e5b-aa1a-99371ccfb997}"
-            },
-            {
               "$type": "Document",
               "DocumentIndex": 1,
               "Title": "LikesController.cs",
@@ -137,7 +133,7 @@
               "RelativeDocumentMoniker": "Controllers\\LikesController.cs",
               "ToolTip": "C:\\Users\\egor-\\tinteresttpu2025\\TInterestAPI\\Controllers\\LikesController.cs",
               "RelativeToolTip": "Controllers\\LikesController.cs",
-              "ViewState": "AgIAAHUAAAAAAAAAAAAiwDkBAAALAAAAAAAAAA==",
+              "ViewState": "AgIAAFsBAAAAAAAAAAAmwIYBAAAAAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
               "WhenOpened": "2025-12-13T08:32:52.522Z",
               "EditorCaption": ""
@@ -186,7 +182,7 @@
               "RelativeDocumentMoniker": "Controllers\\MatchingController.cs",
               "ToolTip": "C:\\Users\\egor-\\tinteresttpu2025\\TInterestAPI\\Controllers\\MatchingController.cs",
               "RelativeToolTip": "Controllers\\MatchingController.cs",
-              "ViewState": "AgIAAKcBAAAAAAAAAAAAAOoBAAAAAAAAAAAAAA==",
+              "ViewState": "AgIAAIUEAAAAAAAAAAAmwK8EAAAAAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
               "WhenOpened": "2025-12-13T17:29:29.089Z",
               "EditorCaption": ""
@@ -201,8 +197,7 @@
               "RelativeToolTip": "seed-test-users.ps1",
               "ViewState": "AgIAAAAAAAAAAAAAAAAAAAwAAAApAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.001001|",
-              "WhenOpened": "2025-12-14T09:42:41.643Z",
-              "EditorCaption": ""
+              "WhenOpened": "2025-12-14T09:42:41.643Z"
             },
             {
               "$type": "Document",
@@ -407,6 +402,10 @@
               "ViewState": "AgIAAAAAAAAAAAAAAAAAABUAAAAAAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
               "WhenOpened": "2025-12-13T08:00:26.445Z"
+            },
+            {
+              "$type": "Bookmark",
+              "Name": "ST:0:0:{56df62a4-05a3-4e5b-aa1a-99371ccfb997}"
             }
           ]
         }

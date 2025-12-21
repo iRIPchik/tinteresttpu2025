@@ -217,11 +217,11 @@ LIMIT {preselect} OFFSET {page * preselect};
 
             var swLoadAnswers = Stopwatch.StartNew();
 
-           var answers = await _context.OnboardingAnswers
-    .AsNoTracking()
-    .Where(o => topIds.Contains(o.UserId) && o.QuestionId >= 1 && o.QuestionId <= 7)
-    .Select(o => new { o.UserId, o.QuestionId, o.SelectedOptionIds })
-    .ToListAsync();
+            var answers = await _context.OnboardingAnswers
+     .AsNoTracking()
+     .Where(o => topIds.Contains(o.UserId) && o.QuestionId >= 1 && o.QuestionId <= 7)
+     .Select(o => new { o.UserId, o.QuestionId, o.SelectedOptionIds })
+     .ToListAsync();
 
 
             var answersByUser = answers
@@ -858,6 +858,15 @@ cand_filtered AS (
     JOIN ""AspNetUsers"" u ON u.""Id"" = cc.""Id""
     CROSS JOIN params
     WHERE u.""IsOnboardingCompleted"" = TRUE
+      AND (
+          params.q IS NULL OR params.q = '' OR
+          (LEFT(params.q, 1) = '@' AND u.""Nickname"" IS NOT NULL AND u.""Nickname"" ILIKE ('%' || params.q || '%')) OR
+          (LEFT(params.q, 1) <> '@' AND (
+              (u.""FirstName"" IS NOT NULL AND u.""FirstName"" ILIKE ('%' || params.q || '%'))
+              OR
+              (u.""LastName""  IS NOT NULL AND u.""LastName""  ILIKE ('%' || params.q || '%'))
+          ))
+      )
 
       -- city filter
       AND (
@@ -966,6 +975,15 @@ cand_filtered AS (
     JOIN ""AspNetUsers"" u ON u.""Id"" = cc.""Id""
     CROSS JOIN params
     WHERE u.""IsOnboardingCompleted"" = TRUE
+      AND (
+          params.q IS NULL OR params.q = '' OR
+          (LEFT(params.q, 1) = '@' AND u.""Nickname"" IS NOT NULL AND u.""Nickname"" ILIKE ('%' || params.q || '%')) OR
+          (LEFT(params.q, 1) <> '@' AND (
+              (u.""FirstName"" IS NOT NULL AND u.""FirstName"" ILIKE ('%' || params.q || '%'))
+              OR
+              (u.""LastName""  IS NOT NULL AND u.""LastName""  ILIKE ('%' || params.q || '%'))
+          ))
+      )
 
       AND (
           params.city IS NULL OR params.city = '' OR
