@@ -3,7 +3,6 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using TInterestAPI.Data;
-using TInterestAPI.Migrations;
 using TInterestAPI.Services;
 using static TInterestAPI.Services.OnboardingData;
 
