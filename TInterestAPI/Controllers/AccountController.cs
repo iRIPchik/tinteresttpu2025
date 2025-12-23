@@ -154,9 +154,89 @@ if (nickname.Length < 2)
         var decoded = Encoding.UTF8.GetString(WebEncoders.Base64UrlDecode(token));
         var result = await _userManager.ConfirmEmailAsync(user, decoded);
 
-        var html = result.Succeeded
-            ? "<h1 style='color:green;text-align:center;margin-top:100px;font-family:Arial,sans-serif;'>Email подтверждён!<br>Можешь закрыть эту вкладку и войти в приложение.</h1>"
-            : "<h1 style='color:red;text-align:center;margin-top:100px;'>Ошибка подтверждения</h1>";
+        var title = result.Succeeded ? "Email подтверждён!" : "Ошибка подтверждения";
+        var message = result.Succeeded
+            ? "Вкладка закроется автоматически через пару секунд."
+            : "Не удалось подтвердить email. Попробуйте открыть ссылку ещё раз.";
+        var statusClass = result.Succeeded ? "success" : "error";
+        var autoCloseScript = result.Succeeded
+            ? "setTimeout(() => { window.close(); }, 2500);"
+            : string.Empty;
+
+        var html = $$"""
+            <!doctype html>
+            <html lang="ru">
+            <head>
+                <meta charset="utf-8" />
+                <meta name="viewport" content="width=device-width, initial-scale=1" />
+                <title>Подтверждение email</title>
+                <style>
+                    :root {
+                        --ti-accent: #e91e63;
+                        --ti-text: #1a1a1a;
+                        --ti-muted: #666666;
+                        --ti-error: #d32f2f;
+                        --ti-bg: #f9f9f9;
+                        --ti-border: #e4e4e4;
+                    }
+                    * { box-sizing: border-box; }
+                    body {
+                        margin: 0;
+                        font-family: Arial, sans-serif;
+                        background: #ffffff;
+                        color: var(--ti-text);
+                    }
+                    .page {
+                        min-height: 100vh;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        padding: 24px;
+                    }
+                    .card {
+                        width: min(520px, 100%);
+                        background: var(--ti-bg);
+                        border: 1px solid var(--ti-border);
+                        border-radius: 12px;
+                        padding: 28px;
+                        text-align: center;
+                    }
+                    .brand {
+                        margin: 0 0 8px;
+                        font-size: 12px;
+                        font-weight: 700;
+                        letter-spacing: 0.3px;
+                        text-transform: uppercase;
+                        color: var(--ti-accent);
+                    }
+                    .title {
+                        margin: 0 0 12px;
+                        font-size: 24px;
+                        font-weight: 700;
+                        color: var(--ti-accent);
+                    }
+                    .page.error .title { color: var(--ti-error); }
+                    .message {
+                        margin: 0;
+                        font-size: 16px;
+                        color: var(--ti-muted);
+                    }
+                </style>
+            </head>
+            <body>
+                <div class="page {{statusClass}}">
+                    <div class="card">
+                        <div class="brand">TInterest</div>
+                        <h1 class="title">{{title}}</h1>
+                        <p class="message">{{message}}</p>
+                    </div>
+                </div>
+                <script>
+                    {{autoCloseScript}}
+                </script>
+            </body>
+            </html>
+            """;
 
         return Content(html, "text/html", Encoding.UTF8);
     }

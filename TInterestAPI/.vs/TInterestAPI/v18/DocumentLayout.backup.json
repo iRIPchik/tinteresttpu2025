@@ -3,6 +3,18 @@
   "WorkspaceRootPath": "C:\\Users\\egor-\\tinteresttpu2025\\TInterestAPI\\",
   "Documents": [
     {
+      "AbsoluteMoniker": "D:0:0:{DA3E693E-9A0B-5679-AA0A-7A28F626AE68}|TInterestAPI.csproj|c:\\users\\egor-\\tinteresttpu2025\\tinterestapi\\data\\andidaterankrowwithkeys.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{DA3E693E-9A0B-5679-AA0A-7A28F626AE68}|TInterestAPI.csproj|solutionrelative:data\\andidaterankrowwithkeys.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{DA3E693E-9A0B-5679-AA0A-7A28F626AE68}|TInterestAPI.csproj|c:\\users\\egor-\\tinteresttpu2025\\tinterestapi\\controllers\\likescontroller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{DA3E693E-9A0B-5679-AA0A-7A28F626AE68}|TInterestAPI.csproj|solutionrelative:controllers\\likescontroller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{DA3E693E-9A0B-5679-AA0A-7A28F626AE68}|TInterestAPI.csproj|c:\\users\\egor-\\tinteresttpu2025\\tinterestapi\\tinterestapi.csproj||{FA3CD31E-987B-443A-9B81-186104E8DAC1}|",
+      "RelativeMoniker": "D:0:0:{DA3E693E-9A0B-5679-AA0A-7A28F626AE68}|TInterestAPI.csproj|solutionrelative:tinterestapi.csproj||{FA3CD31E-987B-443A-9B81-186104E8DAC1}|"
+    },
+    {
       "AbsoluteMoniker": "D:0:0:{DA3E693E-9A0B-5679-AA0A-7A28F626AE68}|TInterestAPI.csproj|c:\\users\\egor-\\tinteresttpu2025\\tinterestapi\\migrations\\20251222074949_initialcreate.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
       "RelativeMoniker": "D:0:0:{DA3E693E-9A0B-5679-AA0A-7A28F626AE68}|TInterestAPI.csproj|solutionrelative:migrations\\20251222074949_initialcreate.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
@@ -51,16 +63,8 @@
       "RelativeMoniker": "D:0:0:{DA3E693E-9A0B-5679-AA0A-7A28F626AE68}|TInterestAPI.csproj|solutionrelative:controllers\\testuserscontroller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
     {
-      "AbsoluteMoniker": "D:0:0:{DA3E693E-9A0B-5679-AA0A-7A28F626AE68}|TInterestAPI.csproj|c:\\users\\egor-\\tinteresttpu2025\\tinterestapi\\controllers\\likescontroller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
-      "RelativeMoniker": "D:0:0:{DA3E693E-9A0B-5679-AA0A-7A28F626AE68}|TInterestAPI.csproj|solutionrelative:controllers\\likescontroller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
-    },
-    {
       "AbsoluteMoniker": "D:0:0:{DA3E693E-9A0B-5679-AA0A-7A28F626AE68}|TInterestAPI.csproj|c:\\users\\egor-\\tinteresttpu2025\\tinterestapi\\data\\appdbcontext.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
       "RelativeMoniker": "D:0:0:{DA3E693E-9A0B-5679-AA0A-7A28F626AE68}|TInterestAPI.csproj|solutionrelative:data\\appdbcontext.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
-    },
-    {
-      "AbsoluteMoniker": "D:0:0:{DA3E693E-9A0B-5679-AA0A-7A28F626AE68}|TInterestAPI.csproj|c:\\users\\egor-\\tinteresttpu2025\\tinterestapi\\data\\andidaterankrowwithkeys.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
-      "RelativeMoniker": "D:0:0:{DA3E693E-9A0B-5679-AA0A-7A28F626AE68}|TInterestAPI.csproj|solutionrelative:data\\andidaterankrowwithkeys.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
     {
       "AbsoluteMoniker": "D:0:0:{DA3E693E-9A0B-5679-AA0A-7A28F626AE68}|TInterestAPI.csproj|c:\\users\\egor-\\tinteresttpu2025\\tinterestapi\\controllers\\profilecontroller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
@@ -79,10 +83,6 @@
       "RelativeMoniker": "D:0:0:{DA3E693E-9A0B-5679-AA0A-7A28F626AE68}|TInterestAPI.csproj|solutionrelative:data\\cities.json||{90A6B3A7-C1A3-4009-A288-E2FF89E96FA0}"
     },
     {
-      "AbsoluteMoniker": "D:0:0:{DA3E693E-9A0B-5679-AA0A-7A28F626AE68}|TInterestAPI.csproj|c:\\users\\egor-\\tinteresttpu2025\\tinterestapi\\tinterestapi.csproj||{FA3CD31E-987B-443A-9B81-186104E8DAC1}|",
-      "RelativeMoniker": "D:0:0:{DA3E693E-9A0B-5679-AA0A-7A28F626AE68}|TInterestAPI.csproj|solutionrelative:tinterestapi.csproj||{FA3CD31E-987B-443A-9B81-186104E8DAC1}|"
-    },
-    {
       "AbsoluteMoniker": "D:0:0:{DA3E693E-9A0B-5679-AA0A-7A28F626AE68}|TInterestAPI.csproj|c:\\users\\egor-\\tinteresttpu2025\\tinterestapi\\data\\friendship.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
       "RelativeMoniker": "D:0:0:{DA3E693E-9A0B-5679-AA0A-7A28F626AE68}|TInterestAPI.csproj|solutionrelative:data\\friendship.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
@@ -98,11 +98,11 @@
       "DocumentGroups": [
         {
           "DockedWidth": 200,
-          "SelectedChildIndex": 3,
+          "SelectedChildIndex": 9,
           "Children": [
             {
               "$type": "Document",
-              "DocumentIndex": 8,
+              "DocumentIndex": 11,
               "Title": "Cluster.cs",
               "DocumentMoniker": "C:\\Users\\egor-\\tinteresttpu2025\\TInterestAPI\\Data\\Cluster.cs",
               "RelativeDocumentMoniker": "Data\\Cluster.cs",
@@ -111,20 +111,15 @@
               "ViewState": "AgIAAAAAAAAAAAAAAAAAABIAAAAAAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
               "WhenOpened": "2025-12-20T07:06:14.443Z",
-              "IsPinned": true,
-              "EditorCaption": ""
+              "IsPinned": true
             },
             {
               "$type": "Bookmark",
               "Name": "ST:0:0:{aa2115a1-9712-457b-9047-dbb71ca2cdd2}"
             },
             {
-              "$type": "Bookmark",
-              "Name": "ST:0:0:{56df62a4-05a3-4e5b-aa1a-99371ccfb997}"
-            },
-            {
               "$type": "Document",
-              "DocumentIndex": 0,
+              "DocumentIndex": 3,
               "Title": "20251222074949_InitialCreate.cs",
               "DocumentMoniker": "C:\\Users\\egor-\\tinteresttpu2025\\TInterestAPI\\Migrations\\20251222074949_InitialCreate.cs",
               "RelativeDocumentMoniker": "Migrations\\20251222074949_InitialCreate.cs",
@@ -134,6 +129,129 @@
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
               "WhenOpened": "2025-12-22T07:53:11.654Z",
               "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 10,
+              "Title": "UserCluster.cs",
+              "DocumentMoniker": "C:\\Users\\egor-\\tinteresttpu2025\\TInterestAPI\\Data\\UserCluster.cs",
+              "RelativeDocumentMoniker": "Data\\UserCluster.cs",
+              "ToolTip": "C:\\Users\\egor-\\tinteresttpu2025\\TInterestAPI\\Data\\UserCluster.cs",
+              "RelativeToolTip": "Data\\UserCluster.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAABoAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2025-12-20T07:06:40.591Z"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 8,
+              "Title": "AccountController.cs",
+              "DocumentMoniker": "C:\\Users\\egor-\\tinteresttpu2025\\TInterestAPI\\Controllers\\AccountController.cs",
+              "RelativeDocumentMoniker": "Controllers\\AccountController.cs",
+              "ToolTip": "C:\\Users\\egor-\\tinteresttpu2025\\TInterestAPI\\Controllers\\AccountController.cs",
+              "RelativeToolTip": "Controllers\\AccountController.cs",
+              "ViewState": "AgIAAGkAAAAAAAAAAIAwwJAAAAA6AAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2025-12-20T18:08:29.875Z"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 7,
+              "Title": "UserAvatar.cs",
+              "DocumentMoniker": "C:\\Users\\egor-\\tinteresttpu2025\\TInterestAPI\\Data\\UserAvatar.cs",
+              "RelativeDocumentMoniker": "Data\\UserAvatar.cs",
+              "ToolTip": "C:\\Users\\egor-\\tinteresttpu2025\\TInterestAPI\\Data\\UserAvatar.cs",
+              "RelativeToolTip": "Data\\UserAvatar.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAABUAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2025-12-13T08:00:26.445Z"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 5,
+              "Title": "OnboardingController.cs",
+              "DocumentMoniker": "C:\\Users\\egor-\\tinteresttpu2025\\TInterestAPI\\Controllers\\OnboardingController.cs",
+              "RelativeDocumentMoniker": "Controllers\\OnboardingController.cs",
+              "ToolTip": "C:\\Users\\egor-\\tinteresttpu2025\\TInterestAPI\\Controllers\\OnboardingController.cs",
+              "RelativeToolTip": "Controllers\\OnboardingController.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAQAAAAYAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2025-12-13T07:29:35.844Z"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 2,
+              "Title": "TInterestAPI.csproj",
+              "DocumentMoniker": "C:\\Users\\egor-\\tinteresttpu2025\\TInterestAPI\\TInterestAPI.csproj",
+              "RelativeDocumentMoniker": "TInterestAPI.csproj",
+              "ToolTip": "C:\\Users\\egor-\\tinteresttpu2025\\TInterestAPI\\TInterestAPI.csproj",
+              "RelativeToolTip": "TInterestAPI.csproj",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAABkAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000758|",
+              "WhenOpened": "2025-12-21T11:51:32.613Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 1,
+              "Title": "LikesController.cs",
+              "DocumentMoniker": "C:\\Users\\egor-\\tinteresttpu2025\\TInterestAPI\\Controllers\\LikesController.cs",
+              "RelativeDocumentMoniker": "Controllers\\LikesController.cs",
+              "ToolTip": "C:\\Users\\egor-\\tinteresttpu2025\\TInterestAPI\\Controllers\\LikesController.cs",
+              "RelativeToolTip": "Controllers\\LikesController.cs",
+              "ViewState": "AgIAAD0BAAAAAAAAAAAAAIYBAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2025-12-13T08:32:52.522Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 0,
+              "Title": "andidateRankRowWithKeys.cs",
+              "DocumentMoniker": "C:\\Users\\egor-\\tinteresttpu2025\\TInterestAPI\\Data\\andidateRankRowWithKeys.cs",
+              "RelativeDocumentMoniker": "Data\\andidateRankRowWithKeys.cs",
+              "ToolTip": "C:\\Users\\egor-\\tinteresttpu2025\\TInterestAPI\\Data\\andidateRankRowWithKeys.cs",
+              "RelativeToolTip": "Data\\andidateRankRowWithKeys.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAkAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2025-12-21T14:54:48.085Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 6,
+              "Title": "Program.cs",
+              "DocumentMoniker": "C:\\Users\\egor-\\tinteresttpu2025\\TInterestAPI\\Program.cs",
+              "RelativeDocumentMoniker": "Program.cs",
+              "ToolTip": "C:\\Users\\egor-\\tinteresttpu2025\\TInterestAPI\\Program.cs",
+              "RelativeToolTip": "Program.cs",
+              "ViewState": "AgIAAMEAAAAAAAAAAAAAANgAAAAFAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2025-12-20T13:08:03.039Z"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 12,
+              "Title": "seed-test-users.ps1",
+              "DocumentMoniker": "C:\\Users\\egor-\\tinteresttpu2025\\TInterestAPI\\seed-test-users.ps1",
+              "RelativeDocumentMoniker": "seed-test-users.ps1",
+              "ToolTip": "C:\\Users\\egor-\\tinteresttpu2025\\TInterestAPI\\seed-test-users.ps1",
+              "RelativeToolTip": "seed-test-users.ps1",
+              "ViewState": "AgIAAGYAAAAAAAAAAAAAAM8AAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.001001|",
+              "WhenOpened": "2025-12-14T09:42:41.643Z"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 9,
+              "Title": "MatchingController.cs",
+              "DocumentMoniker": "C:\\Users\\egor-\\tinteresttpu2025\\TInterestAPI\\Controllers\\MatchingController.cs",
+              "RelativeDocumentMoniker": "Controllers\\MatchingController.cs",
+              "ToolTip": "C:\\Users\\egor-\\tinteresttpu2025\\TInterestAPI\\Controllers\\MatchingController.cs",
+              "RelativeToolTip": "Controllers\\MatchingController.cs",
+              "ViewState": "AgIAAAoAAAAAAAAAAIAwwCAAAAAIAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2025-12-13T17:29:29.089Z"
             },
             {
               "$type": "Document",
@@ -149,97 +267,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 6,
-              "Title": "MatchingController.cs",
-              "DocumentMoniker": "C:\\Users\\egor-\\tinteresttpu2025\\TInterestAPI\\Controllers\\MatchingController.cs",
-              "RelativeDocumentMoniker": "Controllers\\MatchingController.cs",
-              "ToolTip": "C:\\Users\\egor-\\tinteresttpu2025\\TInterestAPI\\Controllers\\MatchingController.cs",
-              "RelativeToolTip": "Controllers\\MatchingController.cs",
-              "ViewState": "AgIAAAoAAAAAAAAAAIAwwCAAAAAIAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2025-12-13T17:29:29.089Z",
-              "EditorCaption": ""
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 9,
-              "Title": "seed-test-users.ps1",
-              "DocumentMoniker": "C:\\Users\\egor-\\tinteresttpu2025\\TInterestAPI\\seed-test-users.ps1",
-              "RelativeDocumentMoniker": "seed-test-users.ps1",
-              "ToolTip": "C:\\Users\\egor-\\tinteresttpu2025\\TInterestAPI\\seed-test-users.ps1",
-              "RelativeToolTip": "seed-test-users.ps1",
-              "ViewState": "AgIAAGYAAAAAAAAAAAAAAM8AAAAAAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.001001|",
-              "WhenOpened": "2025-12-14T09:42:41.643Z"
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 3,
-              "Title": "Program.cs",
-              "DocumentMoniker": "C:\\Users\\egor-\\tinteresttpu2025\\TInterestAPI\\Program.cs",
-              "RelativeDocumentMoniker": "Program.cs",
-              "ToolTip": "C:\\Users\\egor-\\tinteresttpu2025\\TInterestAPI\\Program.cs",
-              "RelativeToolTip": "Program.cs",
-              "ViewState": "AgIAAMEAAAAAAAAAAAAAANgAAAAFAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2025-12-20T13:08:03.039Z",
-              "EditorCaption": ""
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 7,
-              "Title": "UserCluster.cs",
-              "DocumentMoniker": "C:\\Users\\egor-\\tinteresttpu2025\\TInterestAPI\\Data\\UserCluster.cs",
-              "RelativeDocumentMoniker": "Data\\UserCluster.cs",
-              "ToolTip": "C:\\Users\\egor-\\tinteresttpu2025\\TInterestAPI\\Data\\UserCluster.cs",
-              "RelativeToolTip": "Data\\UserCluster.cs",
-              "ViewState": "AgIAAAAAAAAAAAAAAAAAABoAAAAAAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2025-12-20T07:06:40.591Z",
-              "EditorCaption": ""
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 5,
-              "Title": "AccountController.cs",
-              "DocumentMoniker": "C:\\Users\\egor-\\tinteresttpu2025\\TInterestAPI\\Controllers\\AccountController.cs",
-              "RelativeDocumentMoniker": "Controllers\\AccountController.cs",
-              "ToolTip": "C:\\Users\\egor-\\tinteresttpu2025\\TInterestAPI\\Controllers\\AccountController.cs",
-              "RelativeToolTip": "Controllers\\AccountController.cs",
-              "ViewState": "AgIAAGkAAAAAAAAAAIAwwJAAAAA6AAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2025-12-20T18:08:29.875Z",
-              "EditorCaption": ""
-            },
-            {
-              "$type": "Document",
               "DocumentIndex": 4,
-              "Title": "UserAvatar.cs",
-              "DocumentMoniker": "C:\\Users\\egor-\\tinteresttpu2025\\TInterestAPI\\Data\\UserAvatar.cs",
-              "RelativeDocumentMoniker": "Data\\UserAvatar.cs",
-              "ToolTip": "C:\\Users\\egor-\\tinteresttpu2025\\TInterestAPI\\Data\\UserAvatar.cs",
-              "RelativeToolTip": "Data\\UserAvatar.cs",
-              "ViewState": "AgIAAAAAAAAAAAAAAAAAABUAAAAAAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2025-12-13T08:00:26.445Z",
-              "EditorCaption": ""
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 2,
-              "Title": "OnboardingController.cs",
-              "DocumentMoniker": "C:\\Users\\egor-\\tinteresttpu2025\\TInterestAPI\\Controllers\\OnboardingController.cs",
-              "RelativeDocumentMoniker": "Controllers\\OnboardingController.cs",
-              "ToolTip": "C:\\Users\\egor-\\tinteresttpu2025\\TInterestAPI\\Controllers\\OnboardingController.cs",
-              "RelativeToolTip": "Controllers\\OnboardingController.cs",
-              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAQAAAAYAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2025-12-13T07:29:35.844Z",
-              "EditorCaption": ""
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 1,
               "Title": "appsettings.json",
               "DocumentMoniker": "C:\\Users\\egor-\\tinteresttpu2025\\TInterestAPI\\appsettings.json",
               "RelativeDocumentMoniker": "appsettings.json",
@@ -247,12 +275,11 @@
               "RelativeToolTip": "appsettings.json",
               "ViewState": "AgIAAAAAAAAAAAAAAAAAAAIAAABRAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.001642|",
-              "WhenOpened": "2025-12-22T07:12:06.266Z",
-              "EditorCaption": ""
+              "WhenOpened": "2025-12-22T07:12:06.266Z"
             },
             {
               "$type": "Document",
-              "DocumentIndex": 11,
+              "DocumentIndex": 14,
               "Title": "TestUsersController.cs",
               "DocumentMoniker": "C:\\Users\\egor-\\tinteresttpu2025\\TInterestAPI\\Controllers\\TestUsersController.cs",
               "RelativeDocumentMoniker": "Controllers\\TestUsersController.cs",
@@ -264,7 +291,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 15,
+              "DocumentIndex": 16,
               "Title": "ProfileController.cs",
               "DocumentMoniker": "C:\\Users\\egor-\\tinteresttpu2025\\TInterestAPI\\Controllers\\ProfileController.cs",
               "RelativeDocumentMoniker": "Controllers\\ProfileController.cs",
@@ -276,31 +303,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 14,
-              "Title": "andidateRankRowWithKeys.cs",
-              "DocumentMoniker": "C:\\Users\\egor-\\tinteresttpu2025\\TInterestAPI\\Data\\andidateRankRowWithKeys.cs",
-              "RelativeDocumentMoniker": "Data\\andidateRankRowWithKeys.cs",
-              "ToolTip": "C:\\Users\\egor-\\tinteresttpu2025\\TInterestAPI\\Data\\andidateRankRowWithKeys.cs",
-              "RelativeToolTip": "Data\\andidateRankRowWithKeys.cs",
-              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAkAAAAAAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2025-12-21T14:54:48.085Z"
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 12,
-              "Title": "LikesController.cs",
-              "DocumentMoniker": "C:\\Users\\egor-\\tinteresttpu2025\\TInterestAPI\\Controllers\\LikesController.cs",
-              "RelativeDocumentMoniker": "Controllers\\LikesController.cs",
-              "ToolTip": "C:\\Users\\egor-\\tinteresttpu2025\\TInterestAPI\\Controllers\\LikesController.cs",
-              "RelativeToolTip": "Controllers\\LikesController.cs",
-              "ViewState": "AgIAAFsBAAAAAAAAAAAmwIYBAAAAAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2025-12-13T08:32:52.522Z"
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 10,
+              "DocumentIndex": 13,
               "Title": "OnboardingData.cs",
               "DocumentMoniker": "C:\\Users\\egor-\\tinteresttpu2025\\TInterestAPI\\Services\\OnboardingData.cs",
               "RelativeDocumentMoniker": "Services\\OnboardingData.cs",
@@ -312,7 +315,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 18,
+              "DocumentIndex": 19,
               "Title": "cities.json",
               "DocumentMoniker": "C:\\Users\\egor-\\tinteresttpu2025\\TInterestAPI\\Data\\cities.json",
               "RelativeDocumentMoniker": "Data\\cities.json",
@@ -324,7 +327,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 13,
+              "DocumentIndex": 15,
               "Title": "AppDbContext.cs",
               "DocumentMoniker": "C:\\Users\\egor-\\tinteresttpu2025\\TInterestAPI\\Data\\AppDbContext.cs",
               "RelativeDocumentMoniker": "Data\\AppDbContext.cs",
@@ -336,7 +339,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 16,
+              "DocumentIndex": 17,
               "Title": "CandidateRankRow.cs",
               "DocumentMoniker": "C:\\Users\\egor-\\tinteresttpu2025\\TInterestAPI\\Data\\CandidateRankRow.cs",
               "RelativeDocumentMoniker": "Data\\CandidateRankRow.cs",
@@ -348,19 +351,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 19,
-              "Title": "TInterestAPI.csproj",
-              "DocumentMoniker": "C:\\Users\\egor-\\tinteresttpu2025\\TInterestAPI\\TInterestAPI.csproj",
-              "RelativeDocumentMoniker": "TInterestAPI.csproj",
-              "ToolTip": "C:\\Users\\egor-\\tinteresttpu2025\\TInterestAPI\\TInterestAPI.csproj",
-              "RelativeToolTip": "TInterestAPI.csproj",
-              "ViewState": "AgIAAAAAAAAAAAAAAAAAABkAAAAAAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000758|",
-              "WhenOpened": "2025-12-21T11:51:32.613Z"
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 17,
+              "DocumentIndex": 18,
               "Title": "City.cs",
               "DocumentMoniker": "C:\\Users\\egor-\\tinteresttpu2025\\TInterestAPI\\Models\\City.cs",
               "RelativeDocumentMoniker": "Models\\City.cs",
@@ -381,6 +372,10 @@
               "ViewState": "AgIAAAAAAAAAAAAAAAAAACoAAAAAAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
               "WhenOpened": "2025-12-13T07:24:20.551Z"
+            },
+            {
+              "$type": "Bookmark",
+              "Name": "ST:0:0:{56df62a4-05a3-4e5b-aa1a-99371ccfb997}"
             }
           ]
         }
