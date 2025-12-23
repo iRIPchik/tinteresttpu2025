@@ -1,0 +1,42 @@
+/* Styles for Sympathies page to match provided design */
+.sympage-root{
+  background: #FFF8F3;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  font-family: 'TT Norms Pro', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+}
+.sympage-container{ flex:1; display:flex; justify-content:center; }
+.sympage-inner{
+  width:100%;
+  max-width:980px;
+  padding:28px 22px 80px;
+}
+.sym-back{ background:transparent; border:none; color:#6B6B6B; font-size:14px; margin-bottom:16px; }
+.sym-search{ display:flex; gap:12px; align-items:center; margin-bottom:22px; }
+.sym-search-input{ flex:1; display:flex; align-items:center; gap:12px; background:#fff; border-radius:28px; padding:12px 18px; border:1px solid #E7DED6; }
+.sym-search-input input{ border:none; outline:none; width:100%; font-size:14px; color:#6B6B6B; background:transparent; }
+.search-icon{ width:20px; height:20px; opacity:0.9; }
+.sym-search-actions{ display:flex; gap:10px; align-items:center; }
+.filter-btn{ width:40px; height:40px; border-radius:10px; border:none; background:#fff; display:flex; align-items:center; justify-content:center; box-shadow:0 0 0 1px rgba(0,0,0,0.02) inset; }
+.search-btn{ background:#FF6B35; color:#fff; border:none; padding:10px 18px; border-radius:12px; font-weight:600; }
+.sym-list{ display:flex; flex-direction:column; gap:18px; margin-top:12px; }
+.sym-card{ display:flex; align-items:flex-start; gap:18px; background:#fff; border-radius:14px; padding:18px; border:1px solid #E7DED6; position:relative; }
+.sym-avatar-wrap{ width:96px; height:96px; flex:0 0 96px; }
+.sym-avatar{ width:100%; height:100%; object-fit:cover; border-radius:12px; }
+.sym-content{ flex:1; }
+.sym-name{ font-size:22px; font-weight:700; color:#1F1F1F; margin-bottom:6px; }
+.sym-username{ font-size:13px; color:#7D7D7D; margin-bottom:6px; }
+.sym-details{ font-size:13px; color:#7D7D7D; margin-bottom:8px; }
+.sym-mutual{ font-size:14px; font-weight:500; }
+.sym-mutual-label{ color:#FF6B35; font-weight:700; margin-right:6px; }
+.sym-date{ color:#2A2422; font-weight:500; }
+.sym-actions{ position:absolute; right:16px; bottom:12px; display:flex; flex-direction:row; align-items:center; gap:10px; }
+.sym-write{ background:#FF6B35; color:#fff; border:none; padding:10px 16px; border-radius:10px; font-weight:600; min-width:92px; }
+.sym-heart{ background:transparent; border:none; color:#FF6B35; font-size:20px; display:flex; align-items:center; justify-content:center; }
+
+@media (max-width:720px){
+  .sym-avatar-wrap{ width:72px; height:72px; }
+  .sym-name{ font-size:18px; }
+  .sympage-inner{ padding:18px; }
+}

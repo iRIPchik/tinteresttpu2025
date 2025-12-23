@@ -1,0 +1,80 @@
+
+.header-outer {
+	width: 100%;
+	background: #FFF9F5;
+	display: flex;
+	justify-content: center;
+	align-items: flex-start;
+	padding-top: 8px;
+}
+.header-inner {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: space-between;
+	width: 96%;
+	max-width: 1100px;
+	margin: 0 auto;
+	background: none;
+}
+.header-block {
+	background: #FFE9D7;
+	border-radius: 14px;
+	display: flex;
+	align-items: center;
+	height: 56px;
+	padding: 0 32px;
+	margin: 0 12px;
+}
+.header-logo {
+	font-family: 'TT Norms', Arial, sans-serif;
+	font-size: 22px;
+	font-weight: bold;
+	gap: 2px;
+	min-width: 140px;
+	justify-content: center;
+}
+.header-logo-t {
+	color: #FF6B35;
+}
+.header-logo-rest {
+	color: #2A2422;
+}
+.header-nav {
+	gap: 36px;
+	background: #FFE9D7;
+	border-radius: 14px;
+	display: flex;
+	align-items: center;
+	height: 56px;
+	padding: 0 32px;
+}
+.header-link {
+	color: #2A2422;
+	text-decoration: none;
+	font-family: 'TT Norms', Arial, sans-serif;
+	font-size: 16px;
+	font-weight: 500;
+	transition: color 0.15s;
+	padding: 0 2px;
+}
+.header-link-active {
+	color: #FF6B35;
+	font-weight: 700;
+}
+.header-login {
+	background: #FFE9D7;
+	border-radius: 14px;
+	display: flex;
+	align-items: center;
+	height: 56px;
+	padding: 0 32px;
+	margin-left: 12px;
+	font-family: 'TT Norms', Arial, sans-serif;
+	font-size: 16px;
+	font-weight: 500;
+}
+@media (max-width: 900px) {
+	.header-inner { flex-direction: column; gap: 8px; }
+	.header-block { margin: 6px 0; }
+}
