@@ -2,14 +2,12 @@ import React from 'react';
 import main_page from './main_page.png'
 import Единомышленники from './Единомышленники.png'
 import Ежедневное_общение from './Ежедневное_общение.png'
-import img1 from './1.png';
-import img2 from './2.png';
-import img3 from './3.png';
-import img4 from './4.png';
-import img5 from './5.png';
+import CardSwiper from '../../components/CardSwiper';
 import Header from '../../components/Header';
 import Footer from '../../components/Footer';
+import FAQSection from '../../components/FAQSection';
 import image from './image.png'
+
 
 function Home() {
   return (
@@ -57,68 +55,19 @@ function Home() {
 
  
 
- {/* Лента "Когда будет полезно" — горизонтальный скролл */}
-  <div className="border-2 border-black w-full overflow-x-auto my-10" style={{ marginLeft: '122px' }}>
-  <div className="border-2 border-black flex flex-row gap-8 " >
-     {/* Карточка 1 */}
-     <div className="border-2 border-black flex-shrink-0 flex flex-col items-center border-2 border-[#FF6B35] rounded-xl bg-white w-[280px] h-[340px] p-6">
-       <img src={img1} alt="Ты новичок и не знаешь, с кем общаться" className="h-[220px] w-[220px] object-contain mb-4" />
-       <span className="text-center text-[18px] text-[#2A2422] font-tt-norms font-medium">Ты новичок и не знаешь,<br/>с кем общаться</span>
-     </div>
-     {/* Карточка 2 */}
-     <div className="flex-shrink-0 flex flex-col items-center border-2 border-[#FF6B35] rounded-xl bg-white w-[280px] h-[340px] p-6">
-       <img src={img2} alt="Хочешь найти людей для спорта, игр или хобби" className="h-[220px] w-[220px] object-contain mb-4" />
-       <span className="text-center text-[18px] text-[#2A2422] font-tt-norms font-medium">Хочешь найти людей<br/>для спорта, игр или хобби</span>
-     </div>
-     {/* Карточка 3 */}
-     <div className="flex-shrink-0 flex flex-col items-center border-2 border-[#FF6B35] rounded-xl bg-white w-[280px] h-[340px] p-6">
-       <img src={img3} alt="Нужны живые разговоры, а не только рабочие чаты" className="h-[220px] w-[220px] object-contain mb-4" />
-       <span className="text-center text-[18px] text-[#2A2422] font-tt-norms font-medium">Нужны живые разговоры,<br/>а не только рабочие чаты</span>
-     </div>
-     {/* Карточка 4 */}
-     <div className="flex-shrink-0 flex flex-col items-center border-2 border-[#FF6B35] rounded-xl bg-white w-[280px] h-[340px] p-6">
-       <img src={img4} alt="Ищешь команду для стартапа или хакатона" className="h-[220px] w-[220px] object-contain mb-4" />
-       <span className="text-center text-[18px] text-[#2A2422] font-tt-norms font-medium">Ищешь команду для<br/>стартапа или хакатона</span>
-     </div>
-     {/* Карточка 5 */}
-     <div className="flex-shrink-0 flex flex-col items-center border-2 border-[#FF6B35] rounded-xl bg-white w-[280px] h-[340px] p-6">
-       <img src={img5} alt="Хочешь расширить круг общения без неловкости" className="h-[220px] w-[220px] object-contain mb-4" />
-       <span className="text-center text-[18px] text-[#2A2422] font-tt-norms font-medium">Хочешь расширить круг<br/>общения без неловкости</span>
-     </div>
-   </div>
- </div>
+  {/* Лента "Когда будет полезно" — анимация перелистывания карточек */}
+  <div className="w-full flex justify-center my-10">
+    <CardSwiper cards={[ 
+      { id: 1, img: require('./1.png'), text: 'Ты новичок и не знаешь, с кем общаться' },
+      { id: 2, img: require('./2.png'), text: 'Хочешь найти людей для спорта, игр или хобби' },
+      { id: 3, img: require('./3.png'), text: 'Нужны живые разговоры, а не только рабочие чаты' },
+      { id: 4, img: require('./4.png'), text: 'Ищешь команду для стартапа или хакатона' },
+      { id: 5, img: require('./5.png'), text: 'Хочешь расширить круг общения без неловкости' }
+    ]} />
+  </div>
 
 
 
-
-
-
-
-
-
-
-
-
-
-        <div className="flex flex-col items-center pt-10 space-y-2">
-          <div className="flex items-center justify-center h-[35px] w-[20%]">
-            <p className="content-center text-[#FF6B35] text-[35px] font-tt-norms font-bold">Т</p>
-            <p className="content-center text-[#2A2422] text-[35px] font-tt-norms font-bold">-Interest</p>
-          </div>
-          <div className="flex items-center justify-center h-[48px] w-[65%] text-center">
-            <p className="content-center text-[#1A1A1A] text-[18px] font-tt-norms font-normal">
-              Приложение, с помощью которого сотрудники Т-банк могут искать себе коллег по интересам, общаться и заводить новые знакомства
-            </p>
-          </div>
-          <form action="/log_in" method="get">
-            <button type="submit" className="flex justify-center items-center h-[50px] w-[150px] bg-[#FF6B35] rounded-[0.5vw] hover:bg-[#FF7C4D] transition">
-              <span className="text-[#FFFFFF] text-[15px] font-tt-norms font-medium">Заполнить анкету</span>
-            </button>
-          </form>
-        </div>
-        <div className="h-[25%]">
-          <img src={main_page} className="App-logo" alt="logo" />
-        </div>
 
 
       <div className="flex flex-col items-center justify-center pt-10 space-y-5">
@@ -222,6 +171,7 @@ function Home() {
         </form>
       </div>
       </main>
+      <FAQSection />
       <Footer/>
     </div>
   );

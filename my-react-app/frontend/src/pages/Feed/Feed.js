@@ -4,9 +4,11 @@ import Footer from '../../components/Footer';
 import 'bootstrap-icons/font/bootstrap-icons.css';
 import { primeFeedData } from '../../utils/feedPrefetch';
 import Header_Feed from '../../components/Header_Feed';
+import { useNavigate } from 'react-router-dom';
 
 
 export default function Feed(){
+  const navigate = useNavigate();
   const [feed, setFeed] = useState([]); // fresh cards from server
   const [history, setHistory] = useState([]); // previously viewed (most recent first)
   const [historyOffset, setHistoryOffset] = useState(0);
@@ -359,6 +361,7 @@ export default function Feed(){
     return `http://127.0.0.1:7031${url}`;
   };
 
+
   
 
   return (
@@ -464,7 +467,7 @@ export default function Feed(){
 
                     
                     <div className="absolute left-1/2 transform -translate-x-1/2 bottom-4 flex gap-4">
-                      <button className="w-14 h-14 border-2 border-black rounded-full bg-white text-[#FF6B35] flex items-center justify-center text-2xl"><i className="bi bi-person "/></button>
+                      <button className="w-14 h-14   rounded-full bg-white text-[#FF6B35] flex items-center justify-center text-2xl" onClick={() => navigate(`/user/${card.id}`)}><i className="bi bi-person "/></button>
                       {(() => {
                         const liked = !!card?.isLikedByMe || likedSet.has(card.id);
                         const anim = likeAnimatingId === card.id;
@@ -474,7 +477,7 @@ export default function Feed(){
                           </button>
                         );
                       })()}
-                      <button className="w-14 h-14 border-2 border-black  flex items-center justify-center " aria-label="Перечеркнутое сердце">
+                      <button className="w-14 h-13  mb-1 flex items-center justify-center " aria-label="Перечеркнутое сердце">
                         <svg xmlns="" viewBox="0 0 24 24" width="30" height="30" className="text-[#FF6B35]">
                           <path d="M12.1 21.35l-1.1-1.02C5.14 15.36 2 12.28 2 8.5 2 6 3.99 4 6.5 4c1.74 0 3.41 1.01 4.1 2.44C11.09 5.01 12.76
                            4 14.5 4 17.01 4 19 6 19 8.5c0 3.78-3.14 6.86-8.9 11.83l-1 1.02z" 

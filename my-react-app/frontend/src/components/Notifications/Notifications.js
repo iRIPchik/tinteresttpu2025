@@ -36,14 +36,18 @@ export default function Notifications(){
   return (
     <div className="notif-root">
       <button className="notif-toggle" onClick={()=>setOpen(o=>!o)} aria-label="notifications">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11c0-3.07-1.64-5.64-4.5-6.32V4a1.5 1.5 0 10-3 0v.68C7.64 5.36 6 7.93 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5" stroke="#2A2422" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round"/></svg>
+        {/* Новый колокольчик с "дном" */}
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M12 22c1.1 0 2-.9 2-2h-4a2 2 0 0 0 2 2z" fill="#2A2422"/>
+          <path d="M18 16v-5a6 6 0 1 0-12 0v5l-1.7 1.7A1 1 0 0 0 5 20h14a1 1 0 0 0 .7-1.7L18 16z" stroke="#2A2422" strokeWidth="1.2" fill="none"/>
+        </svg>
         {likes.length>0 && <span className="notif-count">{likes.length}</span>}
       </button>
 
       {open && (
-        <div className="notif-dropdown">
-          <div className="notif-title">Новые симпатии</div>
-          {likes.length===0 && <div className="notif-empty">Нет новых симпатий</div>}
+        <div className="w-[250px] notif-dropdown notif-dropdown-center">
+          <div className="font-bold text-[16px]  pl-2 text-[#2A2422]">Новые симпатии</div>
+          {likes.length===0 && <div className="text-[14px] notif-empty">Нет новых симпатий</div>}
           {likes.map(u=> (
             <div className="notif-item" key={u.Id || u.id}>
               <img src={u.AvatarUrl || u.avatar || '/avatars/default-avatar.jpg'} alt={u.Nickname || u.nickname} className="notif-avatar" />
