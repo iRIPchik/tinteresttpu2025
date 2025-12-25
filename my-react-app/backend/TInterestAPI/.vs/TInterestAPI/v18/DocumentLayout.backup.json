@@ -3,12 +3,12 @@
   "WorkspaceRootPath": "C:\\Users\\egor-\\tinteresttpu2025\\my-react-app\\backend\\TInterestAPI\\",
   "Documents": [
     {
-      "AbsoluteMoniker": "D:0:0:{DA3E693E-9A0B-5679-AA0A-7A28F626AE68}|TInterestAPI.csproj|c:\\users\\egor-\\tinteresttpu2025\\my-react-app\\backend\\tinterestapi\\services\\emailsender.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
-      "RelativeMoniker": "D:0:0:{DA3E693E-9A0B-5679-AA0A-7A28F626AE68}|TInterestAPI.csproj|solutionrelative:services\\emailsender.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
-    },
-    {
       "AbsoluteMoniker": "D:0:0:{DA3E693E-9A0B-5679-AA0A-7A28F626AE68}|TInterestAPI.csproj|c:\\users\\egor-\\tinteresttpu2025\\my-react-app\\backend\\tinterestapi\\controllers\\accountcontroller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
       "RelativeMoniker": "D:0:0:{DA3E693E-9A0B-5679-AA0A-7A28F626AE68}|TInterestAPI.csproj|solutionrelative:controllers\\accountcontroller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{DA3E693E-9A0B-5679-AA0A-7A28F626AE68}|TInterestAPI.csproj|c:\\users\\egor-\\tinteresttpu2025\\my-react-app\\backend\\tinterestapi\\services\\emailsender.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{DA3E693E-9A0B-5679-AA0A-7A28F626AE68}|TInterestAPI.csproj|solutionrelative:services\\emailsender.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
     {
       "AbsoluteMoniker": "D:0:0:{DA3E693E-9A0B-5679-AA0A-7A28F626AE68}|TInterestAPI.csproj|c:\\users\\egor-\\tinteresttpu2025\\my-react-app\\backend\\tinterestapi\\controllers\\profilecontroller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
@@ -102,7 +102,7 @@
       "DocumentGroups": [
         {
           "DockedWidth": 200,
-          "SelectedChildIndex": 2,
+          "SelectedChildIndex": 7,
           "Children": [
             {
               "$type": "Document",
@@ -123,7 +123,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 0,
+              "DocumentIndex": 1,
               "Title": "EmailSender.cs",
               "DocumentMoniker": "C:\\Users\\egor-\\tinteresttpu2025\\my-react-app\\backend\\TInterestAPI\\Services\\EmailSender.cs",
               "RelativeDocumentMoniker": "Services\\EmailSender.cs",
@@ -184,13 +184,13 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 1,
+              "DocumentIndex": 0,
               "Title": "AccountController.cs",
               "DocumentMoniker": "C:\\Users\\egor-\\tinteresttpu2025\\my-react-app\\backend\\TInterestAPI\\Controllers\\AccountController.cs",
               "RelativeDocumentMoniker": "Controllers\\AccountController.cs",
               "ToolTip": "C:\\Users\\egor-\\tinteresttpu2025\\my-react-app\\backend\\TInterestAPI\\Controllers\\AccountController.cs",
               "RelativeToolTip": "Controllers\\AccountController.cs",
-              "ViewState": "AgIAAEYAAAAAAAAAAAAqwFkAAABAAAAAAAAAAA==",
+              "ViewState": "AgIAAFIBAAAAAAAAAAAQwFkAAABAAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
               "WhenOpened": "2025-12-20T18:08:29.875Z",
               "EditorCaption": ""

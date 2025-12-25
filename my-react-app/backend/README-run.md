@@ -33,7 +33,10 @@ docker exec tinterest-db pg_dump -U postgres -d tinterest --no-owner --no-privil
 ```
 4) Восстановление:
 ```
-docker exec -i tinterest-db psql -U postgres -d tinterest < my-react-app/backend/tinterest.sql
+docker exec -i tinterest-db psql -U postgres -d tinterest -c "DROP SCHEMA public CASCADE; CREATE SCHEMA public;"
+Get-Content my-react-app/backend/tinterest.sql | docker exec -i tinterest-db psql -U postgres -d tinterest
+
+
 ```
 
 ## Вариант 3: Запуск готового образа (без исходников)
