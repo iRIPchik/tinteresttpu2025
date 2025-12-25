@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using System.IdentityModel.Tokens.Jwt;
+using System.Net;
 using System.Net.Mail;
 using System.Security.Claims;
 using System.Text;
@@ -154,9 +155,330 @@ if (nickname.Length < 2)
         var decoded = Encoding.UTF8.GetString(WebEncoders.Base64UrlDecode(token));
         var result = await _userManager.ConfirmEmailAsync(user, decoded);
 
-        var html = result.Succeeded
-            ? "<h1 style='color:green;text-align:center;margin-top:100px;font-family:Arial,sans-serif;'>Email подтверждён!<br>Можешь закрыть эту вкладку и войти в приложение.</h1>"
-            : "<h1 style='color:red;text-align:center;margin-top:100px;'>Ошибка подтверждения</h1>";
+        var title = result.Succeeded ? "Email подтверждён!" : "Ошибка подтверждения";
+        var message = result.Succeeded
+            ? "Вкладка закроется автоматически через пару секунд."
+            : "Не удалось подтвердить email. Попробуйте открыть ссылку ещё раз.";
+
+        return RenderStatusPage(title, message, result.Succeeded, autoClose: result.Succeeded);
+    }
+
+    //
+    // Запрос на сброс пароля (отправка письма).
+    // 
+    [HttpPost("request-password-reset")]
+    public async Task<IActionResult> RequestPasswordReset([FromBody] PasswordResetRequestDto model)
+    {
+        if (string.IsNullOrWhiteSpace(model.Email) || !model.Email.Contains("@"))
+            return BadRequest("Некорректный email");
+
+        var user = await _userManager.FindByEmailAsync(model.Email);
+        if (user == null || !user.EmailConfirmed)
+        {
+            return Ok(new { message = "Если аккаунт существует, на почту придет ссылка для сброса пароля." });
+        }
+
+        var token = await _userManager.GeneratePasswordResetTokenAsync(user);
+        var encoded = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(token));
+
+        var callbackUrl = Url.Link("ResetPasswordPageRoute", new { userId = user.Id, token = encoded });
+        if (string.IsNullOrWhiteSpace(callbackUrl))
+        {
+            var baseUrl = _config["App:BaseUrl"] ?? "http://localhost:7031";
+            callbackUrl = $"{baseUrl.TrimEnd('/')}/api/account/reset-password?userId={Uri.EscapeDataString(user.Id)}&token={Uri.EscapeDataString(encoded)}";
+        }
+
+        try
+        {
+            await _emailSender.SendPasswordResetAsync(user.Email!, callbackUrl);
+        }
+        catch (Exception ex) when (
+            ex is SmtpFailedRecipientException ||
+            ex is SmtpCommandException ||
+            ex.Message.Contains("does not exist", StringComparison.OrdinalIgnoreCase) ||
+            ex.Message.Contains("Mailbox unavailable", StringComparison.OrdinalIgnoreCase))
+        {
+            return BadRequest("Указанный email не существует или недоступен. Проверьте правильность адреса.");
+        }
+        catch (SmtpException)
+        {
+            return BadRequest("Не удалось отправить письмо на этот адрес. Попробуйте другой email.");
+        }
+        catch (Exception)
+        {
+            return StatusCode(500, "Внутренняя ошибка сервера. Попробуйте позже.");
+        }
+
+        return Ok(new { message = "Если аккаунт существует, на почту придет ссылка для сброса пароля." });
+    }
+
+    //
+    // Страница сброса пароля по ссылке из письма.
+    // 
+    [HttpGet("reset-password", Name = "ResetPasswordPageRoute")]
+    public IActionResult ResetPasswordPage(string userId, string token)
+    {
+        if (string.IsNullOrEmpty(userId) || string.IsNullOrEmpty(token))
+            return BadRequest("Неверная ссылка");
+
+        var safeUserId = WebUtility.HtmlEncode(userId);
+        var safeToken = WebUtility.HtmlEncode(token);
+
+        var html = $$"""
+        <!doctype html>
+        <html lang="ru">
+        <head>
+            <meta charset="utf-8" />
+            <meta name="viewport" content="width=device-width, initial-scale=1" />
+            <title>Сброс пароля</title>
+            <style>
+                :root {
+                    --ti-accent: #FF6B35;
+                    --ti-text: #1a1a1a;
+                    --ti-muted: #666666;
+                    --ti-error: #d32f2f;
+                    --ti-bg: #f9f9f9;
+                    --ti-border: #e4e4e4;
+                }
+                * { box-sizing: border-box; }
+                body {
+                    margin: 0;
+                    font-family: Arial, sans-serif;
+                    background: #ffffff;
+                    color: var(--ti-text);
+                }
+                .page {
+                    min-height: 100vh;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    padding: 24px;
+                }
+                .card {
+                    width: min(520px, 100%);
+                    background: var(--ti-bg);
+                    border: 1px solid var(--ti-border);
+                    border-radius: 12px;
+                    padding: 28px;
+                    text-align: center;
+                }
+                .brand {
+                    margin: 0 0 8px;
+                    font-size: 12px;
+                    font-weight: 700;
+                    letter-spacing: 0.3px;
+                    text-transform: uppercase;
+                    color: var(--ti-accent);
+                }
+                .title {
+                    margin: 0 0 12px;
+                    font-size: 24px;
+                    font-weight: 700;
+                    color: var(--ti-accent);
+                }
+                .form {
+                    margin-top: 16px;
+                    text-align: left;
+                }
+                label {
+                    display: block;
+                    font-size: 14px;
+                    margin-top: 12px;
+                    margin-bottom: 6px;
+                    color: var(--ti-muted);
+                }
+                input {
+                    width: 100%;
+                    padding: 10px 12px;
+                    border: 1px solid var(--ti-border);
+                    border-radius: 8px;
+                    font-size: 14px;
+                }
+                button {
+                    width: 100%;
+                    margin-top: 16px;
+                    padding: 12px 16px;
+                    border: none;
+                    border-radius: 8px;
+                    background: var(--ti-accent);
+                    color: #fff;
+                    font-size: 16px;
+                    cursor: pointer;
+                }
+            </style>
+        </head>
+        <body>
+            <div class="page">
+                <div class="card">
+                    <div class="brand">TInterest</div>
+                    <h1 class="title">Сброс пароля</h1>
+                    <form class="form" method="post" action="/api/account/reset-password-form">
+                        <input type="hidden" name="UserId" value="{{safeUserId}}">
+                        <input type="hidden" name="Token" value="{{safeToken}}">
+                        <label for="newPassword">Новый пароль</label>
+                        <input id="newPassword" name="NewPassword" type="password" minlength="6" autocomplete="new-password" required>
+                        <label for="confirmPassword">Подтверждение пароля</label>
+                        <input id="confirmPassword" name="ConfirmPassword" type="password" minlength="6" autocomplete="new-password" required>
+                        <button type="submit">Обновить пароль</button>
+                    </form>
+                </div>
+            </div>
+        </body>
+        </html>
+        """;
+
+        return Content(html, "text/html", Encoding.UTF8);
+    }
+
+    //
+    // Сброс пароля (JSON).
+    // 
+    [HttpPost("reset-password")]
+    public async Task<IActionResult> ResetPassword([FromBody] PasswordResetDto model)
+    {
+        var result = await TryResetPasswordAsync(model);
+        if (!result.Success)
+        {
+            if (result.Errors != null)
+                return BadRequest(result.Errors);
+
+            return BadRequest(result.Message);
+        }
+
+        return Ok(new { message = result.Message });
+    }
+
+    //
+    // Сброс пароля (форма).
+    // 
+    [HttpPost("reset-password-form")]
+    public async Task<IActionResult> ResetPasswordForm([FromForm] PasswordResetDto model)
+    {
+        var result = await TryResetPasswordAsync(model);
+        if (!result.Success)
+        {
+            var message = result.Errors != null
+                ? string.Join("; ", result.Errors)
+                : result.Message;
+            return RenderStatusPage("Ошибка сброса пароля", message, isSuccess: false, autoClose: false);
+        }
+
+        return RenderStatusPage("Пароль обновлен!", "Теперь можно закрыть вкладку и войти в приложение.", isSuccess: true, autoClose: true);
+    }
+
+    private async Task<(bool Success, string Message, string[]? Errors)> TryResetPasswordAsync(PasswordResetDto model)
+    {
+        if (string.IsNullOrWhiteSpace(model.UserId) || string.IsNullOrWhiteSpace(model.Token))
+            return (false, "Неверный запрос", null);
+
+        if (string.IsNullOrWhiteSpace(model.NewPassword))
+            return (false, "Пароль не может быть пустым", null);
+
+        if (model.NewPassword != model.ConfirmPassword)
+            return (false, "Пароли не совпадают", null);
+
+        var user = await _userManager.FindByIdAsync(model.UserId);
+        if (user == null)
+            return (false, "Пользователь не найден", null);
+
+        string decodedToken;
+        try
+        {
+            decodedToken = Encoding.UTF8.GetString(WebEncoders.Base64UrlDecode(model.Token));
+        }
+        catch (Exception)
+        {
+            return (false, "Неверный токен", null);
+        }
+
+        var result = await _userManager.ResetPasswordAsync(user, decodedToken, model.NewPassword);
+        if (!result.Succeeded)
+            return (false, "Не удалось обновить пароль.", result.Errors.Select(e => e.Description).ToArray());
+
+        return (true, "Пароль успешно обновлен.", null);
+    }
+
+    private ContentResult RenderStatusPage(string title, string message, bool isSuccess, bool autoClose)
+    {
+        var safeTitle = WebUtility.HtmlEncode(title);
+        var safeMessage = WebUtility.HtmlEncode(message);
+        var statusClass = isSuccess ? "success" : "error";
+        var autoCloseScript = autoClose ? "setTimeout(() => { window.close(); }, 2500);" : string.Empty;
+
+        var html = $$"""
+        <!doctype html>
+        <html lang="ru">
+        <head>
+            <meta charset="utf-8" />
+            <meta name="viewport" content="width=device-width, initial-scale=1" />
+            <title>{{safeTitle}}</title>
+            <style>
+                :root {
+                    --ti-accent: #FF6B35;
+                    --ti-text: #1a1a1a;
+                    --ti-muted: #666666;
+                    --ti-error: #d32f2f;
+                    --ti-bg: #f9f9f9;
+                    --ti-border: #e4e4e4;
+                }
+                * { box-sizing: border-box; }
+                body {
+                    margin: 0;
+                    font-family: Arial, sans-serif;
+                    background: #ffffff;
+                    color: var(--ti-text);
+                }
+                .page {
+                    min-height: 100vh;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    padding: 24px;
+                }
+                .card {
+                    width: min(520px, 100%);
+                    background: var(--ti-bg);
+                    border: 1px solid var(--ti-border);
+                    border-radius: 12px;
+                    padding: 28px;
+                    text-align: center;
+                }
+                .brand {
+                    margin: 0 0 8px;
+                    font-size: 12px;
+                    font-weight: 700;
+                    letter-spacing: 0.3px;
+                    text-transform: uppercase;
+                    color: var(--ti-accent);
+                }
+                .title {
+                    margin: 0 0 12px;
+                    font-size: 24px;
+                    font-weight: 700;
+                    color: var(--ti-accent);
+                }
+                .page.error .title { color: var(--ti-error); }
+                .message {
+                    margin: 0;
+                    font-size: 16px;
+                    color: var(--ti-muted);
+                }
+            </style>
+        </head>
+        <body>
+            <div class="page {{statusClass}}">
+                <div class="card">
+                    <div class="brand">TInterest</div>
+                    <h1 class="title">{{safeTitle}}</h1>
+                    <p class="message">{{safeMessage}}</p>
+                </div>
+            </div>
+            <script>
+                {{autoCloseScript}}
+            </script>
+        </body>
+        </html>
+        """;
 
         return Content(html, "text/html", Encoding.UTF8);
     }
