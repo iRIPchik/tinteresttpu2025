@@ -105,21 +105,34 @@ public IActionResult GetQuestionByIndex(int index)
                 return BadRequest($"Неверный индекс вопроса: {idx}");
         }
 
-        // 2) подгружаем существующие ответы пользователя
+        // 2) проверяем, что есть ответы на каждый вопрос и минимум один вариант
+        var normalizedByIndex = new Dictionary<int, int[]>();
+        for (int idx = 1; idx <= OnboardingData.Questions.Count; idx++)
+        {
+            if (!payload.TryGetValue(idx, out var selectedIds))
+                return BadRequest($"Вопрос {idx}: требуется ответ");
+
+            var normalizedSelectedIds = (selectedIds ?? Array.Empty<int>())
+                .Distinct()
+                .ToArray();
+
+            if (normalizedSelectedIds.Length == 0)
+                return BadRequest($"Вопрос {idx}: выберите минимум один вариант");
+
+            normalizedByIndex[idx] = normalizedSelectedIds;
+        }
+
+        // 3) подгружаем существующие ответы пользователя
         var userAnswers = await _context.OnboardingAnswers
             .Where(a => a.UserId == user.Id)
             .ToListAsync();
 
         var byQuestionId = userAnswers.ToDictionary(a => a.QuestionId, a => a);
 
-        // 3) upsert
-        foreach (var (index, selectedIds) in payload)
+        // 4) upsert
+        foreach (var (index, normalizedSelectedIds) in normalizedByIndex)
         {
             var questionId = OnboardingData.Questions[index - 1].Id;
-
-            var normalizedSelectedIds = (selectedIds ?? Array.Empty<int>())
-            .Distinct()
-            .ToArray();
 
             if (!byQuestionId.TryGetValue(questionId, out var existing))
             {
@@ -143,7 +156,7 @@ public IActionResult GetQuestionByIndex(int index)
 
         await _context.SaveChangesAsync();
 
-        // 4) проверяем: есть ли для КАЖДОГО вопроса хотя бы один выбранный вариант
+        // 5) проверяем: есть ли для КАЖДОГО вопроса хотя бы один выбранный вариант
         //    (берём актуальные данные из byQuestionId; оно уже обновлено)
         var allQuestionIds = OnboardingData.Questions.Select(q => q.Id).ToList();
 
@@ -152,30 +165,14 @@ public IActionResult GetQuestionByIndex(int index)
             ans.SelectedOptionIds != null &&
             ans.SelectedOptionIds.Length > 0);
 
-        // 5) если всё заполнено — помечаем онбординг завершённым
+        // 6) если всё заполнено - помечаем онбординг завершённым
         if (completed && !user.IsOnboardingCompleted)
         {
             user.IsOnboardingCompleted = true;
             await _userManager.UpdateAsync(user);
         }
-        // 6) если анкета заполнена — пересчитать кластеры и сохранить
-        // (можно делать и при частичном заполнении, но чаще достаточно после completed)
-        IReadOnlyList<UserClusterScore>? clusters = null;
-        if (completed)
-        {
-            clusters = await RecalculateAndUpsertUserClustersAsync(user.Id);
-        }
-        if (completed)
-        {
-            // можно не пересчитывать второй раз: либо вернуть из метода, либо повторно вызвать CalculateUserClusters
-            var optionIds = await _context.OnboardingAnswers.AsNoTracking()
-                .Where(a => a.UserId == user.Id)
-                .SelectMany(a => a.SelectedOptionIds)
-                .Distinct()
-                .ToListAsync();
-
-            clusters = OnboardingData.CalculateUserClusters(optionIds, topK: 5, threshold: 0.35);
-        }
+        // 7) пересчитать кластеры при любом обновлении ответов
+        var clusters = await RecalculateAndUpsertUserClustersAsync(user.Id);
         return Ok(new
         {
             message = "Ответы сохранены",

@@ -37,9 +37,6 @@ namespace TInterestAPI.Migrations
                     b.Property<double>("OverlapWeight")
                         .HasColumnType("double precision");
 
-                    b.Property<int>("RoughScore")
-                        .HasColumnType("integer");
-
                     b.Property<int>("hp")
                         .HasColumnType("integer");
 
@@ -298,9 +295,6 @@ namespace TInterestAPI.Migrations
 
                     b.Property<double>("OverlapWeight")
                         .HasColumnType("double precision");
-
-                    b.Property<int>("RoughScore")
-                        .HasColumnType("integer");
 
                     b.ToTable((string)null);
 

@@ -106,11 +106,8 @@ public class TestUsersController : ControllerBase
         if (!upd.Succeeded)
             return BadRequest(upd.Errors);
 
-        // 5) Пересчёт и сохранение кластеров (только если онбординг завершён)
-        if (user.IsOnboardingCompleted)
-        {
-            await RecalculateAndUpsertUserClustersAsync(user.Id);
-        }
+        // 5) Пересчёт и сохранение кластеров при любом объёме ответов
+        await RecalculateAndUpsertUserClustersAsync(user.Id);
 
         // 6) Для проверки — вернём кластеры
         List<object> clusters = new();
