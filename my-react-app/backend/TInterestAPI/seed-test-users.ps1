@@ -1,10 +1,14 @@
 param(
   [int]$Count = 100,
+  [int]$StartIndex = 1,
+  [string]$EmailPrefix = "seed",
+  [string]$EmailDomain = "test.ru",
   [string]$BaseUrl = "http://localhost:7031",
   [string]$Password = "Qwerty123!",
   [string]$Token = "",
   [switch]$VerboseJson
 )
+
 
 # -------------------------
 # 1) "Библиотеки" данных
@@ -81,7 +85,7 @@ function Pick-Many {
 
   $k = Get-Random -Minimum $Min -Maximum ($Max + 1)
   $pick = @($src | Get-Random -Count $k)
-  return [int[]]$pick
+  return ,([int[]]$pick)
 }
 
 function New-RandomBirthDate {
@@ -132,7 +136,7 @@ if ($Token -ne "") {
   $headers["Authorization"] = "Bearer $Token"
 }
 
-for ($i = 1; $i -le $Count; $i++) {
+for ($i = $StartIndex; $i -lt ($StartIndex + $Count); $i++) {
 
   $first = Pick-One $FirstNames
   $last  = Pick-One $LastNames
@@ -140,7 +144,7 @@ for ($i = 1; $i -le $Count; $i++) {
   $job   = Pick-One $JobTitles
 
   $nick  = New-Nickname -FirstName $first -LastName $last -Index $i
-  $email = "seed_$i@test.ru"
+  $email = "$EmailPrefix`_$i@$EmailDomain"
 
   $bio = New-RandomBio
   $birthDate = New-RandomBirthDate -MinAge 18 -MaxAge 34

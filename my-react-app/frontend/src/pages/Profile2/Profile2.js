@@ -4,6 +4,7 @@ import Header from '../../components/Header';
 import Footer from '../../components/Footer';
 import 'bootstrap-icons/font/bootstrap-icons.css';
 import Фото_профиль from './Фото_профиль.jpg'
+import { resolveAvatarUrl, withAvatarFallback } from '../../utils/avatar';
 
 function Profile() {
   const navigate = useNavigate();
@@ -95,7 +96,7 @@ function Profile() {
   const profession = (userData?.jobTitle && userData.jobTitle.toString().trim()) ? userData.jobTitle : "Профессия";
   const birthDate = (userData?.birthDate && userData.birthDate.toString().trim()) ? userData.birthDate : "Дата рождения";
   const bio = (userData?.bio && userData.bio.toString().trim()) ? userData.bio : "Описание";
-  const avatarUrl = userData?.avatarUrl ? `http://127.0.0.1:7031${userData.avatarUrl}` : Фото_профиль;
+  const avatarUrl = userData?.avatarUrl ? resolveAvatarUrl(userData.avatarUrl) : Фото_профиль;
 
   // Build interest tags from server onboarding if present
   const interestTags = (() => {
@@ -121,7 +122,7 @@ function Profile() {
                 {/* Main Image */}
                 <div className="ml-12 relative z-10 w-[339px] h-[322px] rounded-xl overflow-hidden shadow-xl border-4 border-white bg-white">
                     <img src={avatarUrl} alt="Profile" className="w-full h-full object-cover" 
-                         onError={(e) => {e.target.src = Фото_профиль}} />
+                         onError={withAvatarFallback(Фото_профиль)} />
                 </div>
             </div>
 

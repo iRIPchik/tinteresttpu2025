@@ -23,10 +23,10 @@ public class ProfileViewCleanupService : BackgroundService
 
                 var cutoff = DateTime.UtcNow.AddDays(-30);
 
-                var oldViews = db.ProfileViews.Where(v => v.ViewedAt < cutoff);
-                db.ProfileViews.RemoveRange(oldViews);
-
-                await db.SaveChangesAsync(stoppingToken);
+                db.Database.SetCommandTimeout(120);
+                await db.ProfileViews
+                    .Where(v => v.ViewedAt < cutoff)
+                    .ExecuteDeleteAsync(stoppingToken);
             }
             catch (Exception ex)
             {

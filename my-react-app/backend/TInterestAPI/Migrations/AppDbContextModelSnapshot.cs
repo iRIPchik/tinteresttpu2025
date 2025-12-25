@@ -703,6 +703,10 @@ namespace TInterestAPI.Migrations
                     b.HasIndex("PairKey")
                         .IsUnique();
 
+                    b.HasIndex("UserId1");
+
+                    b.HasIndex("UserId2");
+
                     b.ToTable("Friendships");
                 });
 
@@ -791,6 +795,8 @@ namespace TInterestAPI.Migrations
                         .HasColumnType("text");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("ViewedAt");
 
                     b.HasIndex("ViewerId", "ViewedAt", "ViewedId");
 

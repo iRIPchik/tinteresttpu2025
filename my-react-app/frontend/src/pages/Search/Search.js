@@ -4,16 +4,10 @@ import Header from '../../components/Header';
 import Footer from '../../components/Footer';
 import 'bootstrap-icons/font/bootstrap-icons.css';
 import Header_Search from '../../components/Header_Search';
+import { resolveAvatarUrl, withAvatarFallback } from '../../utils/avatar';
 
 const API_BASE = 'http://127.0.0.1:7031';
 const DEFAULT_COUNT = 40;
-
-const resolveAvatar = (url) => {
-  if (!url) return '/avatars/default-avatar.jpg';
-  if (/^https?:\/\//i.test(url)) return url;
-  if (url.startsWith('/')) return url;
-  return `${API_BASE}${url}`;
-};
 
 function Search() {
   const [items, setItems] = useState([]);
@@ -162,7 +156,8 @@ function Search() {
                 <div key={user.id} className="bg-[#F5F5F5] rounded-[20px] overflow-hidden shadow-md flex flex-col h-full">
                   <div className="w-full h-[180px] overflow-hidden relative bg-[#F5F5F5]">
                     <img
-                      src={resolveAvatar(user.avatarUrl)}
+                      src={resolveAvatarUrl(user.avatarUrl)}
+                      onError={withAvatarFallback()}
                       alt={name}
                       className="w-full h-full object-cover"
                       style={{ borderBottomLeftRadius: '50%', borderBottomRightRadius: '50%' }}

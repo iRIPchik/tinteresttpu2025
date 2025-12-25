@@ -12,7 +12,7 @@ using TInterestAPI.Data;
 namespace TInterestAPI.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20251222074949_InitialCreate")]
+    [Migration("20251223200541_InitialCreate")]
     partial class InitialCreate
     {
         /// <inheritdoc />
@@ -706,6 +706,10 @@ namespace TInterestAPI.Migrations
                     b.HasIndex("PairKey")
                         .IsUnique();
 
+                    b.HasIndex("UserId1");
+
+                    b.HasIndex("UserId2");
+
                     b.ToTable("Friendships");
                 });
 
@@ -794,6 +798,8 @@ namespace TInterestAPI.Migrations
                         .HasColumnType("text");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("ViewedAt");
 
                     b.HasIndex("ViewerId", "ViewedAt", "ViewedId");
 

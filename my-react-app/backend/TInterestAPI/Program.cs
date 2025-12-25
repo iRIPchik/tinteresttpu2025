@@ -3,14 +3,16 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
-using System.Net;
 using System.Text;
 using TInterestAPI.Data;
 using TInterestAPI.Models;
 using TInterestAPI.Services;
 
 // ⭐ 1. ФИКС НА СИСТЕМНОМ УРОВНЕ - ОТКЛЮЧАЕМ HTTPS
-Environment.SetEnvironmentVariable("ASPNETCORE_URLS", "http://localhost:7031");
+if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("ASPNETCORE_URLS")))
+{
+    Environment.SetEnvironmentVariable("ASPNETCORE_URLS", "http://localhost:7031");
+}
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -23,16 +25,6 @@ builder.Services.AddSession(options =>
 });
 
 // ⭐ 2. ЯВНО НАСТРАИВАЕМ KESTREL ТОЛЬКО НА HTTP
-builder.WebHost.ConfigureKestrel(serverOptions =>
-{
-    // Очищаем все стандартные настройки
-    serverOptions.Limits.MaxConcurrentConnections = 100;
-
-    // ТОЛЬКО HTTP порт 7031
-    serverOptions.Listen(IPAddress.Loopback, 7031);    // localhost
-    serverOptions.Listen(IPAddress.Any, 7031);         // все сетевые интерфейсы
-});
-
 // ⭐ 3. ОТКЛЮЧАЕМ HTTPS РЕДИРЕКТЫ
 builder.Services.AddHttpsRedirection(options =>
 {
@@ -69,7 +61,6 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
 // ──────────────────────────────────────────────────────────────
 builder.Services.Configure<SmtpSettings>(builder.Configuration.GetSection("SmtpSettings"));
 builder.Services.AddScoped<ICustomEmailSender, EmailSender>();
-builder.Services.AddHostedService<ProfileViewCleanupService>();
 
 // ⭐ 4. КОРРЕКТНЫЕ НАСТРОЙКИ ДЛЯ MAIL.RU
 // Mail.ru использует порт 465 с SSL или порт 587 с STARTTLS
@@ -175,6 +166,17 @@ app.UseCors("AllowFrontend");
 
 app.UseStaticFiles();
 
+app.Use((context, next) =>
+{
+    var path = context.Request.Path.Value;
+    if (!string.IsNullOrEmpty(path) && path.Length > 1 && path.EndsWith("/"))
+    {
+        context.Request.Path = path.TrimEnd('/');
+    }
+
+    return next();
+});
+
 app.UseSwagger();
 app.UseSwaggerUI(c =>
 {
@@ -198,37 +200,50 @@ app.MapControllers();
 using var scope = app.Services.CreateScope();
 var services = scope.ServiceProvider;
 
-try
+var logger = services.GetRequiredService<ILogger<Program>>();
+var context = services.GetRequiredService<AppDbContext>();
+
+var shouldApplyMigrations = app.Environment.IsDevelopment() ||
+    string.Equals(Environment.GetEnvironmentVariable("APPLY_MIGRATIONS"), "true", StringComparison.OrdinalIgnoreCase);
+
+if (shouldApplyMigrations)
 {
-    var context = services.GetRequiredService<AppDbContext>();
-    var userManager = services.GetRequiredService<UserManager<ApplicationUser>>();
-
-    // Проверяем есть ли ожидающие миграции
-    var pendingMigrations = context.Database.GetPendingMigrations();
-    if (pendingMigrations.Any())
+    const int maxDbAttempts = 10;
+    for (var attempt = 1; attempt <= maxDbAttempts; attempt++)
     {
-        Console.WriteLine($"Применяем миграции: {string.Join(", ", pendingMigrations)}");
-        await context.Database.MigrateAsync();
-        Console.WriteLine("Миграции применены успешно");
-    }
-    else
-    {
-        Console.WriteLine("База данных актуальна, миграции не требуются");
-    }
+        try
+        {
+            var pendingMigrations = context.Database.GetPendingMigrations();
+            if (pendingMigrations.Any())
+            {
+                Console.WriteLine($"Applying migrations: {string.Join(", ", pendingMigrations)}");
+                await context.Database.MigrateAsync();
+                Console.WriteLine("Migrations applied");
+            }
+            else
+            {
+                Console.WriteLine("Database is up to date, no migrations needed");
+            }
 
-
+            break;
+        }
+        catch (Exception ex) when (attempt < maxDbAttempts)
+        {
+            logger.LogWarning(ex, "Database not ready, retrying {Attempt}/{MaxAttempts}", attempt, maxDbAttempts);
+            await Task.Delay(TimeSpan.FromSeconds(3));
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Error while configuring database");
+            break;
+        }
+    }
 }
-catch (Exception ex)
+else
 {
-    var logger = services.GetRequiredService<ILogger<Program>>();
-    logger.LogError(ex, "Ошибка при настройке базы данных");
-    // Не бросаем исключение, чтобы приложение могло запуститься
+    logger.LogInformation("Skipping migrations because APPLY_MIGRATIONS is not enabled.");
 }
 
-
-
-// ──────────────────────────────────────────────────────────────
-// ИНФОРМАЦИЯ О ЗАПУСКЕ
 // ──────────────────────────────────────────────────────────────
 Console.WriteLine("TInterest API ЗАПУЩЕН УСПЕШНО!");
 Console.WriteLine($"Swagger UI(Нужно перейти по этой ссылке): http://localhost:7031/swagger");

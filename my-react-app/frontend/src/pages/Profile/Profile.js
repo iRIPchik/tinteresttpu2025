@@ -5,6 +5,7 @@ import Footer from '../../components/Footer';
 import 'bootstrap-icons/font/bootstrap-icons.css';
 import Фото_профиль from './Фото_профиль.jpeg';
 import Header_Prof from '../../components/Header_Prof';
+import { resolveAvatarUrl, withAvatarFallback } from '../../utils/avatar';
 
 function Profile() {
   const navigate = useNavigate();
@@ -104,7 +105,7 @@ function Profile() {
   const profession = userData?.jobTitle || "Профессия";
   const birthDate = userData?.birthDate || "Дата рождения";
   const bio = userData?.bio || "Описание";
-  const avatarUrl = userData?.avatarUrl ? `http://127.0.0.1:7031${userData.avatarUrl}` : Фото_профиль;
+  const avatarUrl = userData?.avatarUrl ? resolveAvatarUrl(userData.avatarUrl) : Фото_профиль;
 
   return (
     <div className="bg-[#FFFBF5] min-h-screen flex flex-col font-['TT_Norms_Pro']">
@@ -117,7 +118,7 @@ function Profile() {
                 {/* Main Image */}
                 <div className="ml-12 relative z-10 w-[339px] h-[322px] rounded-xl overflow-hidden shadow-xl border-4 border-white bg-white">
                     <img src={avatarUrl} alt="Profile" className="w-full h-full object-cover" 
-                         onError={(e) => {e.target.src = Фото_профиль}} />
+                         onError={withAvatarFallback(Фото_профиль)} />
                 </div>
             </div>
 

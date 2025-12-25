@@ -101,10 +101,14 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
         builder.Entity<Friendship>(entity =>
         {
             entity.HasIndex(f => f.PairKey).IsUnique();
+            entity.HasIndex(f => f.UserId1);
+            entity.HasIndex(f => f.UserId2);
         });
 
         builder.Entity<ProfileView>()
     .HasIndex(v => new { v.ViewerId, v.ViewedAt, v.ViewedId });
+        builder.Entity<ProfileView>()
+    .HasIndex(v => v.ViewedAt);
 
 
 

@@ -5,6 +5,7 @@ import Footer from '../../components/Footer';
 import 'bootstrap-icons/font/bootstrap-icons.css';
 import Фото_профиль from '../Profile/Фото_профиль.jpeg'; // Assuming we reuse the image
 import Header_Prof from '../../components/Header_Prof';
+import { resolveAvatarUrl, withAvatarFallback } from '../../utils/avatar';
 
 function EditProfile() {
   const navigate = useNavigate();
@@ -53,7 +54,7 @@ function EditProfile() {
                     setProfession((data.jobTitle && data.jobTitle.toString().trim()) ? data.jobTitle : "");
                     setBirthDate((data.birthDate && data.birthDate.toString().trim()) ? data.birthDate : "");
                     setBio((data.bio && data.bio.toString().trim()) ? data.bio : "");
-                    if (data.avatarUrl) setAvatarUrl(`http://127.0.0.1:7031${data.avatarUrl}`);
+                    if (data.avatarUrl) setAvatarUrl(resolveAvatarUrl(data.avatarUrl));
                     setOnboarding(data.onboarding || null);
                 }
             } catch (e) {
@@ -222,7 +223,7 @@ function EditProfile() {
                 return;
             }
             const data = await resp.json();
-            if (data && data.avatarUrl) setAvatarUrl(`http://127.0.0.1:7031${data.avatarUrl}`);
+            if (data && data.avatarUrl) setAvatarUrl(resolveAvatarUrl(data.avatarUrl));
             alert('Фото успешно загружено');
         } catch (e) {
             console.error('Upload avatar error', e);
@@ -264,7 +265,7 @@ function EditProfile() {
                         className="ml-12 relative z-10 w-[339px] h-[322px] rounded-xl overflow-hidden shadow-xl border-4 border-white bg-white cursor-pointer"
                         onClick={() => setShowPhotoMenu(!showPhotoMenu)}
                     >
-                        <img src={avatarUrl} alt="Profile" className="w-full h-full object-cover brightness-75" onError={(e)=>{e.target.src=Фото_профиль}} />
+                        <img src={avatarUrl} alt="Profile" className="w-full h-full object-cover brightness-75" onError={withAvatarFallback(Фото_профиль)} />
                         <div className="absolute inset-0 flex items-center justify-center">
                             <i className="bi bi-camera text-white text-6xl"></i>
                         </div>

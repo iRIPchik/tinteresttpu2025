@@ -5,6 +5,7 @@ import 'bootstrap-icons/font/bootstrap-icons.css';
 import { primeFeedData } from '../../utils/feedPrefetch';
 import Header_Feed from '../../components/Header_Feed';
 import { useNavigate } from 'react-router-dom';
+import { resolveAvatarUrl, withAvatarFallback } from '../../utils/avatar';
 
 
 export default function Feed(){
@@ -351,19 +352,6 @@ export default function Feed(){
 
   // `itemsToShow` now always contains at least demo items, so `card` should exist.
 
-  const resolveAvatar = (url) => {
-    if (!url) return '/avatars/default-avatar.jpg';
-    // absolute URL (http/https)
-    if (/^https?:\/\//i.test(url)) return url;
-    // root-relative (starts with /) — public folder
-    if (url.startsWith('/')) return url;
-    // otherwise treat as backend-relative path
-    return `http://127.0.0.1:7031${url}`;
-  };
-
-
-  
-
   return (
     <div className="bg-[#FFF7F2] min-h-screen flex flex-col font-['TT_Norms_Pro'] text-[#2c2c2c]">
       <Header_Feed/>
@@ -404,7 +392,7 @@ export default function Feed(){
                     }}
                   >
                     <div className="w-[180px] h-[110px] overflow-hidden mx-auto rounded-t-none rounded-b-full flex items-center justify-center shadow-md">
-                      <img className="w-[220px] h-[220px] object-cover border-4 border-white block -translate-y-[40px]" src={resolveAvatar(leftCard.avatarUrl)} alt="avatar" />
+                      <img className="w-[220px] h-[220px] object-cover border-4 border-white block -translate-y-[40px]" src={resolveAvatarUrl(leftCard.avatarUrl)} onError={withAvatarFallback()} alt="avatar" />
                     </div>
                     <div className="pt-3">
                       <h3 className="text-base font-semibold">{leftCard.firstName}{leftCard.age ? `, ${leftCard.age}` : ''}</h3>
@@ -444,7 +432,7 @@ export default function Feed(){
                   }}
                 >
                   <div className="  w-[300px] h-[160px] rounded-t-sm overflow-hidden mx-auto  rounded-b-full   flex items-bottom justify-center shadow-md">
-                    <img className="w-[340px] h-[260px] object-cover border-4 border-white  block -translate-y-[6px]" src={resolveAvatar(card.avatarUrl)} alt="avatar" />
+                    <img className="w-[340px] h-[260px] object-cover border-4 border-white  block -translate-y-[6px]" src={resolveAvatarUrl(card.avatarUrl)} onError={withAvatarFallback()} alt="avatar" />
                   </div>
                   <div className="pt-4">
                     <h2 className="text-xl font-semibold">{card.firstName} {card.age ? `, ${card.age}` : ''}</h2>
@@ -504,7 +492,7 @@ export default function Feed(){
                     }}
                   >
                     <div className="w-[180px] h-[110px] overflow-hidden mx-auto rounded-t-none rounded-b-full flex items-center justify-center shadow-md">
-                      <img className="w-[220px] h-[220px] object-cover border-4 border-white block -translate-y-[40px]" src={resolveAvatar(rightCard.avatarUrl)} alt="avatar" />
+                      <img className="w-[220px] h-[220px] object-cover border-4 border-white block -translate-y-[40px]" src={resolveAvatarUrl(rightCard.avatarUrl)} onError={withAvatarFallback()} alt="avatar" />
                     </div>
                     <div className="pt-3">
                       <h3 className="text-base font-semibold">{rightCard.firstName}{rightCard.age ? `, ${rightCard.age}` : ''}</h3>

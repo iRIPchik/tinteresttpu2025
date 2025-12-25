@@ -3,18 +3,9 @@ import Header from '../../components/Header';
 import Footer from '../../components/Footer';
 import 'bootstrap-icons/font/bootstrap-icons.css';
 import Header_Sympathies from "../../components/Header_Sympathies";
+import { resolveAvatarUrl, withAvatarFallback } from '../../utils/avatar';
 
 const API_BASE = 'http://127.0.0.1:7031';
-
-const resolveAvatar = (url) => {
-  if (!url) return '/avatars/default-avatar.jpg';
-  if (/^https?:\/\//i.test(url)) return url;
-  // keep public demo avatars in /avatars/ served by frontend
-  if (url.startsWith('/avatars/')) return url;
-  // root-relative paths (likely from backend) should be requested from API server
-  if (url.startsWith('/')) return `${API_BASE}${url}`;
-  return `${API_BASE}/${url}`;
-};
 
 const formatDate = (value) => {
   if (!value) return '';
@@ -199,7 +190,7 @@ export default function Sympathies() {
                 return (
                   <div key={user.id} className="flex items-start gap-[18px] bg-white rounded-[14px] p-[18px] border border-[#E7DED6] relative">
                     <div className="w-[96px] h-[96px] flex-shrink-0">
-                      <img src={resolveAvatar(user.avatarUrl)} alt={name} className="w-full h-full object-cover rounded-[12px]" />
+                      <img src={resolveAvatarUrl(user.avatarUrl)} onError={withAvatarFallback()} alt={name} className="w-full h-full object-cover rounded-[12px]" />
                     </div>
                     <div className="flex-1">
                       <div className="text-[22px] font-bold text-[#1F1F1F] mb-[6px]">{name}</div>

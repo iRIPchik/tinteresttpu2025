@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useRef } from 'react';
 import './Notifications.css';
+import { resolveAvatarUrl, withAvatarFallback } from '../../utils/avatar';
 
 export default function Notifications(){
   const [likes, setLikes] = useState([]);
@@ -50,7 +51,7 @@ export default function Notifications(){
           {likes.length===0 && <div className="text-[14px] notif-empty">Нет новых симпатий</div>}
           {likes.map(u=> (
             <div className="notif-item" key={u.Id || u.id}>
-              <img src={u.AvatarUrl || u.avatar || '/avatars/default-avatar.jpg'} alt={u.Nickname || u.nickname} className="notif-avatar" />
+              <img src={resolveAvatarUrl(u.AvatarUrl || u.avatar)} onError={withAvatarFallback()} alt={u.Nickname || u.nickname} className="notif-avatar" />
               <div className="notif-meta">
                 <div className="notif-name">{u.FirstName || u.firstName || u.Nickname || u.nickname}</div>
                 <div className="notif-bio">{u.Bio || u.bio || ''}</div>

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
+import { resolveAvatarUrl, withAvatarFallback } from '../../utils/avatar';
 
 export default function UserProfile() {
   const { userId } = useParams();
@@ -35,7 +36,7 @@ export default function UserProfile() {
       <div className="bg-white rounded-2xl shadow-lg p-8 w-full max-w-2xl">
         <button className="mb-4 text-[#FF6B35] hover:underline" onClick={() => window.history.back()}>&larr; Назад</button>
         <div className="flex flex-col md:flex-row gap-8">
-          <img src={user.avatarUrl || '/default-avatar.png'} alt={user.name} className="w-[180px] h-[180px] rounded-xl object-cover" />
+          <img src={resolveAvatarUrl(user.avatarUrl)} onError={withAvatarFallback()} alt={user.name} className="w-[180px] h-[180px] rounded-xl object-cover" />
           <div className="flex-1">
             <h2 className="text-2xl font-bold font-tt-norms text-[#2A2422]">{user.name}</h2>
             <div className="text-[#A36B5A] text-lg">@{user.username}</div>
