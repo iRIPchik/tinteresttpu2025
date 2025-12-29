@@ -32,5 +32,10 @@ namespace TInterestAPI.Data
         // Время, когда лайк был поставлен.
         // 
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+
+        //
+        // True means a dislike (excluded from matching feed).
+        //
+        public bool IsDislike { get; set; } = false;
     }
 }

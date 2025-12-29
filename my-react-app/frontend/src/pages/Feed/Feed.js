@@ -2,16 +2,18 @@ import React, {useEffect, useState} from 'react';
 import Header from '../../components/Header';
 import Footer from '../../components/Footer';
 import 'bootstrap-icons/font/bootstrap-icons.css';
-import { primeFeedData } from '../../utils/feedPrefetch';
+import { primeFeedData, getMatchSessionId, setMatchSessionId } from '../../utils/feedPrefetch';
 import Header_Feed from '../../components/Header_Feed';
 import { useNavigate } from 'react-router-dom';
 import { resolveAvatarUrl, withAvatarFallback } from '../../utils/avatar';
+
+const API_BASE = 'http://127.0.0.1:7031';
 
 
 export default function Feed(){
   const navigate = useNavigate();
   const [feed, setFeed] = useState([]); // fresh cards from server
-  const [history, setHistory] = useState([]); // previously viewed (most recent first)
+  const [history, setHistory] = useState([]); // previously viewed (oldest first)
   const [historyOffset, setHistoryOffset] = useState(0);
   const FEED_FETCH = 18;
   const FEED_LOW_WATER = 5;
@@ -117,7 +119,11 @@ export default function Feed(){
 
     (async () => {
       try{
-        await fetch('http://127.0.0.1:7031/api/Matching/viewed', {
+        const sessionId = getMatchSessionId();
+        const viewedUrl = sessionId
+          ? `${API_BASE}/api/Matching/viewed?sessionId=${encodeURIComponent(sessionId)}`
+          : `${API_BASE}/api/Matching/viewed`;
+        await fetch(viewedUrl, {
           method: 'POST',
           headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
           body: JSON.stringify({ userId: id })
@@ -157,7 +163,12 @@ export default function Feed(){
         setIsFetching(true);
         (async () => {
           try{
-            const resp = await fetch(`http://127.0.0.1:7031/api/Matching/batch?count=${FEED_FETCH}`, { headers: { 'Authorization': `Bearer ${token}` } });
+            const sessionId = getMatchSessionId();
+            const params = new URLSearchParams({ count: String(FEED_FETCH) });
+            if (sessionId) params.set('sessionId', sessionId);
+            const resp = await fetch(`${API_BASE}/api/Matching/batch?${params.toString()}`, { headers: { 'Authorization': `Bearer ${token}` } });
+            const respSessionId = resp.headers.get('X-Match-Session');
+            if (respSessionId) setMatchSessionId(respSessionId);
             if (resp.ok){
               const data = await resp.json();
               const hidden = JSON.parse(localStorage.getItem('hidden_candidates') || '[]');
@@ -204,16 +215,17 @@ export default function Feed(){
         setIsFetching(true);
         (async () => {
           try{
-            const resp = await fetch(`http://127.0.0.1:7031/api/Matching/history?limit=${HISTORY_FETCH}&offset=${historyOffset}`, { headers: { 'Authorization': `Bearer ${token}` } });
+            const resp = await fetch(`${API_BASE}/api/Matching/history?limit=${HISTORY_FETCH}&offset=${historyOffset}`, { headers: { 'Authorization': `Bearer ${token}` } });
             if (resp.ok){
               const data = await resp.json();
               const hItems = Array.isArray(data.items) ? data.items : [];
               if (hItems.length > 0){
-                // append older items to history
-                setHistory(h => h.concat(hItems));
+                const ordered = hItems.slice().reverse();
+                // prepend older items to history (history is oldest first)
+                setHistory(h => ordered.concat(h));
                 setHistoryOffset(data.nextOffset ?? (historyOffset + hItems.length));
-                // keep user on the first of the newly fetched older items
-                setIndex(hItems.length - 1);
+                // keep user on the newest of the fetched older items
+                setIndex(ordered.length - 1);
               }
             }
           }catch(e){ console.warn('fetch more history failed', e); }
@@ -257,7 +269,11 @@ export default function Feed(){
     const token = localStorage.getItem('token');
     if (token){
       try{
-        await fetch('http://127.0.0.1:7031/api/Matching/viewed', {
+        const sessionId = getMatchSessionId();
+        const viewedUrl = sessionId
+          ? `${API_BASE}/api/Matching/viewed?sessionId=${encodeURIComponent(sessionId)}`
+          : `${API_BASE}/api/Matching/viewed`;
+        await fetch(viewedUrl, {
           method: 'POST',
           headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
           body: JSON.stringify({ userId: id })
@@ -298,7 +314,7 @@ export default function Feed(){
     setTimeout(() => setLikeAnimatingId(null), 260);
 
     try{
-      const resp = await fetch(`http://127.0.0.1:7031/api/Likes/${id}`, { method: 'POST', headers: { 'Authorization': `Bearer ${token}` } });
+      const resp = await fetch(`http://127.0.0.1:7031/api/Likes/like/${id}`, { method: 'POST', headers: { 'Authorization': `Bearer ${token}` } });
       if (!resp.ok) {
         console.warn('like failed, reverting');
         // revert optimistic change

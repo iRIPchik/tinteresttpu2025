@@ -3,16 +3,24 @@
   "WorkspaceRootPath": "C:\\Users\\egor-\\tinteresttpu2025\\my-react-app\\backend\\TInterestAPI\\",
   "Documents": [
     {
-      "AbsoluteMoniker": "D:0:0:{DA3E693E-9A0B-5679-AA0A-7A28F626AE68}|TInterestAPI.csproj|c:\\users\\egor-\\tinteresttpu2025\\my-react-app\\backend\\tinterestapi\\controllers\\likescontroller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
-      "RelativeMoniker": "D:0:0:{DA3E693E-9A0B-5679-AA0A-7A28F626AE68}|TInterestAPI.csproj|solutionrelative:controllers\\likescontroller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
-    },
-    {
       "AbsoluteMoniker": "D:0:0:{DA3E693E-9A0B-5679-AA0A-7A28F626AE68}|TInterestAPI.csproj|c:\\users\\egor-\\tinteresttpu2025\\my-react-app\\backend\\tinterestapi\\controllers\\accountcontroller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
       "RelativeMoniker": "D:0:0:{DA3E693E-9A0B-5679-AA0A-7A28F626AE68}|TInterestAPI.csproj|solutionrelative:controllers\\accountcontroller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
     {
       "AbsoluteMoniker": "D:0:0:{DA3E693E-9A0B-5679-AA0A-7A28F626AE68}|TInterestAPI.csproj|c:\\users\\egor-\\tinteresttpu2025\\my-react-app\\backend\\tinterestapi\\services\\emailsender.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
       "RelativeMoniker": "D:0:0:{DA3E693E-9A0B-5679-AA0A-7A28F626AE68}|TInterestAPI.csproj|solutionrelative:services\\emailsender.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{DA3E693E-9A0B-5679-AA0A-7A28F626AE68}|TInterestAPI.csproj|c:\\users\\egor-\\tinteresttpu2025\\my-react-app\\backend\\tinterestapi\\data\\appdbcontext.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{DA3E693E-9A0B-5679-AA0A-7A28F626AE68}|TInterestAPI.csproj|solutionrelative:data\\appdbcontext.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{DA3E693E-9A0B-5679-AA0A-7A28F626AE68}|TInterestAPI.csproj|c:\\users\\egor-\\tinteresttpu2025\\my-react-app\\backend\\tinterestapi\\data\\andidaterankrowwithkeys.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{DA3E693E-9A0B-5679-AA0A-7A28F626AE68}|TInterestAPI.csproj|solutionrelative:data\\andidaterankrowwithkeys.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{DA3E693E-9A0B-5679-AA0A-7A28F626AE68}|TInterestAPI.csproj|c:\\users\\egor-\\tinteresttpu2025\\my-react-app\\backend\\tinterestapi\\controllers\\likescontroller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{DA3E693E-9A0B-5679-AA0A-7A28F626AE68}|TInterestAPI.csproj|solutionrelative:controllers\\likescontroller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
     {
       "AbsoluteMoniker": "D:0:0:{DA3E693E-9A0B-5679-AA0A-7A28F626AE68}|TInterestAPI.csproj|c:\\users\\egor-\\tinteresttpu2025\\my-react-app\\backend\\tinterestapi\\controllers\\profilecontroller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
@@ -63,14 +71,6 @@
       "RelativeMoniker": "D:0:0:{DA3E693E-9A0B-5679-AA0A-7A28F626AE68}|TInterestAPI.csproj|solutionrelative:controllers\\testuserscontroller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
     {
-      "AbsoluteMoniker": "D:0:0:{DA3E693E-9A0B-5679-AA0A-7A28F626AE68}|TInterestAPI.csproj|c:\\users\\egor-\\tinteresttpu2025\\my-react-app\\backend\\tinterestapi\\data\\appdbcontext.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
-      "RelativeMoniker": "D:0:0:{DA3E693E-9A0B-5679-AA0A-7A28F626AE68}|TInterestAPI.csproj|solutionrelative:data\\appdbcontext.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
-    },
-    {
-      "AbsoluteMoniker": "D:0:0:{DA3E693E-9A0B-5679-AA0A-7A28F626AE68}|TInterestAPI.csproj|c:\\users\\egor-\\tinteresttpu2025\\my-react-app\\backend\\tinterestapi\\data\\andidaterankrowwithkeys.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
-      "RelativeMoniker": "D:0:0:{DA3E693E-9A0B-5679-AA0A-7A28F626AE68}|TInterestAPI.csproj|solutionrelative:data\\andidaterankrowwithkeys.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
-    },
-    {
       "AbsoluteMoniker": "D:0:0:{DA3E693E-9A0B-5679-AA0A-7A28F626AE68}|TInterestAPI.csproj|c:\\users\\egor-\\tinteresttpu2025\\my-react-app\\backend\\tinterestapi\\data\\candidaterankrow.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
       "RelativeMoniker": "D:0:0:{DA3E693E-9A0B-5679-AA0A-7A28F626AE68}|TInterestAPI.csproj|solutionrelative:data\\candidaterankrow.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
@@ -102,11 +102,11 @@
       "DocumentGroups": [
         {
           "DockedWidth": 200,
-          "SelectedChildIndex": 10,
+          "SelectedChildIndex": 3,
           "Children": [
             {
               "$type": "Document",
-              "DocumentIndex": 11,
+              "DocumentIndex": 13,
               "Title": "Cluster.cs",
               "DocumentMoniker": "C:\\Users\\egor-\\tinteresttpu2025\\my-react-app\\backend\\TInterestAPI\\Data\\Cluster.cs",
               "RelativeDocumentMoniker": "Data\\Cluster.cs",
@@ -123,19 +123,132 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 4,
-              "Title": "appsettings.Development.json",
-              "DocumentMoniker": "C:\\Users\\egor-\\tinteresttpu2025\\my-react-app\\backend\\TInterestAPI\\appsettings.Development.json",
-              "RelativeDocumentMoniker": "appsettings.Development.json",
-              "ToolTip": "C:\\Users\\egor-\\tinteresttpu2025\\my-react-app\\backend\\TInterestAPI\\appsettings.Development.json",
-              "RelativeToolTip": "appsettings.Development.json",
-              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAsAAAAAAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.001642|",
-              "WhenOpened": "2025-12-23T19:54:35.237Z"
+              "DocumentIndex": 12,
+              "Title": "UserCluster.cs",
+              "DocumentMoniker": "C:\\Users\\egor-\\tinteresttpu2025\\my-react-app\\backend\\TInterestAPI\\Data\\UserCluster.cs",
+              "RelativeDocumentMoniker": "Data\\UserCluster.cs",
+              "ToolTip": "C:\\Users\\egor-\\tinteresttpu2025\\my-react-app\\backend\\TInterestAPI\\Data\\UserCluster.cs",
+              "RelativeToolTip": "Data\\UserCluster.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAABoAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2025-12-20T07:06:40.591Z"
             },
             {
               "$type": "Document",
-              "DocumentIndex": 12,
+              "DocumentIndex": 0,
+              "Title": "AccountController.cs",
+              "DocumentMoniker": "C:\\Users\\egor-\\tinteresttpu2025\\my-react-app\\backend\\TInterestAPI\\Controllers\\AccountController.cs",
+              "RelativeDocumentMoniker": "Controllers\\AccountController.cs",
+              "ToolTip": "C:\\Users\\egor-\\tinteresttpu2025\\my-react-app\\backend\\TInterestAPI\\Controllers\\AccountController.cs",
+              "RelativeToolTip": "Controllers\\AccountController.cs",
+              "ViewState": "AgIAAA0BAAAAAAAAAAAwwFkAAABAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2025-12-20T18:08:29.875Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 11,
+              "Title": "UserAvatar.cs",
+              "DocumentMoniker": "C:\\Users\\egor-\\tinteresttpu2025\\my-react-app\\backend\\TInterestAPI\\Data\\UserAvatar.cs",
+              "RelativeDocumentMoniker": "Data\\UserAvatar.cs",
+              "ToolTip": "C:\\Users\\egor-\\tinteresttpu2025\\my-react-app\\backend\\TInterestAPI\\Data\\UserAvatar.cs",
+              "RelativeToolTip": "Data\\UserAvatar.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAABUAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2025-12-13T08:00:26.445Z"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 10,
+              "Title": "OnboardingController.cs",
+              "DocumentMoniker": "C:\\Users\\egor-\\tinteresttpu2025\\my-react-app\\backend\\TInterestAPI\\Controllers\\OnboardingController.cs",
+              "RelativeDocumentMoniker": "Controllers\\OnboardingController.cs",
+              "ToolTip": "C:\\Users\\egor-\\tinteresttpu2025\\my-react-app\\backend\\TInterestAPI\\Controllers\\OnboardingController.cs",
+              "RelativeToolTip": "Controllers\\OnboardingController.cs",
+              "ViewState": "AgIAAF4AAAAAAAAAAAAAAHUAAABEAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2025-12-13T07:29:35.844Z"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 7,
+              "Title": "appsettings.json",
+              "DocumentMoniker": "C:\\Users\\egor-\\tinteresttpu2025\\my-react-app\\backend\\TInterestAPI\\appsettings.json",
+              "RelativeDocumentMoniker": "appsettings.json",
+              "ToolTip": "C:\\Users\\egor-\\tinteresttpu2025\\my-react-app\\backend\\TInterestAPI\\appsettings.json",
+              "RelativeToolTip": "appsettings.json",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAIAAADOAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.001642|",
+              "WhenOpened": "2025-12-22T07:12:06.266Z"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 4,
+              "Title": "LikesController.cs",
+              "DocumentMoniker": "C:\\Users\\egor-\\tinteresttpu2025\\my-react-app\\backend\\TInterestAPI\\Controllers\\LikesController.cs",
+              "RelativeDocumentMoniker": "Controllers\\LikesController.cs",
+              "ToolTip": "C:\\Users\\egor-\\tinteresttpu2025\\my-react-app\\backend\\TInterestAPI\\Controllers\\LikesController.cs*",
+              "RelativeToolTip": "Controllers\\LikesController.cs*",
+              "ViewState": "AgIAAOMAAAAAAAAAAAAAAIYBAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2025-12-13T08:32:52.522Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 3,
+              "Title": "andidateRankRowWithKeys.cs",
+              "DocumentMoniker": "C:\\Users\\egor-\\tinteresttpu2025\\my-react-app\\backend\\TInterestAPI\\Data\\andidateRankRowWithKeys.cs",
+              "RelativeDocumentMoniker": "Data\\andidateRankRowWithKeys.cs",
+              "ToolTip": "C:\\Users\\egor-\\tinteresttpu2025\\my-react-app\\backend\\TInterestAPI\\Data\\andidateRankRowWithKeys.cs",
+              "RelativeToolTip": "Data\\andidateRankRowWithKeys.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAkAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2025-12-21T14:54:48.085Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 2,
+              "Title": "AppDbContext.cs",
+              "DocumentMoniker": "C:\\Users\\egor-\\tinteresttpu2025\\my-react-app\\backend\\TInterestAPI\\Data\\AppDbContext.cs",
+              "RelativeDocumentMoniker": "Data\\AppDbContext.cs",
+              "ToolTip": "C:\\Users\\egor-\\tinteresttpu2025\\my-react-app\\backend\\TInterestAPI\\Data\\AppDbContext.cs",
+              "RelativeToolTip": "Data\\AppDbContext.cs",
+              "ViewState": "AgIAAHIAAAAAAAAAAAAAAIMAAAALAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2025-12-13T08:00:42.27Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 1,
+              "Title": "EmailSender.cs",
+              "DocumentMoniker": "C:\\Users\\egor-\\tinteresttpu2025\\my-react-app\\backend\\TInterestAPI\\Services\\EmailSender.cs",
+              "RelativeDocumentMoniker": "Services\\EmailSender.cs",
+              "ToolTip": "C:\\Users\\egor-\\tinteresttpu2025\\my-react-app\\backend\\TInterestAPI\\Services\\EmailSender.cs",
+              "RelativeToolTip": "Services\\EmailSender.cs",
+              "ViewState": "AgIAACUAAAAAAAAAAAAAAGsAAAAtAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2025-12-25T13:48:02.103Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 8,
+              "Title": "Program.cs",
+              "DocumentMoniker": "C:\\Users\\egor-\\tinteresttpu2025\\my-react-app\\backend\\TInterestAPI\\Program.cs",
+              "RelativeDocumentMoniker": "Program.cs",
+              "ToolTip": "C:\\Users\\egor-\\tinteresttpu2025\\my-react-app\\backend\\TInterestAPI\\Program.cs",
+              "RelativeToolTip": "Program.cs",
+              "ViewState": "AgIAALkAAAAAAAAAAAAAAPYAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2025-12-20T13:08:03.039Z"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 14,
               "Title": "seed-test-users.ps1",
               "DocumentMoniker": "C:\\Users\\egor-\\tinteresttpu2025\\my-react-app\\backend\\TInterestAPI\\seed-test-users.ps1",
               "RelativeDocumentMoniker": "seed-test-users.ps1",
@@ -148,104 +261,18 @@
             {
               "$type": "Document",
               "DocumentIndex": 6,
-              "Title": "Program.cs",
-              "DocumentMoniker": "C:\\Users\\egor-\\tinteresttpu2025\\my-react-app\\backend\\TInterestAPI\\Program.cs",
-              "RelativeDocumentMoniker": "Program.cs",
-              "ToolTip": "C:\\Users\\egor-\\tinteresttpu2025\\my-react-app\\backend\\TInterestAPI\\Program.cs",
-              "RelativeToolTip": "Program.cs",
-              "ViewState": "AgIAALkAAAAAAAAAAAAAAPYAAAAAAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2025-12-20T13:08:03.039Z"
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 10,
-              "Title": "UserCluster.cs",
-              "DocumentMoniker": "C:\\Users\\egor-\\tinteresttpu2025\\my-react-app\\backend\\TInterestAPI\\Data\\UserCluster.cs",
-              "RelativeDocumentMoniker": "Data\\UserCluster.cs",
-              "ToolTip": "C:\\Users\\egor-\\tinteresttpu2025\\my-react-app\\backend\\TInterestAPI\\Data\\UserCluster.cs",
-              "RelativeToolTip": "Data\\UserCluster.cs",
-              "ViewState": "AgIAAAAAAAAAAAAAAAAAABoAAAAAAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2025-12-20T07:06:40.591Z"
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 1,
-              "Title": "AccountController.cs",
-              "DocumentMoniker": "C:\\Users\\egor-\\tinteresttpu2025\\my-react-app\\backend\\TInterestAPI\\Controllers\\AccountController.cs",
-              "RelativeDocumentMoniker": "Controllers\\AccountController.cs",
-              "ToolTip": "C:\\Users\\egor-\\tinteresttpu2025\\my-react-app\\backend\\TInterestAPI\\Controllers\\AccountController.cs",
-              "RelativeToolTip": "Controllers\\AccountController.cs",
-              "ViewState": "AgIAAFIBAAAAAAAAAAAQwFkAAABAAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2025-12-20T18:08:29.875Z",
-              "EditorCaption": ""
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 9,
-              "Title": "UserAvatar.cs",
-              "DocumentMoniker": "C:\\Users\\egor-\\tinteresttpu2025\\my-react-app\\backend\\TInterestAPI\\Data\\UserAvatar.cs",
-              "RelativeDocumentMoniker": "Data\\UserAvatar.cs",
-              "ToolTip": "C:\\Users\\egor-\\tinteresttpu2025\\my-react-app\\backend\\TInterestAPI\\Data\\UserAvatar.cs",
-              "RelativeToolTip": "Data\\UserAvatar.cs",
-              "ViewState": "AgIAAAAAAAAAAAAAAAAAABUAAAAAAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2025-12-13T08:00:26.445Z"
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 8,
-              "Title": "OnboardingController.cs",
-              "DocumentMoniker": "C:\\Users\\egor-\\tinteresttpu2025\\my-react-app\\backend\\TInterestAPI\\Controllers\\OnboardingController.cs",
-              "RelativeDocumentMoniker": "Controllers\\OnboardingController.cs",
-              "ToolTip": "C:\\Users\\egor-\\tinteresttpu2025\\my-react-app\\backend\\TInterestAPI\\Controllers\\OnboardingController.cs",
-              "RelativeToolTip": "Controllers\\OnboardingController.cs",
-              "ViewState": "AgIAAF4AAAAAAAAAAAAAAHUAAABEAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2025-12-13T07:29:35.844Z"
+              "Title": "appsettings.Development.json",
+              "DocumentMoniker": "C:\\Users\\egor-\\tinteresttpu2025\\my-react-app\\backend\\TInterestAPI\\appsettings.Development.json",
+              "RelativeDocumentMoniker": "appsettings.Development.json",
+              "ToolTip": "C:\\Users\\egor-\\tinteresttpu2025\\my-react-app\\backend\\TInterestAPI\\appsettings.Development.json",
+              "RelativeToolTip": "appsettings.Development.json",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAsAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.001642|",
+              "WhenOpened": "2025-12-23T19:54:35.237Z"
             },
             {
               "$type": "Document",
               "DocumentIndex": 5,
-              "Title": "appsettings.json",
-              "DocumentMoniker": "C:\\Users\\egor-\\tinteresttpu2025\\my-react-app\\backend\\TInterestAPI\\appsettings.json",
-              "RelativeDocumentMoniker": "appsettings.json",
-              "ToolTip": "C:\\Users\\egor-\\tinteresttpu2025\\my-react-app\\backend\\TInterestAPI\\appsettings.json",
-              "RelativeToolTip": "appsettings.json",
-              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAIAAADOAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.001642|",
-              "WhenOpened": "2025-12-22T07:12:06.266Z"
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 0,
-              "Title": "LikesController.cs",
-              "DocumentMoniker": "C:\\Users\\egor-\\tinteresttpu2025\\my-react-app\\backend\\TInterestAPI\\Controllers\\LikesController.cs",
-              "RelativeDocumentMoniker": "Controllers\\LikesController.cs",
-              "ToolTip": "C:\\Users\\egor-\\tinteresttpu2025\\my-react-app\\backend\\TInterestAPI\\Controllers\\LikesController.cs",
-              "RelativeToolTip": "Controllers\\LikesController.cs",
-              "ViewState": "AgIAAOMAAAAAAAAAAAAAAIYBAAAAAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2025-12-13T08:32:52.522Z",
-              "EditorCaption": ""
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 2,
-              "Title": "EmailSender.cs",
-              "DocumentMoniker": "C:\\Users\\egor-\\tinteresttpu2025\\my-react-app\\backend\\TInterestAPI\\Services\\EmailSender.cs",
-              "RelativeDocumentMoniker": "Services\\EmailSender.cs",
-              "ToolTip": "C:\\Users\\egor-\\tinteresttpu2025\\my-react-app\\backend\\TInterestAPI\\Services\\EmailSender.cs",
-              "RelativeToolTip": "Services\\EmailSender.cs",
-              "ViewState": "AgIAAFUAAAAAAAAAAAAAAGsAAAAtAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2025-12-25T13:48:02.103Z"
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 3,
               "Title": "ProfileController.cs",
               "DocumentMoniker": "C:\\Users\\egor-\\tinteresttpu2025\\my-react-app\\backend\\TInterestAPI\\Controllers\\ProfileController.cs",
               "RelativeDocumentMoniker": "Controllers\\ProfileController.cs",
@@ -257,7 +284,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 7,
+              "DocumentIndex": 9,
               "Title": "MatchingController.cs",
               "DocumentMoniker": "C:\\Users\\egor-\\tinteresttpu2025\\my-react-app\\backend\\TInterestAPI\\Controllers\\MatchingController.cs",
               "RelativeDocumentMoniker": "Controllers\\MatchingController.cs",
@@ -281,7 +308,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 14,
+              "DocumentIndex": 16,
               "Title": "TestUsersController.cs",
               "DocumentMoniker": "C:\\Users\\egor-\\tinteresttpu2025\\my-react-app\\backend\\TInterestAPI\\Controllers\\TestUsersController.cs",
               "RelativeDocumentMoniker": "Controllers\\TestUsersController.cs",
@@ -293,19 +320,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 16,
-              "Title": "andidateRankRowWithKeys.cs",
-              "DocumentMoniker": "C:\\Users\\egor-\\tinteresttpu2025\\my-react-app\\backend\\TInterestAPI\\Data\\andidateRankRowWithKeys.cs",
-              "RelativeDocumentMoniker": "Data\\andidateRankRowWithKeys.cs",
-              "ToolTip": "C:\\Users\\egor-\\tinteresttpu2025\\my-react-app\\backend\\TInterestAPI\\Data\\andidateRankRowWithKeys.cs",
-              "RelativeToolTip": "Data\\andidateRankRowWithKeys.cs",
-              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAkAAAAAAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2025-12-21T14:54:48.085Z"
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 13,
+              "DocumentIndex": 15,
               "Title": "OnboardingData.cs",
               "DocumentMoniker": "C:\\Users\\egor-\\tinteresttpu2025\\my-react-app\\backend\\TInterestAPI\\Services\\OnboardingData.cs",
               "RelativeDocumentMoniker": "Services\\OnboardingData.cs",
@@ -326,18 +341,6 @@
               "ViewState": "AgIAAAkAAAAAAAAAAAAAAEsAAAAEAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.001642|",
               "WhenOpened": "2025-12-21T11:13:38.953Z"
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 15,
-              "Title": "AppDbContext.cs",
-              "DocumentMoniker": "C:\\Users\\egor-\\tinteresttpu2025\\my-react-app\\backend\\TInterestAPI\\Data\\AppDbContext.cs",
-              "RelativeDocumentMoniker": "Data\\AppDbContext.cs",
-              "ToolTip": "C:\\Users\\egor-\\tinteresttpu2025\\my-react-app\\backend\\TInterestAPI\\Data\\AppDbContext.cs",
-              "RelativeToolTip": "Data\\AppDbContext.cs",
-              "ViewState": "AgIAAHIAAAAAAAAAAAAAAIMAAAALAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2025-12-13T08:00:42.27Z"
             },
             {
               "$type": "Document",

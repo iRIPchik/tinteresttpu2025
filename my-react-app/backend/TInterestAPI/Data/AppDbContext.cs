@@ -17,6 +17,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
     // ──────────────────────────────────────────────────────────────
     public DbSet<OnboardingAnswer> OnboardingAnswers => Set<OnboardingAnswer>();
     public DbSet<Like> Likes => Set<Like>();
+    public DbSet<UserBlock> UserBlocks => Set<UserBlock>();
     public DbSet<Friendship> Friendships => Set<Friendship>();
     public DbSet<ProfileView> ProfileViews => Set<ProfileView>();
     public DbSet<UserAvatar> UserAvatars => Set<UserAvatar>();
@@ -96,6 +97,28 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
 
             entity.HasIndex(l => new { l.FromUserId, l.ToUserId })
                   .IsUnique();
+
+            entity.Property(l => l.IsDislike)
+                  .HasDefaultValue(false);
+        });
+
+        builder.Entity<UserBlock>(entity =>
+        {
+            entity.HasOne(b => b.Blocker)
+                  .WithMany()
+                  .HasForeignKey(b => b.BlockerId)
+                  .OnDelete(DeleteBehavior.NoAction);
+
+            entity.HasOne(b => b.Blocked)
+                  .WithMany()
+                  .HasForeignKey(b => b.BlockedId)
+                  .OnDelete(DeleteBehavior.NoAction);
+
+            entity.HasIndex(b => new { b.BlockerId, b.BlockedId })
+                  .IsUnique();
+
+            entity.HasIndex(b => b.BlockerId);
+            entity.HasIndex(b => b.BlockedId);
         });
 
         builder.Entity<Friendship>(entity =>

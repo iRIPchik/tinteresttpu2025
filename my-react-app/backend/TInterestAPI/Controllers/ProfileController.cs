@@ -120,22 +120,19 @@ public class ProfileController : ControllerBase
     }
 
     // ✅ Публичный профиль другого пользователя по никнейму
-    [HttpGet("by-nickname/{nickname}")]
+    [HttpGet("by-id/{id}")]
     [Authorize] // можно оставить; если хотите публично — уберите Authorize только с этого метода
-    public async Task<IActionResult> GetProfileByNickname(string nickname)
+    public async Task<IActionResult> GetProfileById(string id)
     {
-        if (string.IsNullOrWhiteSpace(nickname))
-            return BadRequest("Nickname обязателен");
+        if (string.IsNullOrWhiteSpace(id))
+            return BadRequest("Id обязателен");
 
         var currentUser = await GetCurrentUserAsync();
-        var normalized = nickname.Trim();
-        if (!normalized.StartsWith("@"))
-            normalized = "@" + normalized;
 
 
         var user = await _db.Users
             .AsNoTracking()
-            .FirstOrDefaultAsync(u => u.Nickname == normalized);
+            .FirstOrDefaultAsync(u => u.Id == id);
 
         if (user == null)
             return NotFound("Пользователь не найден");
@@ -143,6 +140,9 @@ public class ProfileController : ControllerBase
         // если запросили себя — можно вернуть редирект/тот же формат
         if (user.Id == currentUser.Id)
             return await GetProfile();
+
+        if (await IsBlockedAsync(currentUser.Id, user.Id))
+            return NotFound("Пользователь не найден");
 
         // ✅ FriendsCount
         var friendsCount = await _db.Friendships
@@ -499,12 +499,17 @@ public class ProfileController : ControllerBase
         if (string.IsNullOrWhiteSpace(userId))
             return BadRequest("userId обязателен");
 
+        var currentUser = await GetCurrentUserAsync();
+
         // Проверяем, что пользователь существует
         var targetUser = await _db.Users
             .AsNoTracking()
             .FirstOrDefaultAsync(u => u.Id == userId);
 
         if (targetUser == null)
+            return NotFound("Пользователь не найден");
+
+        if (await IsBlockedAsync(currentUser.Id, targetUser.Id))
             return NotFound("Пользователь не найден");
 
         var avatars = await _db.UserAvatars
@@ -609,6 +614,13 @@ public class ProfileController : ControllerBase
     }
 
     // 6️⃣ Вспомогательный метод для получения текущего пользователя
+    private Task<bool> IsBlockedAsync(string userId, string otherUserId)
+        => _db.UserBlocks
+            .AsNoTracking()
+            .AnyAsync(b =>
+                (b.BlockerId == userId && b.BlockedId == otherUserId) ||
+                (b.BlockerId == otherUserId && b.BlockedId == userId));
+
     private Task<ApplicationUser> GetCurrentUserAsync()
         => _userManager.GetUserAsync(User);
 }

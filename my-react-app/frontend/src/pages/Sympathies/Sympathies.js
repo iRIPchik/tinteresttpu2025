@@ -6,6 +6,8 @@ import Header_Sympathies from "../../components/Header_Sympathies";
 import { resolveAvatarUrl, withAvatarFallback } from '../../utils/avatar';
 
 const API_BASE = 'http://127.0.0.1:7031';
+const PAGE_SIZE = 50;
+const MAX_PAGES = 20;
 
 const formatDate = (value) => {
   if (!value) return '';
@@ -40,30 +42,40 @@ export default function Sympathies() {
     }
 
     try {
-      const [likesMeResp, likedByMeResp] = await Promise.all([
-        fetch(`${API_BASE}/api/Likes/likes-me`, {
-          headers: { 'Authorization': `Bearer ${token}` }
-        }),
-        fetch(`${API_BASE}/api/Likes/liked-by-me`, {
-          headers: { 'Authorization': `Bearer ${token}` }
-        })
+      const fetchPaged = async (path) => {
+        const headers = { 'Authorization': `Bearer ${token}` };
+        const allItems = [];
+        let cursor = null;
+
+        for (let page = 0; page < MAX_PAGES; page += 1) {
+          const params = new URLSearchParams({ count: String(PAGE_SIZE) });
+          if (cursor) params.set('cursor', cursor);
+          const resp = await fetch(`${API_BASE}${path}?${params.toString()}`, { headers });
+          if (resp.status === 401) {
+            localStorage.removeItem('token');
+            window.location.href = '/log_in';
+            throw new Error('unauthorized');
+          }
+          if (!resp.ok) throw new Error('fetch failed');
+
+          const data = await resp.json();
+          const pageItems = Array.isArray(data)
+            ? data
+            : (Array.isArray(data.items) ? data.items : []);
+
+          allItems.push(...pageItems);
+
+          cursor = data && data.nextCursor;
+          if (!cursor || pageItems.length === 0) break;
+        }
+
+        return allItems;
+      };
+
+      const [likesMeItems, likedByMeItems] = await Promise.all([
+        fetchPaged('/api/Likes/likes-me'),
+        fetchPaged('/api/Likes/liked-by-me')
       ]);
-
-      if (likesMeResp.status === 401 || likedByMeResp.status === 401) {
-        localStorage.removeItem('token');
-        window.location.href = '/log_in';
-        return;
-      }
-
-      if (!likesMeResp.ok) throw new Error('fetch failed');
-
-      const likesMeData = await likesMeResp.json();
-      const likedByMeData = likedByMeResp.ok ? await likedByMeResp.json() : [];
-
-      const likesMeItems = Array.isArray(likesMeData)
-        ? likesMeData
-        : (Array.isArray(likesMeData.items) ? likesMeData.items : []);
-      const likedByMeItems = Array.isArray(likedByMeData) ? likedByMeData : [];
       const likedByMeIds = new Set(likedByMeItems.map((user) => user.id));
 
       const nextItems = likesMeItems.map((user) => ({
@@ -101,7 +113,7 @@ export default function Sympathies() {
     }
 
     try {
-      const resp = await fetch(`${API_BASE}/api/Likes/${userId}`, {
+      const resp = await fetch(`${API_BASE}/api/Likes/like/${userId}`, {
         method: 'POST',
         headers: { 'Authorization': `Bearer ${token}` }
       });
@@ -119,6 +131,15 @@ export default function Sympathies() {
         setItems((prev) => prev.map((item) => (
           item.id === userId ? { ...item, likedByMe: data.liked } : item
         )));
+        try {
+          const stored = JSON.parse(localStorage.getItem('liked_candidates') || '[]');
+          const next = new Set(Array.isArray(stored) ? stored : []);
+          if (data.liked) next.add(userId);
+          else next.delete(userId);
+          localStorage.setItem('liked_candidates', JSON.stringify(Array.from(next)));
+        } catch (e) {
+          // ignore localStorage errors
+        }
       }
     } catch (e) {
       // ignore toggle errors

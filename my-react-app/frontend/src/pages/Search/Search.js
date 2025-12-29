@@ -74,7 +74,7 @@ function Search() {
     }
 
     try {
-      const resp = await fetch(`${API_BASE}/api/Likes/${userId}`, {
+      const resp = await fetch(`${API_BASE}/api/Likes/like/${userId}`, {
         method: 'POST',
         headers: { 'Authorization': `Bearer ${token}` }
       });

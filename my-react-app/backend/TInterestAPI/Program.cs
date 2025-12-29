@@ -152,6 +152,7 @@ builder.Services.AddCors(options =>
     )
     .AllowAnyHeader()
     .AllowAnyMethod()
+    .WithExposedHeaders("X-Match-Session")
     .AllowCredentials();
 
     });

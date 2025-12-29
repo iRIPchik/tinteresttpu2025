@@ -148,6 +148,18 @@ cand_rank AS (
           SELECT 1 FROM ""Likes"" l
           WHERE l.""FromUserId"" = {currentUser.Id}
             AND l.""ToUserId"" = u.""Id""
+            AND l.""IsDislike"" = FALSE
+      )
+      AND NOT EXISTS (
+          SELECT 1 FROM ""Likes"" l
+          WHERE l.""FromUserId"" = {currentUser.Id}
+            AND l.""ToUserId"" = u.""Id""
+            AND l.""IsDislike"" = TRUE
+      )
+      AND NOT EXISTS (
+          SELECT 1 FROM ""UserBlocks"" b
+          WHERE (b.""BlockerId"" = {currentUser.Id} AND b.""BlockedId"" = u.""Id"")
+             OR (b.""BlockerId"" = u.""Id"" AND b.""BlockedId"" = {currentUser.Id})
       )
 )
 SELECT ""Id"", ""OverlapWeight"", ""OverlapCount"", ""HitsPrimary""
@@ -173,7 +185,7 @@ FROM cand_rank
             .CountAsync();
 
         var likedExcluded = await _context.Likes.AsNoTracking()
-            .Where(l => l.FromUserId == currentUser.Id)
+            .Where(l => l.FromUserId == currentUser.Id && !l.IsDislike)
             .Select(l => l.ToUserId)
             .Distinct()
             .CountAsync();
@@ -227,6 +239,18 @@ cand_rank AS (
           SELECT 1 FROM ""Likes"" l
           WHERE l.""FromUserId"" = {currentUser.Id}
             AND l.""ToUserId"" = u.""Id""
+            AND l.""IsDislike"" = FALSE
+      )
+      AND NOT EXISTS (
+          SELECT 1 FROM ""Likes"" l
+          WHERE l.""FromUserId"" = {currentUser.Id}
+            AND l.""ToUserId"" = u.""Id""
+            AND l.""IsDislike"" = TRUE
+      )
+      AND NOT EXISTS (
+          SELECT 1 FROM ""UserBlocks"" b
+          WHERE (b.""BlockerId"" = {currentUser.Id} AND b.""BlockedId"" = u.""Id"")
+             OR (b.""BlockerId"" = u.""Id"" AND b.""BlockedId"" = {currentUser.Id})
       )
 )
 SELECT ""Id"", ""OverlapWeight"", ""OverlapCount"", ""HitsPrimary""
@@ -411,8 +435,9 @@ LIMIT {preselect} OFFSET {baseOffset + page * preselect};
             ? new List<Like>()
             : await _context.Likes.AsNoTracking()
                 .Where(l =>
-                    (l.FromUserId == currentUser.Id && targetIds.Contains(l.ToUserId)) ||
-                    (l.ToUserId == currentUser.Id && targetIds.Contains(l.FromUserId)))
+                    !l.IsDislike &&
+                    ((l.FromUserId == currentUser.Id && targetIds.Contains(l.ToUserId)) ||
+                     (l.ToUserId == currentUser.Id && targetIds.Contains(l.FromUserId))))
                 .ToListAsync();
 
         var likeSet = likes.Select(l => (From: l.FromUserId, To: l.ToUserId)).ToHashSet();
@@ -449,21 +474,32 @@ LIMIT {preselect} OFFSET {baseOffset + page * preselect};
             Request.Headers.TryGetValue("X-Match-Session", out var sessionHeader))
             sessionId = sessionHeader.ToString();
 
+        var viewedId = dto.UserId?.Trim() ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(viewedId))
+            return BadRequest("userId обязателен");
+
+        if (await IsBlockedAsync(currentUser.Id, viewedId))
+        {
+            await RemoveFromBatchSessionAsync(sessionId, currentUser.Id, viewedId);
+            return Ok();
+        }
+
         bool exists = await _context.ProfileViews
-            .AnyAsync(v => v.ViewerId == currentUser.Id && v.ViewedId == dto.UserId);
+            .AsNoTracking()
+            .AnyAsync(v => v.ViewerId == currentUser.Id && v.ViewedId == viewedId);
 
         if (!exists)
         {
             _context.ProfileViews.Add(new ProfileView
             {
                 ViewerId = currentUser.Id,
-                ViewedId = dto.UserId,
+                ViewedId = viewedId,
                 ViewedAt = DateTime.UtcNow
             });
             await _context.SaveChangesAsync();
         }
 
-        await RemoveFromBatchSessionAsync(sessionId, currentUser.Id, dto.UserId);
+        await RemoveFromBatchSessionAsync(sessionId, currentUser.Id, viewedId);
 
         return Ok();
     }
@@ -497,6 +533,14 @@ LIMIT {preselect} OFFSET {baseOffset + page * preselect};
             .Distinct()
             .ToList();
 
+        var blockedIds = await GetBlockedUserIdsAsync(currentUser.Id);
+        if (blockedIds.Count > 0)
+        {
+            targetIds = targetIds
+                .Where(id => !blockedIds.Contains(id))
+                .ToList();
+        }
+
         // ответы текущего
         var currentAnswers = await _context.OnboardingAnswers
             .AsNoTracking()
@@ -516,7 +560,9 @@ LIMIT {preselect} OFFSET {baseOffset + page * preselect};
         // Лайки (можно сузить, но оставляем как было)
         var likes = await _context.Likes
             .AsNoTracking()
-            .Where(l => targetIds.Contains(l.ToUserId) || targetIds.Contains(l.FromUserId))
+            .Where(l =>
+                !l.IsDislike &&
+                (targetIds.Contains(l.ToUserId) || targetIds.Contains(l.FromUserId)))
             .ToListAsync();
 
         int skipped = 0;
@@ -929,6 +975,17 @@ cand_filtered AS (
     JOIN ""AspNetUsers"" u ON u.""Id"" = cc.""Id""
     CROSS JOIN params
     WHERE u.""IsOnboardingCompleted"" = TRUE
+      AND NOT EXISTS (
+          SELECT 1 FROM ""UserBlocks"" b
+          WHERE (b.""BlockerId"" = {currentUser.Id} AND b.""BlockedId"" = u.""Id"")
+             OR (b.""BlockerId"" = u.""Id"" AND b.""BlockedId"" = {currentUser.Id})
+      )
+      AND NOT EXISTS (
+          SELECT 1 FROM ""Likes"" l
+          WHERE l.""FromUserId"" = {currentUser.Id}
+            AND l.""ToUserId"" = u.""Id""
+            AND l.""IsDislike"" = TRUE
+      )
       AND (
           params.q IS NULL OR params.q = '' OR
           (LEFT(params.q, 1) = '@' AND u.""Nickname"" IS NOT NULL AND u.""Nickname"" ILIKE ('%' || params.q || '%')) OR
@@ -1044,6 +1101,17 @@ cand_filtered AS (
     JOIN ""AspNetUsers"" u ON u.""Id"" = cc.""Id""
     CROSS JOIN params
     WHERE u.""IsOnboardingCompleted"" = TRUE
+      AND NOT EXISTS (
+          SELECT 1 FROM ""UserBlocks"" b
+          WHERE (b.""BlockerId"" = {currentUser.Id} AND b.""BlockedId"" = u.""Id"")
+             OR (b.""BlockerId"" = u.""Id"" AND b.""BlockedId"" = {currentUser.Id})
+      )
+      AND NOT EXISTS (
+          SELECT 1 FROM ""Likes"" l
+          WHERE l.""FromUserId"" = {currentUser.Id}
+            AND l.""ToUserId"" = u.""Id""
+            AND l.""IsDislike"" = TRUE
+      )
       AND (
           params.q IS NULL OR params.q = '' OR
           (LEFT(params.q, 1) = '@' AND u.""Nickname"" IS NOT NULL AND u.""Nickname"" ILIKE ('%' || params.q || '%')) OR
@@ -1142,8 +1210,8 @@ LIMIT {count};
 
         var dict = rawItems.ToDictionary(x => x.Id);
 
-        // 8) Собираем items в порядке ranked (и считаем возраст)
-        var items = new List<object>(ranked.Count);
+        // 8) Собираем items и сортируем по совпадению
+        var items = new List<(double Score, object Item)>(ranked.Count);
 
         foreach (var r in ranked)
         {
@@ -1154,12 +1222,10 @@ LIMIT {count};
             candAnswers ??= new Dictionary<int, int[]>();
 
             var scorePercent = CalculateMatchScore(currentAnswers, candAnswers) * 100.0;
-            if (scorePercent <= MinMatchPercent)
-                continue;
 
             var answersInfo = BuildMatchingAnswersInfo(currentAnswers, candAnswers);
 
-            items.Add(new
+            items.Add((scorePercent, new
             {
                 u.Id,
                 u.Nickname,
@@ -1178,8 +1244,13 @@ LIMIT {count};
                     overlapWeight = Math.Round(r.OverlapWeight, 4),
                     overlapCount = r.OverlapCount
                 }
-            });
+            }));
         }
+
+        var orderedItems = items
+            .OrderByDescending(x => x.Score)
+            .Select(x => x.Item)
+            .ToList();
 
         // 9) nextCursor (берем qh/hp из последней строки)
         var last = ranked.Last();
@@ -1194,7 +1265,7 @@ LIMIT {count};
 
         return Ok(new
         {
-            items,
+            items = orderedItems,
             nextCursor
         });
     }
@@ -1297,6 +1368,24 @@ LIMIT {count};
                 AbsoluteExpirationRelativeToNow = TimeSpan.FromHours(6)
             });
     }
+
+    private async Task<HashSet<string>> GetBlockedUserIdsAsync(string userId)
+    {
+        var ids = await _context.UserBlocks
+            .AsNoTracking()
+            .Where(b => b.BlockerId == userId || b.BlockedId == userId)
+            .Select(b => b.BlockerId == userId ? b.BlockedId : b.BlockerId)
+            .ToListAsync();
+
+        return new HashSet<string>(ids, StringComparer.Ordinal);
+    }
+
+    private Task<bool> IsBlockedAsync(string userId, string otherUserId)
+        => _context.UserBlocks
+            .AsNoTracking()
+            .AnyAsync(b =>
+                (b.BlockerId == userId && b.BlockedId == otherUserId) ||
+                (b.BlockerId == otherUserId && b.BlockedId == userId));
 
     private static List<int> ParseIntList(string? raw)
     {
