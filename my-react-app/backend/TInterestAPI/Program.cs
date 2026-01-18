@@ -92,6 +92,13 @@ builder.Services.AddAuthentication(options =>
 
 builder.Services.AddAuthorization();
 
+// HTTP-клиент для вызовов сервиса уведомлений.
+builder.Services.AddHttpClient("NotificationService", client =>
+{
+    var baseUrl = builder.Configuration["NotificationService:BaseUrl"] ?? "http://localhost:7033";
+    client.BaseAddress = new Uri(baseUrl);
+});
+
 // ──────────────────────────────────────────────────────────────
 // SWAGGER (упрощенная конфигурация)
 // ──────────────────────────────────────────────────────────────

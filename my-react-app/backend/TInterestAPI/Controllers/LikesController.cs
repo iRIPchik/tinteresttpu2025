@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Supabase.Gotrue;
+using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
 using TInterestAPI.Data;
@@ -12,13 +13,25 @@ using TInterestAPI.Data;
 [Authorize]
 public class LikesController : ControllerBase
 {
+    private const string InternalApiKeyHeader = "X-Internal-Api-Key";
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly AppDbContext _context;
+    private readonly IHttpClientFactory _httpClientFactory;
+    private readonly IConfiguration _configuration;
+    private readonly ILogger<LikesController> _logger;
 
-    public LikesController(UserManager<ApplicationUser> um, AppDbContext ctx)
+    public LikesController(
+        UserManager<ApplicationUser> um,
+        AppDbContext ctx,
+        IHttpClientFactory httpClientFactory,
+        IConfiguration configuration,
+        ILogger<LikesController> logger)
     {
         _userManager = um;
         _context = ctx;
+        _httpClientFactory = httpClientFactory;
+        _configuration = configuration;
+        _logger = logger;
     }
 
     // ──────────────────────────────────────────────────────────────
@@ -83,11 +96,12 @@ public class LikesController : ControllerBase
             _context.Likes.Remove(existingDislike);
 
         // Если лайка не было - добавляем
+        var likeCreatedAt = DateTime.UtcNow;
         _context.Likes.Add(new Like
         {
             FromUserId = currentUser.Id,
             ToUserId = targetId,
-            CreatedAt = DateTime.UtcNow,
+            CreatedAt = likeCreatedAt,
             IsDislike = false
         });
 
@@ -116,6 +130,42 @@ public class LikesController : ControllerBase
         }
 
         await _context.SaveChangesAsync();
+
+        await SendNotificationAsync(
+            targetId,
+            "like_changed",
+            new { occurredAt = likeCreatedAt });
+
+        if (isMutualNew)
+        {
+            var targetUser = await _userManager.FindByIdAsync(targetId);
+            var mutualAt = DateTime.UtcNow;
+
+            await SendNotificationAsync(
+                currentUser.Id,
+                "mutual_like",
+                new
+                {
+                    fromUserId = targetId,
+                    fromNickname = targetUser?.Nickname,
+                    fromFirstName = targetUser?.FirstName,
+                    fromLastName = targetUser?.LastName,
+                    occurredAt = mutualAt
+                });
+
+            await SendNotificationAsync(
+                targetId,
+                "mutual_like",
+                new
+                {
+                    fromUserId = currentUser.Id,
+                    fromNickname = currentUser.Nickname,
+                    fromFirstName = currentUser.FirstName,
+                    fromLastName = currentUser.LastName,
+                    occurredAt = mutualAt
+                });
+        }
+
         return Ok(new { liked = true, isMutual = isMutualNew });
     }
 
@@ -581,6 +631,31 @@ public class LikesController : ControllerBase
         return Ok(new { items, nextCursor });
     }
 
+    [HttpGet("internal/blocks/exists")]
+    [AllowAnonymous]
+    public async Task<ActionResult<BlockCheckResponse>> IsBlockedInternal(
+        [FromQuery] string userId,
+        [FromQuery] string otherUserId)
+    {
+        if (!IsInternalRequestAuthorized())
+        {
+            return Unauthorized();
+        }
+
+        if (string.IsNullOrWhiteSpace(userId) || string.IsNullOrWhiteSpace(otherUserId))
+        {
+            return BadRequest("userId and otherUserId are required.");
+        }
+
+        var blocked = await _context.UserBlocks
+            .AsNoTracking()
+            .AnyAsync(b =>
+                (b.BlockerId == userId && b.BlockedId == otherUserId) ||
+                (b.BlockerId == otherUserId && b.BlockedId == userId));
+
+        return Ok(new BlockCheckResponse(blocked));
+    }
+
     // ──────────────────────────────────────────────────────────────
     // Список пользователей с взаимными лайками
     // ──────────────────────────────────────────────────────────────
@@ -878,5 +953,58 @@ public class LikesController : ControllerBase
             .Distinct()
             .ToList();
     }
-}
 
+    private async Task SendNotificationAsync(string userId, string type, object payload)
+    {
+        var apiKey = _configuration["NotificationService:InternalApiKey"];
+        if (string.IsNullOrWhiteSpace(apiKey))
+        {
+            _logger.LogWarning("NotificationService:InternalApiKey not configured, skipping notifications.");
+            return;
+        }
+
+        var payloadJson = JsonSerializer.Serialize(payload);
+        var request = new InternalNotificationRequest(userId, type, payloadJson);
+        var client = _httpClientFactory.CreateClient("NotificationService");
+
+        using var httpRequest = new HttpRequestMessage(HttpMethod.Post, "/api/notifications/internal")
+        {
+            Content = JsonContent.Create(request)
+        };
+
+        httpRequest.Headers.Add("X-Internal-Api-Key", apiKey);
+
+        try
+        {
+            var response = await client.SendAsync(httpRequest);
+            if (!response.IsSuccessStatusCode)
+            {
+                _logger.LogWarning("NotificationService responded with {StatusCode} for user {UserId}",
+                    response.StatusCode, userId);
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Failed to send notification to NotificationService for user {UserId}", userId);
+        }
+    }
+
+    private bool IsInternalRequestAuthorized()
+    {
+        var apiKey = _configuration["InternalAuth:ApiKey"];
+        if (string.IsNullOrWhiteSpace(apiKey))
+        {
+            return false;
+        }
+
+        if (!Request.Headers.TryGetValue(InternalApiKeyHeader, out var providedKey))
+        {
+            return false;
+        }
+
+        return string.Equals(providedKey.ToString(), apiKey, StringComparison.Ordinal);
+    }
+
+    private record InternalNotificationRequest(string UserId, string Type, string? PayloadJson);
+    public record BlockCheckResponse(bool Blocked);
+}

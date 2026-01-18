@@ -15,6 +15,7 @@ services:
     ports:
       - "5433:5432"
     volumes:
+      - ./db-init:/docker-entrypoint-initdb.d
       - tinterest-db:/var/lib/postgresql/data
 
   api:
@@ -23,6 +24,8 @@ services:
       ASPNETCORE_ENVIRONMENT: Production
       ASPNETCORE_URLS: http://0.0.0.0:7031
       ConnectionStrings__DefaultConnection: Host=db;Port=5432;Database=tinterest;Username=postgres;Password=postgres;Pooling=true;Minimum Pool Size=0;Maximum Pool Size=10;Command Timeout=60;Timeout=15
+      NotificationService__BaseUrl: http://notificationservice:7033
+      NotificationService__InternalApiKey: ${NOTIFICATION_INTERNAL_API_KEY}
     ports:
       - "7031:7031"
     depends_on:
