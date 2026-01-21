@@ -1,0 +1,259 @@
+﻿using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
+using Microsoft.OpenApi.Models;
+using System.Text;
+using TInterestAPI.Data;
+using TInterestAPI.Models;
+using TInterestAPI.Services;
+
+// ⭐ 1. ФИКС НА СИСТЕМНОМ УРОВНЕ - ОТКЛЮЧАЕМ HTTPS
+if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("ASPNETCORE_URLS")))
+{
+    Environment.SetEnvironmentVariable("ASPNETCORE_URLS", "http://localhost:7031");
+}
+
+var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddDistributedMemoryCache(); // хранилище в памяти
+builder.Services.AddSession(options =>
+{
+    options.IdleTimeout = TimeSpan.FromMinutes(30); // время жизни сеанса
+    options.Cookie.HttpOnly = true;
+    options.Cookie.IsEssential = true;
+});
+
+// ⭐ 2. ЯВНО НАСТРАИВАЕМ KESTREL ТОЛЬКО НА HTTP
+// ⭐ 3. ОТКЛЮЧАЕМ HTTPS РЕДИРЕКТЫ
+builder.Services.AddHttpsRedirection(options =>
+{
+    options.HttpsPort = null; // Полностью отключаем
+});
+
+// ──────────────────────────────────────────────────────────────
+// БАЗА ДАННЫХ (Supabase)
+// ──────────────────────────────────────────────────────────────
+builder.Services.AddDbContext<AppDbContext>(opt =>
+{
+    opt.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection"))
+       .EnableSensitiveDataLogging()
+       .EnableDetailedErrors()
+       .LogTo(Console.WriteLine, LogLevel.Information);
+});
+
+
+// ──────────────────────────────────────────────────────────────
+// IDENTITY
+// ──────────────────────────────────────────────────────────────
+builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
+{
+    options.SignIn.RequireConfirmedEmail = true;
+    options.Password.RequireDigit = true;
+    options.Password.RequiredLength = 6;
+    options.User.RequireUniqueEmail = true;
+})
+.AddEntityFrameworkStores<AppDbContext>()
+.AddDefaultTokenProviders();
+
+// ──────────────────────────────────────────────────────────────
+// SMTP (Mail.ru - исправленный порт)
+// ──────────────────────────────────────────────────────────────
+builder.Services.Configure<SmtpSettings>(builder.Configuration.GetSection("SmtpSettings"));
+builder.Services.AddScoped<ICustomEmailSender, EmailSender>();
+
+// ⭐ 4. КОРРЕКТНЫЕ НАСТРОЙКИ ДЛЯ MAIL.RU
+// Mail.ru использует порт 465 с SSL или порт 587 с STARTTLS
+// В вашем appsettings.json порт 465 - это правильно для SSL
+
+// ──────────────────────────────────────────────────────────────
+// JWT
+// ──────────────────────────────────────────────────────────────
+var jwtKey = builder.Configuration["Jwt:Key"] ?? "MySuperSecretKey1234567890_AtLeast32Characters_abcdef1234567890";
+
+builder.Services.AddAuthentication(options =>
+{
+    options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
+    options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
+})
+.AddJwtBearer(options =>
+{
+    options.TokenValidationParameters = new TokenValidationParameters
+    {
+        ValidateIssuer = true,
+        ValidateAudience = true,
+        ValidateLifetime = true,
+        ValidateIssuerSigningKey = true,
+        ValidIssuer = builder.Configuration["Jwt:Issuer"] ?? "TInterestAPI",
+        ValidAudience = builder.Configuration["Jwt:Audience"] ?? "TInterestUsers",
+        IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey))
+    };
+});
+
+builder.Services.AddAuthorization();
+
+// HTTP-клиент для вызовов сервиса уведомлений.
+builder.Services.AddHttpClient("NotificationService", client =>
+{
+    var baseUrl = builder.Configuration["NotificationService:BaseUrl"] ?? "http://localhost:7033";
+    client.BaseAddress = new Uri(baseUrl);
+});
+
+// ──────────────────────────────────────────────────────────────
+// SWAGGER (упрощенная конфигурация)
+// ──────────────────────────────────────────────────────────────
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen(c =>
+{
+    c.SwaggerDoc("v1", new OpenApiInfo
+    {
+        Title = "TInterest API",
+        Version = "v1",
+        Description = "",
+        Contact = new OpenApiContact
+        {
+            Name = "TInterest Team",
+            Email = "tinterest@mail.ru"
+        }
+    });
+
+    c.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+    {
+        Name = "Authorization",
+        Type = SecuritySchemeType.Http,
+        Scheme = "bearer",
+        BearerFormat = "JWT",
+        In = ParameterLocation.Header,
+        Description = "Введите JWT токен: Bearer {ваш_токен}"
+    });
+
+    c.AddSecurityRequirement(new OpenApiSecurityRequirement
+    {
+        {
+            new OpenApiSecurityScheme
+            {
+                Reference = new OpenApiReference
+                {
+                    Type = ReferenceType.SecurityScheme,
+                    Id = "Bearer"
+                }
+            },
+            Array.Empty<string>()
+        }
+    });
+});
+
+builder.Services.AddControllers();
+
+// ⭐ 5. CORS ДЛЯ ФРОНТЕНДА
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("AllowFrontend", policy =>
+    {
+        policy
+    .WithOrigins(
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+        "http://localhost:3001",
+        "http://127.0.0.1:3001"
+    )
+    .AllowAnyHeader()
+    .AllowAnyMethod()
+    .WithExposedHeaders("X-Match-Session")
+    .AllowCredentials();
+
+    });
+});
+
+var app = builder.Build();
+
+// ──────────────────────────────────────────────────────────────
+// MIDDLEWARE — ПРАВИЛЬНЫЙ ПОРЯДОК
+// ──────────────────────────────────────────────────────────────
+app.UseCors("AllowFrontend");
+
+app.UseStaticFiles();
+
+app.Use((context, next) =>
+{
+    var path = context.Request.Path.Value;
+    if (!string.IsNullOrEmpty(path) && path.Length > 1 && path.EndsWith("/"))
+    {
+        context.Request.Path = path.TrimEnd('/');
+    }
+
+    return next();
+});
+
+app.UseSwagger();
+app.UseSwaggerUI(c =>
+{
+    c.SwaggerEndpoint("/swagger/v1/swagger.json", "TInterest API v1");
+    c.RoutePrefix = "swagger";
+    c.ConfigObject.AdditionalItems["schemes"] = new[] { "http" };
+});
+
+// ←←←←← СЕССИИ ДОЛЖНЫ БЫТЬ ЗДЕСЬ! ДО Authentication/Authorization
+app.UseSession();
+
+// Аутентификация и авторизация — ПОСЛЕ сессий
+app.UseAuthentication();
+app.UseAuthorization();
+
+app.MapControllers();
+
+// ──────────────────────────────────────────────────────────────
+// МИГРАЦИИ БАЗЫ ДАННЫХ
+// ──────────────────────────────────────────────────────────────
+using var scope = app.Services.CreateScope();
+var services = scope.ServiceProvider;
+
+var logger = services.GetRequiredService<ILogger<Program>>();
+var context = services.GetRequiredService<AppDbContext>();
+
+var shouldApplyMigrations = app.Environment.IsDevelopment() ||
+    string.Equals(Environment.GetEnvironmentVariable("APPLY_MIGRATIONS"), "true", StringComparison.OrdinalIgnoreCase);
+
+if (shouldApplyMigrations)
+{
+    const int maxDbAttempts = 10;
+    for (var attempt = 1; attempt <= maxDbAttempts; attempt++)
+    {
+        try
+        {
+            var pendingMigrations = context.Database.GetPendingMigrations();
+            if (pendingMigrations.Any())
+            {
+                Console.WriteLine($"Applying migrations: {string.Join(", ", pendingMigrations)}");
+                await context.Database.MigrateAsync();
+                Console.WriteLine("Migrations applied");
+            }
+            else
+            {
+                Console.WriteLine("Database is up to date, no migrations needed");
+            }
+
+            break;
+        }
+        catch (Exception ex) when (attempt < maxDbAttempts)
+        {
+            logger.LogWarning(ex, "Database not ready, retrying {Attempt}/{MaxAttempts}", attempt, maxDbAttempts);
+            await Task.Delay(TimeSpan.FromSeconds(3));
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Error while configuring database");
+            break;
+        }
+    }
+}
+else
+{
+    logger.LogInformation("Skipping migrations because APPLY_MIGRATIONS is not enabled.");
+}
+
+// ──────────────────────────────────────────────────────────────
+Console.WriteLine("TInterest API ЗАПУЩЕН УСПЕШНО!");
+Console.WriteLine($"Swagger UI(Нужно перейти по этой ссылке): http://localhost:7031/swagger");
+
+app.Run();
