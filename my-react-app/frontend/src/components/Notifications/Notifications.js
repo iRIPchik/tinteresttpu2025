@@ -1,64 +1,127 @@
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import './Notifications.css';
-import { resolveAvatarUrl, withAvatarFallback } from '../../utils/avatar';
 
-export default function Notifications(){
-  const [likes, setLikes] = useState([]);
+const NOTIFICATION_API_BASE = process.env.REACT_APP_NOTIFICATION_API_BASE || 'http://127.0.0.1:7033';
+
+const normalizeNotification = (raw) => ({
+  id: raw?.id || raw?.Id,
+  type: (raw?.type || raw?.Type || '').trim(),
+  payloadJson: raw?.payloadJson ?? raw?.PayloadJson,
+  createdAt: raw?.createdAt || raw?.CreatedAt
+});
+
+const isLikeNotification = (type) => type === 'like_changed';
+const isMutualNotification = (type) => type === 'mutual_like';
+
+export default function Notifications() {
+  const [notifications, setNotifications] = useState([]);
   const [open, setOpen] = useState(false);
   const polling = useRef(null);
+  const wasOpen = useRef(false);
 
-  useEffect(()=>{
-    fetchList();
-    polling.current = window.setInterval(fetchList, 8000);
-    return ()=>{ if(polling.current) window.clearInterval(polling.current); };
-  },[]);
-
-  async function fetchList(){
-    try{
-      const res = await fetch('/api/likes/likes-me', { credentials: 'include' });
-      if(!res.ok) return;
-      const data = await res.json();
-      setLikes(data || []);
-    }catch(e){ console.warn('notifications fetch', e); }
-  }
-
-  async function likeBack(userId){
-    try{
-      const res = await fetch(`/api/likes/${userId}`, { method: 'POST', credentials: 'include' });
-      if(!res.ok) return;
-      const json = await res.json();
-      setLikes((s)=>s.filter(u=> (u.Id || u.id) !== userId));
-      if(json.isMutual){
-        alert('Это взаимно — вы теперь в друзьях!');
+  useEffect(() => {
+    const loadNotifications = async () => {
+      const token = localStorage.getItem('token');
+      if (!token) {
+        setNotifications([]);
+        return;
       }
-    }catch(e){ console.warn('like back', e); }
+
+      try {
+        const res = await fetch(`${NOTIFICATION_API_BASE}/api/notifications`, {
+          headers: {
+            'Authorization': `Bearer ${token}`
+          }
+        });
+        if (!res.ok) {
+          if (res.status === 401) setNotifications([]);
+          return;
+        }
+        const data = await res.json();
+        const parsed = Array.isArray(data)
+          ? data
+              .map(normalizeNotification)
+              .filter((item) => isLikeNotification(item.type) || isMutualNotification(item.type))
+          : [];
+        setNotifications(parsed);
+      } catch (e) {
+        console.warn('notifications fetch', e);
+      }
+    };
+
+    loadNotifications();
+    polling.current = window.setInterval(loadNotifications, 8000);
+    return () => {
+      if (polling.current) window.clearInterval(polling.current);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (open) {
+      wasOpen.current = true;
+      return;
+    }
+    if (!wasOpen.current) return;
+    wasOpen.current = false;
+
+    const idsToRead = notifications
+      .filter((item) => isLikeNotification(item.type) || isMutualNotification(item.type))
+      .map((item) => item.id)
+      .filter(Boolean);
+    if (idsToRead.length === 0) return;
+
+    const markRead = async () => {
+      const token = localStorage.getItem('token');
+      if (!token || idsToRead.length === 0) return;
+
+      const uniqueIds = Array.from(new Set(idsToRead));
+      await Promise.all(uniqueIds.map((id) => (
+        fetch(`${NOTIFICATION_API_BASE}/api/notifications/${id}/read`, {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${token}`
+          }
+        }).catch(() => null)
+      )));
+
+      setNotifications((prev) => prev.filter((item) => !uniqueIds.includes(item.id)));
+    };
+
+    markRead();
+  }, [open, notifications]);
+
+  const hasLikes = notifications.some((item) => isLikeNotification(item.type));
+  const hasMutual = notifications.some((item) => isMutualNotification(item.type));
+  const hasAny = hasLikes || hasMutual;
+
+  const items = [];
+  if (hasLikes) {
+    items.push({ key: 'like', label: 'Появился лайк' });
+  }
+  if (hasMutual) {
+    items.push({ key: 'mutual', label: 'Взаимная симпатия' });
   }
 
   return (
     <div className="notif-root">
-      <button className="notif-toggle" onClick={()=>setOpen(o=>!o)} aria-label="notifications">
-        {/* Новый колокольчик с "дном" */}
+      <button className="notif-toggle" onClick={() => setOpen((o) => !o)} aria-label="notifications">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
           <path d="M12 22c1.1 0 2-.9 2-2h-4a2 2 0 0 0 2 2z" fill="#2A2422"/>
           <path d="M18 16v-5a6 6 0 1 0-12 0v5l-1.7 1.7A1 1 0 0 0 5 20h14a1 1 0 0 0 .7-1.7L18 16z" stroke="#2A2422" strokeWidth="1.2" fill="none"/>
         </svg>
-        {likes.length>0 && <span className="notif-count">{likes.length}</span>}
+        {hasAny && <span className="notif-indicator" aria-hidden="true" />}
       </button>
 
       {open && (
-        <div className="w-[250px] notif-dropdown notif-dropdown-center">
-          <div className="font-bold text-[16px]  pl-2 text-[#2A2422]">Новые симпатии</div>
-          {likes.length===0 && <div className="text-[14px] notif-empty">Нет новых симпатий</div>}
-          {likes.map(u=> (
-            <div className="notif-item" key={u.Id || u.id}>
-              <img src={resolveAvatarUrl(u.AvatarUrl || u.avatar)} onError={withAvatarFallback()} alt={u.Nickname || u.nickname} className="notif-avatar" />
-              <div className="notif-meta">
-                <div className="notif-name">{u.FirstName || u.firstName || u.Nickname || u.nickname}</div>
-                <div className="notif-bio">{u.Bio || u.bio || ''}</div>
-              </div>
-              <div className="notif-actions">
-                <button className="notif-like" onClick={()=>likeBack(u.Id || u.id)} aria-label="like back">❤</button>
-              </div>
+        <div className="notif-dropdown">
+          <div className="notif-title">Уведомления</div>
+          {items.length === 0 && (
+            <div className="notif-empty">Нет новых уведомлений</div>
+          )}
+          {items.map((item) => (
+            <div className="notif-item-simple" key={item.key}>
+              <span className="notif-dot" aria-hidden="true" />
+              <span className="notif-text">{item.label}</span>
             </div>
           ))}
         </div>

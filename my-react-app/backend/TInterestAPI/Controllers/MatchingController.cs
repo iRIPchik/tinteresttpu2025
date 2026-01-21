@@ -953,10 +953,10 @@ cand_cluster AS (
 cand_filtered AS (
     SELECT
         u.""Id"" AS ""Id"",
-        cc.""OverlapWeight"",
-        cc.""OverlapCount"",
-        cc.""HitsPrimary"",
-        (CASE WHEN cc.""HitsPrimary"" THEN 1 ELSE 0 END) AS hp,
+        COALESCE(cc.""OverlapWeight"", 0)::double precision AS ""OverlapWeight"",
+        COALESCE(cc.""OverlapCount"", 0)::int AS ""OverlapCount"",
+        COALESCE(cc.""HitsPrimary"", FALSE) AS ""HitsPrimary"",
+        (CASE WHEN COALESCE(cc.""HitsPrimary"", FALSE) THEN 1 ELSE 0 END) AS hp,
 
         -- q НЕ фильтрует, а только повышает в выдаче (qh = 1/0)
         (CASE
@@ -971,10 +971,11 @@ cand_filtered AS (
                 THEN 1 ELSE 0 END
          END) AS qh
 
-    FROM cand_cluster cc
-    JOIN ""AspNetUsers"" u ON u.""Id"" = cc.""Id""
+    FROM ""AspNetUsers"" u
+    LEFT JOIN cand_cluster cc ON u.""Id"" = cc.""Id""
     CROSS JOIN params
     WHERE u.""IsOnboardingCompleted"" = TRUE
+      AND u.""Id"" <> {currentUser.Id}
       AND NOT EXISTS (
           SELECT 1 FROM ""UserBlocks"" b
           WHERE (b.""BlockerId"" = {currentUser.Id} AND b.""BlockedId"" = u.""Id"")
@@ -1080,10 +1081,10 @@ cand_cluster AS (
 cand_filtered AS (
     SELECT
         u.""Id"" AS ""Id"",
-        cc.""OverlapWeight"",
-        cc.""OverlapCount"",
-        cc.""HitsPrimary"",
-        (CASE WHEN cc.""HitsPrimary"" THEN 1 ELSE 0 END) AS hp,
+        COALESCE(cc.""OverlapWeight"", 0)::double precision AS ""OverlapWeight"",
+        COALESCE(cc.""OverlapCount"", 0)::int AS ""OverlapCount"",
+        COALESCE(cc.""HitsPrimary"", FALSE) AS ""HitsPrimary"",
+        (CASE WHEN COALESCE(cc.""HitsPrimary"", FALSE) THEN 1 ELSE 0 END) AS hp,
 
         (CASE
             WHEN params.q IS NULL OR params.q = '' THEN 0
@@ -1097,10 +1098,11 @@ cand_filtered AS (
                 THEN 1 ELSE 0 END
          END) AS qh
 
-    FROM cand_cluster cc
-    JOIN ""AspNetUsers"" u ON u.""Id"" = cc.""Id""
+    FROM ""AspNetUsers"" u
+    LEFT JOIN cand_cluster cc ON u.""Id"" = cc.""Id""
     CROSS JOIN params
     WHERE u.""IsOnboardingCompleted"" = TRUE
+      AND u.""Id"" <> {currentUser.Id}
       AND NOT EXISTS (
           SELECT 1 FROM ""UserBlocks"" b
           WHERE (b.""BlockerId"" = {currentUser.Id} AND b.""BlockedId"" = u.""Id"")
@@ -1190,6 +1192,20 @@ LIMIT {count};
                 g => g.ToDictionary(x => x.QuestionId, x => x.SelectedOptionIds ?? Array.Empty<int>())
             );
 
+        var likes = ids.Length == 0
+            ? new List<Like>()
+            : await _context.Likes
+                .AsNoTracking()
+                .Where(l =>
+                    !l.IsDislike &&
+                    ((l.FromUserId == currentUser.Id && ids.Contains(l.ToUserId)) ||
+                     (l.ToUserId == currentUser.Id && ids.Contains(l.FromUserId))))
+                .ToListAsync();
+
+        var likeSet = likes
+            .Select(l => (From: l.FromUserId, To: l.ToUserId))
+            .ToHashSet();
+
         // 7) Догружаем профили
         var rawItems = await _context.Users
             .AsNoTracking()
@@ -1225,6 +1241,9 @@ LIMIT {count};
 
             var answersInfo = BuildMatchingAnswersInfo(currentAnswers, candAnswers);
 
+            var likedByMe = likeSet.Contains((currentUser.Id, r.Id));
+            var likedMe = likeSet.Contains((r.Id, currentUser.Id));
+
             items.Add((scorePercent, new
             {
                 u.Id,
@@ -1237,6 +1256,9 @@ LIMIT {count};
                 Age = CalculateAge(u.BirthDate),
                 u.AvatarUrl,
                 Answers = answersInfo,
+                isLikedByMe = likedByMe,
+                likedByMe = likedByMe,
+                isMutual = likedByMe && likedMe,
                 ClusterRank = new
                 {
                     qHit = r.qh == 1,

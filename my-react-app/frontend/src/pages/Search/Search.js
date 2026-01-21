@@ -44,7 +44,7 @@ function Search() {
       const nextItems = Array.isArray(data.items) ? data.items : [];
       setItems(nextItems.map((item) => ({
         ...item,
-        likedByMe: Boolean(item.likedByMe)
+        likedByMe: Boolean(item.isLikedByMe || item.likedByMe || item.isMutual)
       })));
     } catch (e) {
       setError('Не удалось загрузить результаты поиска');

@@ -1,60 +1,43 @@
-import React, { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-// Карточки теперь приходят через props
-
-const swipeVariants = {
-  enter: (direction) => ({
-    x: direction > 0 ? 300 : -300,
-    opacity: 0,
-  }),
-  center: {
-    x: 0,
-    opacity: 1,
-  },
-  exit: (direction) => ({
-    x: direction < 0 ? 300 : -300,
-    opacity: 0,
-  }),
-};
+import React, { useRef } from 'react';
+import { motion, useScroll, useTransform } from 'framer-motion';
 
 export default function CardSwiper({ cards }) {
-  const [[page, direction], setPage] = useState([0, 0]);
+  const targetRef = useRef(null);
+  const { scrollYProgress } = useScroll({
+    target: targetRef,
+    offset: ["start start", "end end"]
+  });
 
-  const paginate = (newDirection) => {
-    setPage(([prevPage]) => {
-      const nextPage = prevPage + newDirection;
-      if (nextPage < 0 || nextPage >= cards.length) return [prevPage, 0];
-      return [nextPage, newDirection];
-    });
-  };
+  const x = useTransform(scrollYProgress, [0, 1], ["85vw", "-100%"]);
 
   if (!cards || cards.length === 0) return null;
 
   return (
-    <div style={{ position: 'relative', width: 320, height: 340, margin: '0 auto' }}>
-      <AnimatePresence initial={false} custom={direction}>
-        <motion.div
-          key={cards[page].id}
-          custom={direction}
-          variants={swipeVariants}
-          initial="enter"
-          animate="center"
-          exit="exit"
-          transition={{ duration: 0.5 }}
-          style={{ position: 'absolute', width: '100%', height: '100%', background: '#fff', borderRadius: 16, boxShadow: '0 4px 16px rgba(0,0,0,0.1)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', fontSize: 24, padding: 24 }}
-        >
-          <img src={cards[page].img} alt={cards[page].text} style={{ height: 220, width: 220, objectFit: 'contain', marginBottom: 16 }} />
-          <span style={{ textAlign: 'center', fontSize: 18, color: '#2A2422', fontFamily: 'TT Norms, sans-serif', fontWeight: 500 }}>{cards[page].text}</span>
+    <section ref={targetRef} className="relative h-[500vh] bg-[#FFF8F5]">
+      <div className="sticky top-0 flex h-screen flex-col justify-center overflow-hidden">
+        <div className="w-full max-w-7xl mx-auto px-4 mb-12">
+            <h2 className="text-3xl md:text-4xl font-bold text-[#1A1A1A] font-tt-norms">Когда будет полезно</h2>
+        </div>
+        <motion.div style={{ x }} className="flex gap-8 pl-4 md:pl-[max(2rem,calc((100vw-80rem)/2))]">
+          {cards.map((card) => (
+            <div
+              key={card.id}
+              className="flex-shrink-0 h-[420px] w-[320px] flex flex-col bg-white border-2 border-[#FF6B35] rounded-2xl p-6 shadow-sm hover:shadow-md transition-shadow"
+            >
+              <div className="flex-grow flex items-center justify-center mb-6">
+                <img
+                  src={card.img}
+                  alt={card.text}
+                  className="max-h-[220px] w-full object-contain"
+                />
+              </div>
+              <p className="text-[#1A1A1A] text-lg font-medium leading-snug font-tt-norms">
+                {card.text}
+              </p>
+            </div>
+          ))}
         </motion.div>
-      </AnimatePresence>
-      <div style={{ position: 'absolute', bottom: 16, left: 0, right: 0, display: 'flex', justifyContent: 'space-between', padding: '0 24px' }}>
-        <button onClick={() => paginate(-1)} disabled={page === 0} style={{ fontSize: 18 }}>
-          ←
-        </button>
-        <button onClick={() => paginate(1)} disabled={page === cards.length - 1} style={{ fontSize: 18 }}>
-          →
-        </button>
       </div>
-    </div>
+    </section>
   );
 }

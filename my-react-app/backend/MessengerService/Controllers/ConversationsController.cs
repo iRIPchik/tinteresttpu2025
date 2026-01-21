@@ -48,10 +48,18 @@ public class ConversationsController : ControllerBase
             return Forbid();
         }
 
+        var lastMessage = await _db.Messages
+            .Where(m => m.ConversationId == id)
+            .OrderByDescending(m => m.CreatedAt)
+            .ThenByDescending(m => m.Id)
+            .Select(m => new ConversationLastMessageDto(m.Id, m.SenderId, m.Text, m.CreatedAt))
+            .FirstOrDefaultAsync();
+
         var dto = new ConversationDto(
             conversation.Id,
             conversation.CreatedAt,
-            conversation.Members.Select(m => m.UserId).ToList()
+            conversation.Members.Select(m => m.UserId).ToList(),
+            lastMessage
         );
 
         return Ok(dto);
@@ -72,16 +80,53 @@ public class ConversationsController : ControllerBase
             .Select(m => m.ConversationId)
             .ToListAsync();
 
+        if (conversationIds.Count == 0)
+        {
+            return Ok(new List<ConversationDto>());
+        }
+
+        var lastMessageRows = await _db.Messages
+            .Where(m => conversationIds.Contains(m.ConversationId))
+            .GroupBy(m => m.ConversationId)
+            .Select(g => g
+                .OrderByDescending(m => m.CreatedAt)
+                .ThenByDescending(m => m.Id)
+                .Select(m => new LastMessageRow
+                {
+                    ConversationId = m.ConversationId,
+                    Id = m.Id,
+                    SenderId = m.SenderId,
+                    Text = m.Text,
+                    CreatedAt = m.CreatedAt
+                })
+                .First())
+            .ToListAsync();
+
+        if (lastMessageRows.Count == 0)
+        {
+            return Ok(new List<ConversationDto>());
+        }
+
+        var lastMessageByConversation = lastMessageRows
+            .ToDictionary(m => m.ConversationId, m => m);
+
+        var conversationsWithMessages = lastMessageByConversation.Keys.ToList();
+
         var conversations = await _db.Conversations
-            .Where(c => conversationIds.Contains(c.Id))
+            .Where(c => conversationsWithMessages.Contains(c.Id))
             .Include(c => c.Members)
             .ToListAsync();
 
-        var result = conversations.Select(c => new ConversationDto(
-            c.Id,
-            c.CreatedAt,
-            c.Members.Select(m => m.UserId).ToList()
-        )).ToList();
+        var result = conversations
+            .Select(c => new ConversationDto(
+                c.Id,
+                c.CreatedAt,
+                c.Members.Select(m => m.UserId).ToList(),
+                lastMessageByConversation.TryGetValue(c.Id, out var lastMessage)
+                    ? new ConversationLastMessageDto(lastMessage.Id, lastMessage.SenderId, lastMessage.Text, lastMessage.CreatedAt)
+                    : null
+            ))
+            .ToList();
 
         return Ok(result);
     }
@@ -139,5 +184,15 @@ public class ConversationsController : ControllerBase
         return NoContent();
     }
 
-    public record ConversationDto(Guid Id, DateTime CreatedAt, List<string> ParticipantIds);
+    private sealed class LastMessageRow
+    {
+        public Guid ConversationId { get; set; }
+        public Guid Id { get; set; }
+        public string SenderId { get; set; } = string.Empty;
+        public string Text { get; set; } = string.Empty;
+        public DateTime CreatedAt { get; set; }
+    }
+
+    public record ConversationLastMessageDto(Guid Id, string SenderId, string Text, DateTime CreatedAt);
+    public record ConversationDto(Guid Id, DateTime CreatedAt, List<string> ParticipantIds, ConversationLastMessageDto? LastMessage);
 }

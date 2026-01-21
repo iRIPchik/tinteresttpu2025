@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import Header from '../../components/Header';
 import Footer from '../../components/Footer';
 import 'bootstrap-icons/font/bootstrap-icons.css';
@@ -6,6 +7,7 @@ import Header_Sympathies from "../../components/Header_Sympathies";
 import { resolveAvatarUrl, withAvatarFallback } from '../../utils/avatar';
 
 const API_BASE = 'http://127.0.0.1:7031';
+const NOTIFICATION_API_BASE = process.env.REACT_APP_NOTIFICATION_API_BASE || 'http://127.0.0.1:7033';
 const PAGE_SIZE = 50;
 const MAX_PAGES = 20;
 
@@ -28,11 +30,42 @@ const buildSearchText = (user) => {
 };
 
 export default function Sympathies() {
+  const navigate = useNavigate();
   const [items, setItems] = useState([]);
   const [searchInput, setSearchInput] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+
+  const markLikeNotificationsRead = async (token) => {
+    try {
+      const response = await fetch(`${NOTIFICATION_API_BASE}/api/notifications`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (!response.ok) return;
+
+      const data = await response.json();
+      const notifications = Array.isArray(data) ? data : [];
+      const idsToRead = notifications
+        .filter((item) => {
+          const type = (item?.type || item?.Type || '').trim();
+          return type === 'like_changed' || type === 'mutual_like';
+        })
+        .map((item) => item?.id || item?.Id)
+        .filter(Boolean);
+
+      if (idsToRead.length === 0) return;
+
+      await Promise.all(idsToRead.map((id) => (
+        fetch(`${NOTIFICATION_API_BASE}/api/notifications/${id}/read`, {
+          method: 'POST',
+          headers: { 'Authorization': `Bearer ${token}` }
+        }).catch(() => null)
+      )));
+    } catch (e) {
+      console.warn('Failed to mark notifications read', e);
+    }
+  };
 
   const load = async () => {
     const token = localStorage.getItem('token');
@@ -94,6 +127,10 @@ export default function Sympathies() {
 
   useEffect(() => {
     load();
+    const token = localStorage.getItem('token');
+    if (token) {
+      markLikeNotificationsRead(token);
+    }
   }, []);
 
   const handleSearch = () => setSearchQuery(searchInput.trim());
@@ -144,6 +181,17 @@ export default function Sympathies() {
     } catch (e) {
       // ignore toggle errors
     }
+  };
+
+  const handleWriteMessage = (userId) => {
+    if (!userId) return;
+    const token = localStorage.getItem('token');
+    if (!token) {
+      window.location.href = '/log_in';
+      return;
+    }
+
+    navigate(`/chats?userId=${encodeURIComponent(userId)}`);
   };
 
   const visibleItems = useMemo(() => {
@@ -225,7 +273,12 @@ export default function Sympathies() {
                       )}
                     </div>
                     <div className="absolute right-[16px] bottom-[12px] flex flex-row items-center gap-[10px]">
-                      <button className="bg-[#FF6B35] text-white border-none px-[16px] py-[10px] rounded-[10px] font-semibold min-w-[92px]">Написать</button>
+                      <button
+                        className="bg-[#FF6B35] text-white border-none px-[16px] py-[10px] rounded-[10px] font-semibold min-w-[92px]"
+                        onClick={() => handleWriteMessage(user.id)}
+                      >
+                        Написать
+                      </button>
                       <button className="bg-transparent border-none text-[#FF6B35] text-[20px] flex items-center justify-center" aria-label="like" onClick={() => toggleLike(user.id)}>
                         <i className={user.likedByMe ? 'bi bi-heart-fill' : 'bi bi-heart'} />
                       </button>

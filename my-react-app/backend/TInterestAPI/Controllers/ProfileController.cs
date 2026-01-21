@@ -142,7 +142,16 @@ public class ProfileController : ControllerBase
             return await GetProfile();
 
         if (await IsBlockedAsync(currentUser.Id, user.Id))
-            return NotFound("Пользователь не найден");
+        {
+            return Ok(new
+            {
+                user.Id,
+                user.FirstName,
+                user.LastName,
+                user.Nickname,
+                AvatarUrl = user.AvatarUrl ?? "/avatars/default-avatar.jpg"
+            });
+        }
 
         // ✅ FriendsCount
         var friendsCount = await _db.Friendships

@@ -9,22 +9,22 @@ export default function UserProfile() {
   const [error, setError] = useState(null);
 
   useEffect(() => {
-    async function fetchUser() {
-      try {
-        setLoading(true);
-        setError(null);
-        // Замените URL на ваш реальный endpoint
-        const response = await fetch(`/api/users/${userId}`);
-        if (!response.ok) throw new Error('Ошибка загрузки профиля');
-        const data = await response.json();
-        setUser(data);
-      } catch (err) {
-        setError(err.message);
-      } finally {
-        setLoading(false);
-      }
-    }
-    fetchUser();
+    setLoading(true);
+    setError(null);
+    setUser({
+      name: 'Дарья Иванова',
+      username: 'daria',
+      birthdate: '22 года',
+      profession: 'UX-дизайнер',
+      city: 'Томск',
+      mutualCount: 6,
+      mutualCommon: 2,
+      about: 'Люблю походы, настолки и уютные кофейни. Ищу единомышленников для совместных проектов.',
+      tags: ['дизайн', 'кино', 'йога', 'путешествия'],
+      avatarUrl: '/avatars/default-avatar.jpg',
+      photos: []
+    });
+    setLoading(false);
   }, [userId]);
 
   if (loading) return <div>Загрузка...</div>;
