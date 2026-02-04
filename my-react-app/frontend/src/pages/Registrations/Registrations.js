@@ -19,12 +19,17 @@ function Log_in() {
     confirmPassword: ''
   });
   const [error, setError] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
     // Для nickname добавляем @, если его нет
     if (name === 'nickname') {
       let newValue = value;
+      // Оставляем только английские буквы, цифры, _, ., - и символ @
+      newValue = newValue.replace(/[^a-zA-Z0-9_.\-@]/g, '');
+
       if (newValue.length > 0 && !newValue.startsWith('@')) {
         newValue = '@' + newValue.replace(/^@+/, '');
       }
@@ -66,7 +71,7 @@ function Log_in() {
           confirmPassword: formData.confirmPassword,
           firstName: formData.firstName,
           lastName: formData.lastName,
-          nickname: nickname
+          nickname: nickname.replace(/^@/, '')
         })
       });
 
@@ -76,18 +81,7 @@ function Log_in() {
       }
 
       alert('Регистрация успешна! Проверьте email для подтверждения.');
-      // Сохраняем данные в localStorage для отображения в личном кабинете
-      try {
-        localStorage.setItem('firstName', formData.firstName || '');
-        localStorage.setItem('lastName', formData.lastName || '');
-        // username в профиле ожидается без @
-        const uname = formData.nickname ? formData.nickname.replace(/^@+/, '') : '';
-        localStorage.setItem('username', uname);
-        localStorage.setItem('email', formData.email || '');
-      } catch (e) {
-        console.warn('Failed to write registration data to localStorage', e);
-      }
-
+      
       navigate('/log_in');
 
     } catch (err) {
@@ -104,25 +98,25 @@ function Log_in() {
     <div className="log_in">
       <Header_Reg/>
       <main className="main-content">
-  <div class="flex items-center justify-center pt-16">
+  <div class="flex items-center justify-center pt-4">
     <div class='flex items-center justify-center h-[48px] w-[20%]'>
-      <p className='content-center text-[#2A2422] text-[50px] font-tt-norms font-bold'>
+      <p className='content-center text-[#2A2422] text-[38px] font-tt-norms font-bold'>
         Регистрация
       </p>
     </div>
   </div>
 
-  <div className="flex min-h-full flex-col justify-center px-6 py-10 lg:px-8">
-    <div className="mt-4 sm:mx-auto sm:w-full sm:max-w-sm">
-      <form onSubmit={handleSubmit} className="space-y-6">
+  <div className="flex min-h-full flex-col justify-center px-2 py-0 lg:px-8">
+    <div className=" sm:mx-auto sm:w-full sm:max-w-sm">
+      <form onSubmit={handleSubmit} className="mt-2 space-y-3">
         
         {/* Первая строка: Имя и Фамилия */}
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <label htmlFor="firstName" className="block text-[#1A1A1A] text-[18px] font-highway font-highway-medium">
+            <label htmlFor="firstName" className="block text-[#1A1A1A] text-[16px] font-tt-norms font-medium">
               Имя
             </label>
-            <div className="mt-2">
+            <div className="">
               <input
                 id="firstName"
                 name="firstName"
@@ -132,17 +126,17 @@ function Log_in() {
                 placeholder="введите имя"
                 value={formData.firstName}
                 onChange={handleChange}
-                className="block w-full h-[50px] border border-[#BDBDBD] rounded-md bg-white px-3 py-2 text-base outline-1 -outline-offset-1 outline-gray-300 
+                className="block w-full h-[46px] border border-[#BDBDBD] rounded-md bg-white px-3 py-2 outline-none focus:outline-none
                   placeholder:text-[#1A1A1A80] placeholder:text-[16px] placeholder:flex placeholder:items-center"
               />
             </div>
           </div>
           
           <div>
-            <label htmlFor="lastName" className="block text-[#1A1A1A] text-[18px] font-highway font-highway-medium">
+            <label htmlFor="lastName" className="block text-[#1A1A1A] text-[16px] font-tt-norms font-medium">
               Фамилия
             </label>
-            <div className="mt-2">
+            <div className="">
               <input
                 id="lastName"
                 name="lastName"
@@ -152,7 +146,7 @@ function Log_in() {
                 placeholder="введите фамилию"
                 value={formData.lastName}
                 onChange={handleChange}
-                className="block w-full h-[50px] border border-[#BDBDBD] rounded-md bg-white px-3 py-2 text-base outline-1 -outline-offset-1 outline-gray-300 
+                className="block w-full h-[46px] border border-[#BDBDBD] rounded-md bg-white px-3 py-2 outline-none focus:outline-none
                   placeholder:text-[#1A1A1A80] placeholder:text-[16px] placeholder:flex placeholder:items-center"
               />
             </div>
@@ -162,10 +156,10 @@ function Log_in() {
         {/* Вторая строка: Никнейм и Email */}
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <label htmlFor="nickname" className="block text-[#1A1A1A] text-[18px] font-highway font-highway-medium">
+            <label htmlFor="nickname" className="block text-[#1A1A1A] text-[16px] font-tt-norms font-medium">
               Никнейм
             </label>
-            <div className="mt-2">
+            <div className="">
               <input
                 id="nickname"
                 name="nickname"
@@ -175,17 +169,17 @@ function Log_in() {
                 placeholder="введите никнейм"
                 value={formData.nickname}
                 onChange={handleChange}
-                className="block w-full h-[50px] border border-[#BDBDBD] rounded-md bg-white px-3 py-2 text-base outline-1 -outline-offset-1 outline-gray-300 
+                className="block w-full h-[46px] border border-[#BDBDBD] rounded-md bg-white px-3 py-2 outline-none focus:outline-none
                   placeholder:text-[#1A1A1A80] placeholder:text-[16px] placeholder:flex placeholder:items-center"
               />
             </div>
           </div>
           
           <div>
-            <label htmlFor="email" className="block text-[#1A1A1A] text-[18px] font-highway font-highway-medium">
+            <label htmlFor="email" className="block text-[#1A1A1A] text-[16px] font-tt-norms font-medium">
               Email
             </label>
-            <div className="mt-2">
+            <div className="">
               <input
                 id="email"
                 name="email"
@@ -195,7 +189,7 @@ function Log_in() {
                 placeholder="admin@gmail.com"
                 value={formData.email}
                 onChange={handleChange}
-                className="block w-full h-[50px] border border-[#BDBDBD] rounded-md bg-white px-3 py-2 text-base outline-1 -outline-offset-1 outline-gray-300 
+                className="block w-full h-[46px] border border-[#BDBDBD] rounded-md bg-white px-3 py-2 outline-none focus:outline-none
                   placeholder:text-[#1A1A1A80] placeholder:text-[16px] placeholder:flex placeholder:items-center"
               />
             </div>
@@ -205,53 +199,85 @@ function Log_in() {
         {/* Пароль */}
         <div>
           <div className="flex items-center justify-between">
-            <label htmlFor="password" className="block text-[#1A1A1A] text-[18px] font-highway font-highway-medium">
+            <label htmlFor="password" className="block text-[#1A1A1A] text-[16px] font-tt-norms font-medium">
               Пароль
             </label>
             <div className="text-sm">
-              <a href="#" className="text-[#1A1A1ACC] text-[12px] font-highway font-highway-regular">
+              <a href="#" className="text-[#1A1A1ACC] text-[12px] font-tt-norms font-regular">
                 Минимальная длина 8 символов
               </a>
             </div>
           </div>
-          <div className="mt-2">
+          <div className=" relative">
             <input
               id="password"
               name="password"
-              type="password"
+              type={showPassword ? "text" : "password"}
               required
               autoComplete="new-password"
               placeholder="введите свой пароль"
               value={formData.password}
               onChange={handleChange}
-              className="block content-center justify-center w-full border border-[#BDBDBD] rounded-md bg-white px-3 py-3 text-base  
-                outline-1 -outline-offset-1 outline-gray-300 
-                placeholder:text-[#1A1A1A80] placeholder:text-[16px]"
+              className="block content-center justify-center w-full h-[46px] border border-[#BDBDBD] rounded-md bg-white px-3 text-base  
+                outline-none focus:outline-none 
+                placeholder:text-[#1A1A1A80] placeholder:text-[16px] pr-10"
             />
+            <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute inset-y-0 right-0 flex items-center pr-4 text-[#1A1A1A80] hover:text-[#FF6B35]"
+                >
+                  {showPassword ? (
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                      <circle cx="12" cy="12" r="3" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                    </svg>
+                  ) : (
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                      <path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24M1 1l22 22" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                    </svg>
+                  )}
+            </button>
           </div>
         </div>
 
         {/* Подтверждение пароля */}
         <div>
           <div className="flex items-center justify-between">
-            <label htmlFor="confirmPassword" className="block text-[#1A1A1A] text-[18px] font-highway font-highway-medium">
+            <label htmlFor="confirmPassword" className="block text-[#1A1A1A] text-[16px] font-tt-norms font-medium">
               Повторите пароль
             </label>
           </div>
-          <div className="mt-2">
+          <div className="relative">
             <input
               id="confirmPassword"
               name="confirmPassword"
-              type="password"
+              type={showConfirmPassword ? "text" : "password"}
               required
               autoComplete="new-password"
               placeholder="повторите пароль"
               value={formData.confirmPassword}
               onChange={handleChange}
-              className="block content-center justify-center w-full border border-[#BDBDBD] rounded-md bg-white px-3 py-3 text-base  
-                outline-1 -outline-offset-1 outline-gray-300 
-                placeholder:text-[#1A1A1A80] placeholder:text-[16px]"
+              className="block content-center justify-center w-full h-[46px] border border-[#BDBDBD] rounded-md bg-white px-3 text-base  
+                outline-none focus:outline-none 
+                placeholder:text-[#1A1A1A80] placeholder:text-[16px] pr-10"
             />
+            <button
+                  type="button"
+                  onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                  className="absolute inset-y-0 right-0 flex items-center pr-4 text-[#1A1A1A80] hover:text-[#FF6B35]"
+                >
+                  {showConfirmPassword ? (
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                      <circle cx="12" cy="12" r="3" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                    </svg>
+                  ) : (
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                      <path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24M1 1l22 22" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                    </svg>
+                  )}
+            </button>
           </div>
         </div>
 
@@ -265,7 +291,10 @@ function Log_in() {
         <div>
           <button
             type="submit"
-            className="flex w-full justify-center rounded-md bg-[#FF6B35] px-3 py-1.5 text-[24px] font-highway font-highway-medium text-white shadow-xs hover:bg-[#FF6B35] focus-visible:outline-2 focus-visible:outline-offset-2"
+            className="flex w-full justify-center rounded-md 
+            bg-[#FF6B35] px-3 py-2 text-[18px] font-tt-norms 
+            font-medium text-white shadow-xs hover:bg-[#FF6B35] 
+            focus-visible:outline-2 focus-visible:outline-offset-2"
           >
             Зарегистрироваться
           </button>
@@ -273,45 +302,33 @@ function Log_in() {
       </form>
   
 
-        <div class="flex items-center justify-center gap-6  my-8">
+        <div class="flex items-center justify-center gap-6  my-4">
             <div class='w-[32px] h-[1px] bg-[#1A1A1A80]'></div>
-                <p class="text-center text-[#1A1A1A80] text-[20px] font-highway font-highway-regular whitespace-nowrap">
+                <p class="text-center text-[#1A1A1A80] text-[18px] font-tt-norms font-normal whitespace-nowrap">
                  Продолжить с помощью
                  </p>
             <div class='w-[32px] h-[1px] bg-[#1A1A1A80]'></div>
         </div>
 
-       <div class='flex flex-row items-center justify-center gap-20 '>
-        <img 
-                src={Google} 
-                class="  w-[25px]  h-[25px] max-w-[230px]"
-                alt="Google"
-              />
-        <img 
-                src={Yandex} 
-                class=" w-[25px]  h-[25px] max-w-[230px]"
-                alt="Yandex"
-              />
-        <img 
-                src={Tg} 
-                class=" w-[25px]  h-[25px] max-w-[230px]"
-                alt="Тг"
-              />
-        <img 
-                src={Vk} 
-                class=" w-[25px]  h-[25px] max-w-[230px]"
-                alt="Vk"
-              />
+       <div className='flex flex-row items-center justify-center gap-3 mt-2'>
+                 <button type="button" className='flex items-center justify-center w-full h-[46px] bg-white border border-[#E0E0E0] rounded-xl hover:shadow-sm transition-all'>
+                    <img src={Google} className="w-[24px] h-[24px]" alt="Google" />
+                 </button>
+                 <button type="button" className='flex items-center justify-center w-full h-[46px] bg-white border border-[#E0E0E0] rounded-xl hover:shadow-sm transition-all'>
+                    <img src={Yandex} className="w-[24px] h-[24px]" alt="Yandex" />
+                 </button>
+                 <button type="button" className='flex items-center justify-center w-full h-[46px] bg-white border border-[#E0E0E0] rounded-xl hover:shadow-sm transition-all'>
+                    <img src={Tg} className="w-[24px] h-[24px]" alt="Telegram" />
+                 </button>
+                 <button type="button" className='flex items-center justify-center w-full h-[46px] bg-white border border-[#E0E0E0] rounded-xl hover:shadow-sm transition-all'>
+                    <img src={Vk} className="w-[24px] h-[24px]" alt="VK" />
+                 </button>
+              </div>
 
-        </div>
-
-
-
-
-
-          <p className="mt-10 text-center text-[20px] font-highway font-highway-regular">
+      
+          <p className="mt-4 text-center text-[18px] font-tt-norms font-normal text-[#9E9E9E]">
             Уже есть аккаунт?{' '}
-            <a href="/log_in" className=" text-[#FF6B35] text-[20px] font-highway font-highway-bold">
+            <a href="/log_in" className=" text-[#FF6B35] text-[18px] font-tt-norms font-bold">
               Войти
             </a>
           </p>

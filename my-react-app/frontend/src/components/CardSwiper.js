@@ -8,30 +8,32 @@ export default function CardSwiper({ cards }) {
     offset: ["start start", "end end"]
   });
 
-  const x = useTransform(scrollYProgress, [0, 1], ["85vw", "-100%"]);
+  const x = useTransform(scrollYProgress, [0, 1], ["9%", "-44%"]);
 
   if (!cards || cards.length === 0) return null;
 
   return (
-    <section ref={targetRef} className="relative h-[500vh] bg-[#FFF8F5]">
+    <section ref={targetRef} className="relative h-[500vh] bg-[#FFFAF5]">
       <div className="sticky top-0 flex h-screen flex-col justify-center overflow-hidden">
-        <div className="w-full max-w-7xl mx-auto px-4 mb-12">
-            <h2 className="text-3xl md:text-4xl font-bold text-[#1A1A1A] font-tt-norms">Когда будет полезно</h2>
+        <div className="w-[82%] mx-auto mb-4">
+            <h3 className="text-3xl md:text-4xl font-bold text-[#2A2422] font-tt-norms">
+              Когда будет полезно
+              </h3>
         </div>
-        <motion.div style={{ x }} className="flex gap-8 pl-4 md:pl-[max(2rem,calc((100vw-80rem)/2))]">
+        <motion.div style={{ x }} className="flex gap-8  ">
           {cards.map((card) => (
             <div
               key={card.id}
-              className="flex-shrink-0 h-[420px] w-[320px] flex flex-col bg-white border-2 border-[#FF6B35] rounded-2xl p-6 shadow-sm hover:shadow-md transition-shadow"
+              className="flex-shrink-0 h-[100%] w-[25%] flex flex-col bg-[#FFFAF5] border-2 border-[#FF6B35] rounded-2xl p-6 shadow-sm hover:shadow-md transition-shadow"
             >
-              <div className="flex-grow flex items-center justify-center mb-6">
+              <div className="flex-grow flex items-center justify-center  h-[30%]">
                 <img
                   src={card.img}
                   alt={card.text}
-                  className="max-h-[220px] w-full object-contain"
+                  className="max-h-[100%] w-full object-contain pointer-events-none"
                 />
               </div>
-              <p className="text-[#1A1A1A] text-lg font-medium leading-snug font-tt-norms">
+              <p className="tracking-tight text-[#1A1A1A] w-[83%] text-lg font-medium  font-tt-norms">
                 {card.text}
               </p>
             </div>

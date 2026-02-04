@@ -100,6 +100,13 @@ public class ProfileController : ControllerBase
             .OrderBy(x => x.QuestionId)
             .ToArray();
 
+        var photos = await _db.UserAvatars
+            .Where(a => a.UserId == userId)
+            // .OrderByDescending(a => a.IsPrimary) // Removed to just show by Date Added
+            .OrderByDescending(a => a.CreatedAt)
+            .Select(a => new { a.Id, a.Url, a.IsPrimary })
+            .ToListAsync();
+
         return Ok(new
         {
             user.Id,
@@ -115,6 +122,7 @@ public class ProfileController : ControllerBase
             FriendsCount = friendsCount,
             Onboarding = onboarding,
             AvatarUrl = user.AvatarUrl ?? "/avatars/default-avatar.jpg",
+            Photos = photos,
             user.RegisteredAt
         });
     }
@@ -254,8 +262,13 @@ public class ProfileController : ControllerBase
             }
         }
 
-        if (!string.IsNullOrWhiteSpace(dto.Bio)) user.Bio = dto.Bio.Trim();
+        if (!string.IsNullOrWhiteSpace(dto.Bio)) 
+        {
+             var trimmedBio = dto.Bio.Trim();
+             user.Bio = trimmedBio.Length > 1000 ? trimmedBio.Substring(0, 1000) : trimmedBio;
+        }
         if (!string.IsNullOrWhiteSpace(dto.City)) user.City = dto.City.Trim();
+        if (!string.IsNullOrWhiteSpace(dto.PhoneNumber)) user.PhoneNumber = dto.PhoneNumber.Trim();
 
         if (dto.JobTitle != null)
         {
@@ -282,19 +295,6 @@ public class ProfileController : ControllerBase
                 return BadRequest("Возраст не может быть больше 100 лет.");
 
             user.BirthDate = birthDate;
-        }
-
-        if (dto.Bio != null)
-        {
-            var trimmedBio = dto.Bio.Trim();
-            user.Bio = trimmedBio.Length > 1000
-                ? trimmedBio.Substring(0, 1000)
-                : trimmedBio;
-        }
-
-        if (!string.IsNullOrWhiteSpace(dto.City))
-        {
-            user.City = dto.City.Trim();
         }
 
         var result = await _userManager.UpdateAsync(user);
@@ -490,8 +490,11 @@ public class ProfileController : ControllerBase
             var primary = all.First(a => a.Id == primaryId);
 
             user.AvatarUrl = primary.Url;
-            await _userManager.UpdateAsync(user);
-            await _db.SaveChangesAsync();
+            var updateResult = await _userManager.UpdateAsync(user);
+            if(!updateResult.Succeeded)
+            {
+                 return BadRequest(updateResult.Errors);
+            }
         }
 
         return Ok(new
@@ -553,10 +556,74 @@ public class ProfileController : ControllerBase
         foreach (var a in all) a.IsPrimary = (a.Id == avatarId);
 
         user.AvatarUrl = avatar.Url;
-        await _userManager.UpdateAsync(user);
-        await _db.SaveChangesAsync();
+        var res = await _userManager.UpdateAsync(user);
+        if (!res.Succeeded) return BadRequest(res.Errors);
+        // await _db.SaveChangesAsync(); // Removed redundant save
 
         return Ok(new { message = "Главный аватар обновлён", avatarUrl = user.AvatarUrl });
+    }
+
+    // ✅ Удалить ТЕКУЩИЙ (главный) аватар
+    [HttpDelete("avatar")]
+    public async Task<IActionResult> DeleteCurrentAvatar()
+    {
+        var user = await GetCurrentUserAsync();
+
+        // Ищем главный аватар
+        var avatar = await _db.UserAvatars
+            .FirstOrDefaultAsync(a => a.UserId == user.Id && a.IsPrimary);
+
+        // Если главного нет, ищем по URL (на случай рассинхрона)
+        if (avatar == null && !string.IsNullOrEmpty(user.AvatarUrl) && !user.AvatarUrl.Contains("default-avatar"))
+        {
+             avatar = await _db.UserAvatars
+                .FirstOrDefaultAsync(a => a.UserId == user.Id && a.Url == user.AvatarUrl);
+        }
+
+        if (avatar == null)
+        {
+            // Если ничего не нашли, просто сбрасываем ссылку на дефолтную
+            if (user.AvatarUrl != "/avatars/default-avatar.jpg")
+            {
+                user.AvatarUrl = "/avatars/default-avatar.jpg";
+                await _userManager.UpdateAsync(user);
+            }
+            return Ok(new { message = "Фото профиля удалено (сброшено)" });
+        }
+
+        // Логика удаления
+        try 
+        {
+            var relative = avatar.Url.TrimStart('/').Replace("/", Path.DirectorySeparatorChar.ToString());
+            var fullPath = Path.Combine(_env.WebRootPath, relative);
+            if (System.IO.File.Exists(fullPath))
+                System.IO.File.Delete(fullPath);
+        } 
+        catch { /* игнорируем ошибки удаления файла */ }
+
+        _db.UserAvatars.Remove(avatar);
+        await _db.SaveChangesAsync();
+
+        // Назначаем новый аватар
+        var newPrimary = await _db.UserAvatars
+            .Where(a => a.UserId == user.Id)
+            .OrderByDescending(a => a.CreatedAt)
+            .FirstOrDefaultAsync();
+
+        if (newPrimary != null)
+        {
+            newPrimary.IsPrimary = true;
+            user.AvatarUrl = newPrimary.Url;
+        }
+        else
+        {
+            user.AvatarUrl = "/avatars/default-avatar.jpg";
+        }
+
+        await _userManager.UpdateAsync(user);
+        // await _db.SaveChangesAsync(); 
+
+        return Ok(new { message = "Фото профиля удалено", avatarUrl = user.AvatarUrl });
     }
 
     // ✅ Удалить аватар
@@ -600,7 +667,7 @@ public class ProfileController : ControllerBase
             }
 
             await _userManager.UpdateAsync(user);
-            await _db.SaveChangesAsync();
+            // await _db.SaveChangesAsync();
         }
 
         return Ok(new { message = "Аватар удалён" });
@@ -614,7 +681,7 @@ public class ProfileController : ControllerBase
             throw new ArgumentException("Никнейм обязателен");
 
         if (!nickname.StartsWith("@"))
-            throw new ArgumentException("Никнейм должен начинаться с символа @");
+             nickname = "@" + nickname;
 
         if (nickname.Length < 2)
             throw new ArgumentException("Никнейм должен содержать символы после @");
@@ -630,8 +697,12 @@ public class ProfileController : ControllerBase
                 (b.BlockerId == userId && b.BlockedId == otherUserId) ||
                 (b.BlockerId == otherUserId && b.BlockedId == userId));
 
-    private Task<ApplicationUser> GetCurrentUserAsync()
-        => _userManager.GetUserAsync(User);
+    private async Task<ApplicationUser> GetCurrentUserAsync()
+    {
+        var user = await _userManager.GetUserAsync(User);
+        if (user == null) throw new UnauthorizedAccessException("User not found");
+        return user;
+    }
 }
 
 // DTO для обновления профиля
@@ -639,9 +710,11 @@ public class UpdateProfileDto
 {
     public string? FirstName { get; set; }
     public string? LastName { get; set; }
+    [System.ComponentModel.DataAnnotations.RegularExpression(@"^[a-zA-Z0-9_.-]+$", ErrorMessage = "Nickname can only contain English letters, numbers, underscores, dots and hyphens.")]
     public string? Nickname { get; set; }
     public string? Bio { get; set; }
     public DateOnly? BirthDate { get; set; }
     public string? JobTitle { get; set; }
     public string? City { get; set; }
+    public string? PhoneNumber { get; set; }
 }

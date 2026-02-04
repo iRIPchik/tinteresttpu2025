@@ -1,6 +1,4 @@
 import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
-import Header from '../../components/Header';
 import Footer from '../../components/Footer';
 import photo5 from './5.png'; 
 import onboardingStorage from '../../utils/onboardingStorage';
@@ -13,7 +11,8 @@ const formats = [
   { id: 503, label: 'Совместные занятия' },
   { id: 504, label: 'Групповые мероприятия' },
   { id: 505, label: 'Текстовые сообщения' },
-  { id: 506, label: 'Другое' },
+  { id: 506, label: 'Случайная встреча' },
+  { id: 507, label: 'Другое' },
 ];
 
 function QuestionnaireStep5() {
@@ -33,38 +32,35 @@ function QuestionnaireStep5() {
     if (selectedFormats.includes(id)) {
       setSelectedFormats(selectedFormats.filter(item => item !== id));
     } else {
-      if (selectedFormats.length < 5) {
         setSelectedFormats([...selectedFormats, id]);
-      }
     }
-  }; 
+  };
 
   return (
     <div className="bg-[#FFFBF5] min-h-screen flex flex-col font-['TT_Norms_Pro']">
       <Header_Que />
-      <main className="flex-1 py-10 px-5 flex justify-center">
-        <div className="max-w-[1200px] w-full relative">
-            <div className="mb-8">
-                <Link to="/questionnaire-step-4" className="text-[#2A2422] no-underline flex items-center gap-2 text-sm font-medium hover:text-[#1A1A1A]">
-                    <i className="bi bi-arrow-left"></i> Назад
-                </Link>
-            </div>
-            <h1 className="text-center text-[32px] font-bold text-[#2C2C2C] mb-12">
+      <main className="flex-1 flex justify-center">
+        <div className="flex-grow w-full max-w-[82%] mx-auto ">
+            {/* Back Button */}
+            <button onClick={() => navigate(-1)} className="text-[#645D59] text-[16px] flex items-center gap-2 hover:text-[#FF6B35] transition w-fit bg-transparent border-none cursor-pointer">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" className="rotate-0">
+                    <path d="M19 12H5M5 12L12 19M5 12L12 5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+              </svg>
+              Назад
+            </button>
+            <h1 className="text-center text-[30px] font-bold text-[#2C2C2C] mb-6">
                 Какой формат знакомства тебе предпочтителен?
             </h1>
 
-        
-
-            <div className="flex flex-wrap justify-center gap-4 max-w-[1000px] mx-auto mb-20">
+            <div className="flex flex-wrap justify-center items-center gap-4 max-w-[1000px] mx-auto mb-4">
                 {formats.map(format => (
                     <button
                         key={format.id}
                         onClick={() => toggleFormat(format.id)}
-                        style={{ color: selectedFormats.includes(format.id) ? '#9B2602' : '#333' }}
-                        className={`px-8 py-4 rounded-lg text-lg font-medium transition-colors border border-[#E0E0E0] cursor-pointer
+                        className={`px-3 py-3 rounded-lg text-lg font-tt-norms-pro transition-colors border border-[#E0E0E0] cursor-pointer whitespace-pre-line leading-tight text-center h-auto
                             ${selectedFormats.includes(format.id) 
-                                ? 'bg-[#FF9E7D] border-[#FF9E7D]' 
-                                : 'bg-[#FCFCFC] hover:bg-gray-50'
+                                ? 'bg-[rgba(255,107,53,0.7)] border-[#FF6B35] text-[#1A1A1A]' 
+                                : 'bg-[#FCFCFC] hover:bg-gray-50 text-[#1A1A1A]'
                             }`}
                     >
                         {format.label}
@@ -73,23 +69,30 @@ function QuestionnaireStep5() {
             </div>
 
             <div className="flex justify-between items-start">
-                <div className="ml-12 w-[400px]">
-                     {/* Placeholder for the illustration */}
+                <div className="w-[300px]">
                     <img 
                         src={photo5}
-                        alt="Meditation Illustration" 
+                        alt="Illustration" 
                         className="w-full h-auto "
                     />
                 </div>
 
-                <div className="flex items-center gap-6 mt-10">
-                    <span className={`${selectedFormats.length >= 1 ? 'text-[#666]' : 'text-[#9B2602]'} font-medium`}>
-                        Выберите минимум 1 вариант ответа
+                <div className="flex items-center gap-6">
+                    <span className={`${selectedFormats.length >= 1 ? 'font-tt-norms-pro text-[rgba(130, 130, 130, 0.8)]' : 'text-[rgba(130, 130, 130, 0.8)]'} font-medium`}>
+                        Выберите от&nbsp;1 или более вариантов ответа
                     </span>
-                    <button onClick={() => {
-                      onboardingStorage.setAnswer(5, selectedFormats);
-                      navigate('/questionnaire-step-6');
-                    }} className="bg-[#FF5722] text-white px-12 py-3 rounded-lg text-lg font-bold hover:bg-[#F4511E] transition-colors border-none cursor-pointer no-underline">
+                    <button 
+                        disabled={selectedFormats.length === 0}
+                        onClick={() => {
+                          onboardingStorage.setAnswer(5, selectedFormats);
+                          navigate('/questionnaire-step-6');
+                        }} 
+                        className={`px-10 py-3 rounded-lg text-lg font-bold transition-colors border-none cursor-pointer no-underline
+                        ${selectedFormats.length === 0 
+                            ? 'bg-gray-300 text-gray-500 cursor-not-allowed' 
+                            : 'bg-[#FF6B35] text-[#FFFBF5] hover:bg-[#E55A2B]'
+                        }`}
+                    >
                       Далее
                     </button>
                 </div>
@@ -98,67 +101,6 @@ function QuestionnaireStep5() {
       </main>
       <Footer />
     </div>
-    // <div className="min-h-screen flex flex-col bg-[#FFF5F0]">
-    //   <Header />
-      
-    //   <main className="flex-grow flex flex-col items-center w-full px-4 pt-8">
-    //     {/* Back Link */}
-    //     <div className="w-full max-w-[1200px] mb-4">
-    //          <Link to="/questionnaire-step-4" className="text-[#1A1A1A] text-[16px] font-tt-norms font-medium hover:opacity-70 flex items-center gap-2">
-    //             <span>&larr;</span> Назад
-    //         </Link>
-    //     </div>
-
-    //     {/* Title */}
-    //     <h1 className="text-[#1A1A1A] text-[32px] md:text-[40px] font-tt-norms font-bold text-center mb-10">
-    //         Какой формат знакомства тебе предпочтителен?
-    //     </h1>
-
-    //     {/* Options */}
-    //     <div className="flex flex-wrap justify-center gap-4 max-w-[1000px] mb-12">
-    //         {formats.map(format => (
-    //             <button
-    //                 key={format.id}
-    //                 onClick={() => toggleFormat(format.id)}
-    //                 className={`
-    //                     px-6 py-3 rounded-[12px] border transition-all duration-200
-    //                     text-[18px] font-tt-norms font-medium
-    //                     ${selectedFormats.includes(format.id)
-    //                         ? 'bg-[#FF6B35] text-white border-[#FF6B35]'
-    //                         : 'bg-white text-[#1A1A1A] border-[#E5E5E5] hover:border-[#FF6B35]'
-    //                     }
-    //                 `}
-    //             >
-    //                 {format.label}
-    //             </button>
-    //         ))}
-    //     </div>
-
-    //     {/* Bottom Section: Image and Next Button */}
-    //     <div className="w-full max-w-[1000px] flex flex-col md:flex-row justify-between items-end">
-    //         {/* Image */}
-    //         <div className="mb-8 md:mb-0">
-    //             <img src={photo5} alt="Illustration" className="max-w-[300px] md:max-w-[400px] h-auto" />
-    //         </div>
-
-    //         {/* Next Button Area */}
-    //         <div className="flex flex-col items-end gap-4 mb-10">
-    //             <span className="text-[#808080] text-[16px] font-tt-norms font-medium">
-    //                 Выберите от 1 до 5 вариантов ответа
-    //             </span>
-    //             <button onClick={() => {
-    //               onboardingStorage.setAnswer(5, selectedFormats);
-    //               navigate('/questionnaire-step-6');
-    //             }} className="w-[180px] h-[50px] bg-[#FF6B35] text-white rounded-[8px] text-[18px] font-tt-norms font-medium hover:bg-[#e55a2b] transition-colors">
-    //               Далее
-    //             </button>
-    //         </div>
-    //     </div>
-
-    //   </main>
-
-    //   <Footer />
-    // </div>
   );
 }
 

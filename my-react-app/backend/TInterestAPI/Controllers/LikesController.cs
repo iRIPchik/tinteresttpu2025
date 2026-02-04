@@ -349,6 +349,18 @@ public class LikesController : ControllerBase
             });
         }
 
+        // Get IDs of users I liked
+        var toUserIds = rawUsers.Select(u => u.Id).Distinct().ToList();
+
+        // Check which of them also liked me back (IsMutual)
+        var likedMeBack = await _context.Likes
+            .AsNoTracking()
+            .Where(l => toUserIds.Contains(l.FromUserId) && l.ToUserId == currentUser.Id && !l.IsDislike)
+            .Select(l => l.FromUserId)
+            .ToListAsync();
+
+        var likedMeBackSet = new HashSet<string>(likedMeBack);
+
         var items = rawUsers
             .Select(u => new
             {
@@ -361,7 +373,9 @@ public class LikesController : ControllerBase
                 u.JobTitle,
                 Age = CalculateAge(u.BirthDate),
                 u.AvatarUrl,
-                LikedAt = u.CreatedAt
+                LikedAt = u.CreatedAt,
+                IsLikedByMe = true,
+                IsMutual = likedMeBackSet.Contains(u.Id)
             })
             .ToList();
 
@@ -438,6 +452,18 @@ public class LikesController : ControllerBase
             });
         }
 
+        // Get IDs of users who liked me
+        var fromUserIds = rawUsers.Select(u => u.Id).Distinct().ToList();
+
+        // Check which of them I also liked (IsMutual / IsLikedByMe)
+        var myLikes = await _context.Likes
+            .AsNoTracking()
+            .Where(l => l.FromUserId == currentUser.Id && !l.IsDislike && fromUserIds.Contains(l.ToUserId))
+            .Select(l => l.ToUserId)
+            .ToListAsync();
+
+        var myLikesSet = new HashSet<string>(myLikes);
+
         var items = rawUsers
             .Select(u => new
             {
@@ -450,7 +476,9 @@ public class LikesController : ControllerBase
                 u.JobTitle,
                 Age = CalculateAge(u.BirthDate),
                 u.AvatarUrl,
-                LikedAt = u.CreatedAt
+                LikedAt = u.CreatedAt,
+                IsLikedByMe = myLikesSet.Contains(u.Id),
+                IsMutual = myLikesSet.Contains(u.Id)
             })
             .ToList();
 

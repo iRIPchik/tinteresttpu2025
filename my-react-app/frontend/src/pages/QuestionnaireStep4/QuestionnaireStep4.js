@@ -1,9 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
-import Header from '../../components/Header';
 import Footer from '../../components/Footer';
 import 'bootstrap-icons/font/bootstrap-icons.css';
-import photo4 from './4.png'; // Placeholder
+import photo4 from './4.png';
 import onboardingStorage from '../../utils/onboardingStorage';
 import { useNavigate } from 'react-router-dom';
 import Header_Que from '../../components/Header_Que';
@@ -12,10 +10,11 @@ const priorities = [
   { id: 401, label: 'Саморазвитие и новые знания' },
   { id: 402, label: 'Успех и признание' },
   { id: 403, label: 'Помощь другим' },
-  { id: 404, label: 'Творчество' },
-  { id: 405, label: 'Семья и друзья' },
+  { id: 404, label: 'Семья и друзья' },
+  { id: 405, label: 'Творчество' },
   { id: 406, label: 'Другое' },
 ];
+
 function QuestionnaireStep4() {
   const [selectedPriorities, setSelectedPriorities] = useState([]);
   const navigate = useNavigate();
@@ -33,40 +32,35 @@ function QuestionnaireStep4() {
     if (selectedPriorities.includes(id)) {
       setSelectedPriorities(selectedPriorities.filter(item => item !== id));
     } else {
-      if (selectedPriorities.length < 5) {
         setSelectedPriorities([...selectedPriorities, id]);
-      }
     }
-  }; 
-
-
+  };
 
   return (
     <div className="bg-[#FFFBF5] min-h-screen flex flex-col font-['TT_Norms_Pro']">
       <Header_Que />
-      <main className="flex-1 py-10 px-5 flex justify-center">
-        <div className="max-w-[1200px] w-full relative">
-            <div className="mb-8">
-                <Link to="/questionnaire-step-3" className="text-[#2A2422] no-underline flex items-center gap-2 text-sm font-medium hover:text-[#1A1A1A]">
-                    <i className="bi bi-arrow-left"></i> Назад
-                </Link>
-            </div>
-            <h1 className="text-center text-[32px] font-bold text-[#2C2C2C] mb-12">
+      <main className="flex-1 flex justify-center">
+        <div className="flex-grow w-full max-w-[82%] mx-auto ">
+            {/* Back Button */}
+            <button onClick={() => navigate(-1)} className="text-[#645D59] text-[16px] flex items-center gap-2 hover:text-[#FF6B35] transition w-fit bg-transparent border-none cursor-pointer">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" className="rotate-0">
+                    <path d="M19 12H5M5 12L12 19M5 12L12 5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+              </svg>
+              Назад
+            </button>
+            <h1 className="text-center text-[30px] font-bold text-[#2C2C2C] mb-6">
                 Что для тебя главное в жизни?
             </h1>
 
-        
-
-            <div className="flex flex-wrap justify-center gap-4 max-w-[1000px] mx-auto mb-20">
+            <div className="flex flex-wrap justify-center items-center gap-4 max-w-[900px] mx-auto mb-4">
                 {priorities.map(priority => (
                     <button
                         key={priority.id}
                         onClick={() => togglePriority(priority.id)}
-                        style={{ color: selectedPriorities.includes(priority.id) ? '#9B2602' : '#333' }}
-                        className={`px-8 py-4 rounded-lg text-lg font-medium transition-colors border border-[#E0E0E0] cursor-pointer
+                        className={`px-3 py-3 rounded-lg text-lg font-tt-norms-pro transition-colors border border-[#E0E0E0] cursor-pointer whitespace-pre-line leading-tight text-center h-auto
                             ${selectedPriorities.includes(priority.id) 
-                                ? 'bg-[#FF9E7D] border-[#FF9E7D]' 
-                                : 'bg-[#FCFCFC] hover:bg-gray-50'
+                                ? 'bg-[rgba(255,107,53,0.7)] border-[#FF6B35] text-[#1A1A1A]' 
+                                : 'bg-[#FCFCFC] hover:bg-gray-50 text-[#1A1A1A]'
                             }`}
                     >
                         {priority.label}
@@ -75,23 +69,30 @@ function QuestionnaireStep4() {
             </div>
 
             <div className="flex justify-between items-start">
-                <div className="ml-12 w-[400px]">
-                     {/* Placeholder for the illustration */}
+                <div className="w-[300px]">
                     <img 
                         src={photo4}
-                        alt="Meditation Illustration" 
+                        alt="Illustration" 
                         className="w-full h-auto "
                     />
                 </div>
 
-                <div className="flex items-center gap-6 mt-10">
-                    <span className={`${selectedPriorities.length >= 1 ? 'text-[#666]' : 'text-[#9B2602]'} font-medium`}>
-                        Выберите минимум 1 вариант ответа
+                <div className="flex items-center gap-6">
+                    <span className={`${selectedPriorities.length >= 1 ? 'font-tt-norms-pro text-[rgba(130, 130, 130, 0.8)]' : 'text-[rgba(130, 130, 130, 0.8)]'} font-medium`}>
+                        Выберите от&nbsp;1 или более вариантов ответа
                     </span>
-                    <button onClick={() => {
-                      onboardingStorage.setAnswer(4, selectedPriorities);
-                      navigate('/questionnaire-step-5');
-                    }} className="bg-[#FF5722] text-white px-12 py-3 rounded-lg text-lg font-bold hover:bg-[#F4511E] transition-colors border-none cursor-pointer no-underline">
+                    <button 
+                        disabled={selectedPriorities.length === 0}
+                        onClick={() => {
+                          onboardingStorage.setAnswer(4, selectedPriorities);
+                          navigate('/questionnaire-step-5');
+                        }} 
+                        className={`px-10 py-3 rounded-lg text-lg font-bold transition-colors border-none cursor-pointer no-underline
+                        ${selectedPriorities.length === 0 
+                            ? 'bg-gray-300 text-gray-500 cursor-not-allowed' 
+                            : 'bg-[#FF6B35] text-[#FFFBF5] hover:bg-[#E55A2B]'
+                        }`}
+                    >
                       Далее
                     </button>
                 </div>
@@ -100,63 +101,6 @@ function QuestionnaireStep4() {
       </main>
       <Footer />
     </div>
-
-    // <div className="bg-[#FFFBF5] min-h-screen flex flex-col font-['TT_Norms_Pro']">
-    //   <Header />
-    //   <main className="flex-1 py-10 px-5 flex justify-center">
-    //     <div className="max-w-[1200px] w-full relative">
-    //         <div className="mb-8">
-    //             <Link to="/questionnaire-step-3" className="text-[#333] no-underline flex items-center gap-2 text-sm font-medium hover:opacity-70">
-    //                 <i className="bi bi-arrow-left"></i> Назад
-    //             </Link>
-    //         </div>
-
-    //         <h1 className="text-center text-[32px] font-bold text-[#2C2C2C] mb-12">
-    //             Что для тебя главное в жизни?
-    //         </h1>
-
-    //         <div className="flex flex-wrap justify-center gap-4 max-w-[1100px] mx-auto mb-20">
-    //             {priorities.map(priority => (
-    //                 <button
-    //                     key={priority.id}
-    //                     onClick={() => togglePriority(priority.id)}
-    //                     style={{ color: selectedPriorities.includes(priority.id) ? '#9B2602' : '#333' }}
-    //                     className={`px-6 py-4 rounded-lg text-lg font-medium transition-colors border border-[#E0E0E0] cursor-pointer min-w-[200px]
-    //                         ${selectedPriorities.includes(priority.id) 
-    //                             ? 'bg-[#FF9E7D] border-[#FF9E7D]' 
-    //                             : 'bg-[#FCFCFC] hover:bg-gray-50'
-    //                         }`}
-    //                 >
-    //                     {priority.label}
-    //                 </button>
-    //             ))}
-    //         </div>
-
-    //         <div className="flex justify-between items-start">
-    //             <div className="w-[300px] ml-20">
-    //                  {/* Placeholder for the illustration */}
-    //                 <img 
-    //                     src={photo4} 
-    //                     alt="Running Illustration" 
-    //                     className="w-full h-auto"
-    //                 />
-    //             </div>
-    //             <div className="flex items-center gap-6 mb-10">
-    //                 <span className={`${selectedPriorities.length >= 2 && selectedPriorities.length <= 5 ? 'text-[#666]' : 'text-[#9B2602]'} font-medium`}>
-    //                     Выберите от 2 до 5 вариантов ответа
-    //                 </span>
-    //                 <button onClick={() => {
-    //                   onboardingStorage.setAnswer(4, selectedPriorities);
-    //                   navigate('/questionnaire-step-5');
-    //                 }} className="bg-[#FF5722] text-white px-12 py-3 rounded-lg text-lg font-bold hover:bg-[#F4511E] transition-colors border-none cursor-pointer">
-    //                   Далее
-    //                 </button>
-    //             </div>
-    //         </div>
-    //     </div>
-    //   </main>
-    //   <Footer />
-    // </div>
   );
 }
 

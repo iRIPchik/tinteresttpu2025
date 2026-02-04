@@ -258,12 +258,8 @@ export default function Feed(){
       localStorage.setItem('hidden_candidates', JSON.stringify(hidden));
     }
 
-    // remove from feed or history
-    setFeed(f => f.filter(x => x.id !== id));
-    setHistory(h => h.filter(x => x.id !== id));
-
-    // normalize index so it points to the first feed item (history length may have changed)
-    setIndex(i => Math.max(0, Math.min(i, (history.length + feed.length) - 1)));
+    // Instead of removing the card, we just advance to the next one so we can go back later
+    next();
 
     // notify server (so backend may exclude in future queries)
     const token = localStorage.getItem('token');
@@ -369,183 +365,161 @@ export default function Feed(){
   // `itemsToShow` now always contains at least demo items, so `card` should exist.
 
   return (
-    <div className="bg-[#FFF7F2] min-h-screen flex flex-col font-['TT_Norms_Pro'] text-[#2c2c2c]">
+    <div className="bg-[#FFF8F5] min-h-screen flex flex-col font-tt-norms text-[#1A1A1A] overflow-hidden">
       <Header_Feed/>
-      <main className="relative max-w-[1100px] mx-auto my-9 px-5 flex-1">
-      
-
-        <div className=" flex  items-center justify-center gap-5">
-          {finished && (
-            <button onClick={() => { setFinished(false); setIndex(Math.max(0, getLength()-1)); }} className="font-[PF Highway Sans Pro] absolute left-6 top-6 z-50 w-15 h-10 rounded-full 
-            text-[#2A2422] flex items-center justify-center text-sm">← Назад</button>
-          )}
-
-          {finished ? (
-            <div className="  min-h-[420px] flex items-center justify-center w-[100%]">
-              <div className="w-[1000px] bg-white   rounded-xl p-2 text-center shadow-md">
-                <h2 className="text-[30px] font-[TT_Norms_Pro] font-bold mb-0">К сожалению, сейчас мы не нашли подходящих анкет</h2>
-                <p className="text-[20px] font-[TT_Norms_Pro]  font-medium text-[#1A1A1A]">Загляни сюда чуть позже — анкеты обновляются каждый день</p>
-              </div>
-            </div>
-          ) : (
-            <>
-              <div className="relative w-[820px] h-[560px] flex items-center justify-center" style={{ perspective: 1200 }}>
-                {isFetching && (
-                  <div className="absolute top-3 right-6 z-50 bg-white px-3 py-1 rounded shadow text-sm">Загрузка...</div>
-                )}
+      <main className="flex-grow relative flex items-center justify-center py-10 w-full mb-10">
+        
+        {finished ? (
+          <div className="w-full max-w-[1100px] flex flex-col h-full relative px-4">
+             <button onClick={() => { setFinished(false); setIndex(Math.max(0, getLength()-1)); }} className="absolute top-0 left-4 text-[#645D59] text-[16px] flex items-center gap-2 hover:text-[#FF6B35] transition bg-transparent border-none cursor-pointer">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M19 12H5M5 12L12 19M5 12L12 5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                </svg> 
+                Назад
+             </button>
+             <div className="flex flex-col items-center justify-center flex-grow mt-[100px] text-center">
+                 <h2 className="text-[32px] font-bold mb-4 text-[#1A1A1A] leading-tight">К сожалению, сейчас мы не нашли подходящих анкет</h2>
+                 <p className="text-[20px] font-medium text-[#1A1A1A]">Загляни сюда чуть позже — анкеты обновляются каждый день</p>
+             </div>
+          </div>
+        ) : (
+          <div className="relative w-[1100px] h-[600px] flex items-center justify-center">
+             
+             {/* Left Card (Blurred) */}
+             <div 
+                onClick={prev}
+                className={`absolute left-0 top-1/2 -translate-y-1/2 w-[340px] h-[500px] bg-white rounded-[30px] shadow-lg opacity-40 blur-[2px] transform scale-90 transition-all duration-300 cursor-pointer z-10 hover:opacity-60 ${!leftCard ? 'hidden' : ''}`}
+             >
                 {leftCard && (
-                  <article
-                    className="absolute w-[360px] top-9 -left-40 opacity-90 filter blur-sm scale-95 translate-y-3 bg-white rounded-xl p-6 text-left shadow-lg"
-                      style={{
-                        transition: 'transform 260ms ease, opacity 260ms ease',
-                      transform: isAnimating && animDirection === 'left'
-                        ? 'translateX(80px) translateY(-6px) rotateY(-6deg) scale(1)'
-                        : 'translateX(0) translateY(3px) rotateY(-10deg) scale(0.95)',
-                      opacity: isAnimating && animDirection === 'left' ? 1 : 0.9,
-                      zIndex: isAnimating && animDirection === 'left' ? 30 : undefined,
-                      transformStyle: 'preserve-3d',
-                      backfaceVisibility: 'hidden'
-                    }}
-                  >
-                    <div className="w-[180px] h-[110px] overflow-hidden mx-auto rounded-t-none rounded-b-full flex items-center justify-center shadow-md">
-                      <img className="w-[220px] h-[220px] object-cover border-4 border-white block -translate-y-[40px]" src={resolveAvatarUrl(leftCard.avatarUrl)} onError={withAvatarFallback()} alt="avatar" />
-                    </div>
-                    <div className="pt-3">
-                      <h3 className="text-base font-semibold">{leftCard.firstName}{leftCard.age ? `, ${leftCard.age}` : ''}</h3>
-                      <p className="text-sm text-[#777]">{leftCard.city || ''}{leftCard.city && leftCard.jobTitle ? ', ' : ''}{leftCard.jobTitle || ''}</p>
-
-                      {leftTags.length > 0 && (
-                        <div className="flex flex-wrap gap-2 mt-2 mb-3">
-                          {leftTags.map((t,i)=> (
-                            <span
-                              key={i}
-                              className={`px-3 py-1 rounded-full text-sm ${['Музыка','Природа','Волейбол'].includes(t) ? ' text-[#806e0a] bg-white' : 'bg-[#fff4f0] text-[#ff6b44] border border-[rgba(255,122,80,0.08)]'}`}
-                            >
-                              {t}
-                            </span>
-                          ))}
+                    <div className="p-6 h-full flex flex-col">
+                        <div className="w-[180px] h-[180px] self-center rounded-full overflow-hidden mb-4 bg-gray-200">
+                             <img src={resolveAvatarUrl(leftCard.avatarUrl)} className="w-full h-full object-cover" alt="" />
                         </div>
-                      )}
-
-                      <p className="text-sm text-[#444] leading-6 h-[80px] overflow-hidden">{leftCard.bio}</p>
+                        <div className="text-center">
+                            <h3 className="text-xl font-bold">{leftCard.firstName}</h3>
+                            <p className="text-sm text-gray-500 line-clamp-3">{leftCard.bio}</p>
+                        </div>
                     </div>
-                  </article>
                 )}
+             </div>
 
-                <article
-                  onTransitionEnd={handleAnimationEnd}
-                  className={`  rounded-md absolute w-[420px] bg-white mt-0 px-7 pt-0 pb-[70px] text-left transition-transform ${usingDemo ? 'z-40' : 'z-20'} -translate-y-10`}
-                    style={{
-                      transition: 'transform 200ms',
-                    transform: isAnimating
-                      ? (animDirection === 'left'
-                          ? 'translateX(0px) translateY(-10px) rotateY(25deg) scale(0.82)'
-                          : 'translateX(0px) translateY(-10px) rotateY(-25deg) scale(0.82)')
-                      : 'translateX(0) translateY(0) rotateY(0) scale(1)',
-                    opacity: isAnimating ? 0 : 1,
-                    transformStyle: 'preserve-3d',
-                    backfaceVisibility: 'hidden'
-                  }}
-                >
-                  <div className="  w-[300px] h-[160px] rounded-t-sm overflow-hidden mx-auto  rounded-b-full   flex items-bottom justify-center shadow-md">
-                    <img className="w-[340px] h-[260px] object-cover border-4 border-white  block -translate-y-[6px]" src={resolveAvatarUrl(card.avatarUrl)} onError={withAvatarFallback()} alt="avatar" />
-                  </div>
-                  <div className="pt-4">
-                    <h2 className="text-xl font-semibold">{card.firstName} {card.age ? `, ${card.age}` : ''}</h2>
-                    <p className="text-sm text-[#777] mb-2">{card.city || ''}{card.city && card.jobTitle ? ', ' : ''}{card.jobTitle || ''}</p>
+             {/* Right Card (Blurred) */}
+             <div 
+                onClick={next}
+                className={`absolute right-0 top-1/2 -translate-y-1/2 w-[340px] h-[500px] bg-white rounded-[30px] shadow-lg opacity-40 blur-[2px] transform scale-90 transition-all duration-300 cursor-pointer z-10 hover:opacity-60 ${!rightCard ? 'hidden' : ''}`}
+             >
+                {rightCard && (
+                    <div className="p-6 h-full flex flex-col items-center">
+                        <div className="w-[180px] h-[180px] rounded-full overflow-hidden mb-4 bg-gray-200 mask-top-semicircle" style={{ maskImage: 'linear-gradient(to bottom, black 80%, transparent 100%)' }}>
+                            {/* Note: The mask styling is an approximation. If precise semicircle cut is needed, we'd use SVG mask or clip-path */}
+                             <img src={resolveAvatarUrl(rightCard.avatarUrl)} className="w-full h-full object-cover" alt="" />
+                        </div>
+                        <div className="text-center w-full">
+                            <h3 className="text-xl font-bold truncate">{rightCard.firstName}</h3>
+                            <div className="flex justify-center gap-1 mt-2">
+                                {(getTags(rightCard) || []).slice(0, 2).map((t, i) => (
+                                    <span key={i} className="text-[10px] border border-[#FF6B35] text-[#FF6B35] px-2 py-0.5 rounded-lg">{t}</span>
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+                )}
+             </div>
 
-                    {cardTags.length > 0 && (
-                      <div className="  flex flex-wrap gap-2 mt-2 mb-4">
-                        {cardTags.map((t,i)=> (
-                            <span
-                              key={i}
-                              className={`font-['TT_Norms_Pro'] font-bold px-3 py-1 rounded-md text-sm ${['Музыка','Природа','Волейбол'].includes(t) ? 'border-2 border-[#BDBDBD] text-[#ff6b44] bg-white' : ' text-[#ff6b44] border border-[#BDBDBD]'}`}
-                            >
-                              {t}
-                            </span>
-                        ))}
-                      </div>
+             {/* Main Center Card */}
+             {card && (
+                 <div className="relative z-30 w-[440px] bg-white rounded-[40px] shadow-2xl pb-10 text-center flex flex-col items-center transition-all duration-300">
+                    
+                    {/* Top Image Section - Semicircle Cutout Effect */}
+                    <div className="w-full h-[220px] relative mb-4">
+                        {/* Background white card shape is handled by parent div which has rounded corners. 
+                            We need the image to "pop out" or be a semicircle at the top. 
+                            The screenshot shows a large Circle image at the top center. 
+                            Let's mimic the exact provided screenshot: Image is a Semi-Circle at the very top edge? 
+                            Actually it looks like a circle masked by the card top or sitting on top. 
+                            The user said "make it start like this" and attached a screenshot where image is a semicircle at top.
+                        */}
+                        <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-[60px] w-[280px] h-[280px] rounded-full overflow-hidden border-8 border-white shadow-sm z-20 bg-gray-100">
+                             <img 
+                                src={resolveAvatarUrl(card.avatarUrl)} 
+                                onError={withAvatarFallback()} 
+                                alt={card.firstName} 
+                                className="w-full h-full object-cover" 
+                                onClick={() => navigate(`/user/${card.id}`)}
+                            />
+                        </div>
+                        {/* Spacer for the content below the image which pushes it down */}
+                    </div>
+
+                    <div className="px-8 flex flex-col items-center w-full pt-6">
+                        <h2 className="text-[32px] font-bold mb-1 font-tt-norms leading-none">{card.firstName}</h2>
+                        <p className="text-[#645D59] text-[16px] mb-4 font-medium">
+                            {card.city || 'Город не указан'}{card.age ? `, ${card.age} лет` : ''}, {card.jobTitle || 'Профессия'}
+                        </p>
+
+                        {/* Tags */}
+                        <div className="flex flex-wrap justify-center gap-2 mb-6 w-full">
+                            {cardTags.map((t, i) => (
+                                <span key={i} className="border border-[#FF6B35] text-[#FF6B35] px-4 py-1.5 rounded-xl text-[14px] font-bold bg-white">
+                                    {t}
+                                </span>
+                            ))}
+                        </div>
+
+                        {/* Bio */}
+                        <p className="text-[#1A1A1A] text-[16px] leading-relaxed mb-8 line-clamp-6 text-center w-full">
+                            {card.bio}
+                        </p>
+
+                        {/* Buttons */}
+                        <div className="flex items-center gap-6 justify-center w-full pb-2">
+                            <button className="text-[#FF6B35] hover:scale-110 transition bg-transparent border-none cursor-pointer p-2" onClick={() => navigate(`/user/${card.id}`)}>
+                                <i className="bi bi-person text-[36px]"></i>
+                            </button>
+                            
+                            <button className="text-[#FF6B35] hover:scale-110 transition bg-transparent border-none cursor-pointer p-2" onClick={()=> toggleLike(card.id)}>
+                                {likedSet.has(card.id) || card.isLikedByMe ? (
+                                    <i className="bi bi-heart-fill text-[36px]"></i>
+                                ) : (
+                                    <i className="bi bi-heart text-[36px]"></i>
+                                )}
+                            </button>
+
+                            <button className="text-[#FF6B35] hover:scale-110 transition bg-transparent border-none cursor-pointer p-2" onClick={() => markNotInterested(card.id)}>
+                                <div className="relative w-9 h-9">
+                                    {/* Custom crossed heart */}
+                                    <svg viewBox="0 0 24 24" width="36" height="36" stroke="currentColor" fill="none" strokeWidth="1.5" className="text-[#FF6B35]">
+                                        <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
+                                        <line x1="4" y1="20" x2="20" y2="4" stroke="currentColor" strokeWidth="1.5" />
+                                    </svg>
+                                </div>
+                            </button>
+                        </div>
+                    </div>
+
+                    {/* Navigation Arrows - Using absolute positioning relative to the container */}
+                    
+                    {index > 0 && (
+                        <button 
+                            onClick={prev} 
+                            disabled={isAnimating}
+                            className="absolute -left-[100px] top-1/2 -translate-y-1/2 w-[60px] h-[60px] bg-[#FF6B35] rounded-full text-white flex items-center justify-center shadow-lg hover:bg-[#e55a2b] transition z-50 cursor-pointer border-none"
+                        >
+                            <i className="bi bi-arrow-left text-[28px]"></i>
+                        </button>
                     )}
 
-                    <p className="font-['TT_Norms_Pro']   text-mb text-[#1A1A1A] leading-6 h-auto overflow-hidden mb-3">{card.bio}</p>
-
-                    
-                    <div className="absolute left-1/2 transform -translate-x-1/2 bottom-4 flex gap-4">
-                      <button className="w-14 h-14   rounded-full bg-white text-[#FF6B35] flex items-center justify-center text-2xl" onClick={() => navigate(`/user/${card.id}`)}><i className="bi bi-person "/></button>
-                      {(() => {
-                        const liked = !!card?.isLikedByMe || likedSet.has(card.id);
-                        const anim = likeAnimatingId === card.id;
-                        return (
-                          <button onClick={()=> toggleLike(card.id)} className="w-14 h-14 rounded-full bg-white border border-[rgba(44,44,44,0.06)] flex items-center justify-center text-xl">
-                            <i className={`${liked ? 'bi bi-heart-fill' : 'bi bi-heart'} ${liked ? 'text-[#FF6B35]' : 'text-[#FF6B35]'} transform transition-transform duration-200 ${anim ? 'scale-125' : 'scale-100'}`} />
-                          </button>
-                        );
-                      })()}
-                      <button className="w-14 h-13 mb-1 flex items-center justify-center" aria-label="Перечеркнутое сердце">
-                        <svg viewBox="0 0 24 24" width="30" height="30" className="text-[#FF6B35]">
-                          <path d="M12.1 21.35l-1.1-1.02C5.14 15.36 2 12.28 2 8.5 2 6 3.99 4 6.5 4c1.74 0 3.41 1.01 4.1 2.44C11.09 
-                          5.01 12.76 4 14.5 4 17.01 4 19 6 19 8.5c0 3.78-3.14 6.86-8.9 11.83l-1 1.02z" 
-                          fill="none" stroke="currentColor" strokeWidth=""/>
-                          <line x1="4" y1="20" x2="20" y2="4" stroke="currentColor" strokeWidth="" strokeLinecap="round" />
-                        </svg>
-                      </button>
-                    </div>
-                  </div>
-                </article>
-
-                {rightCard && (
-                  <article
-                    className="absolute w-[360px] top-9 -right-40 opacity-90 filter blur-sm scale-95 translate-y-3 bg-white rounded-xl p-6 text-left shadow-lg"
-                      style={{
-                        transition: 'transform 260ms ease, opacity 260ms ease',
-                      transform: isAnimating && animDirection === 'right'
-                        ? 'translateX(-80px) translateY(-6px) rotateY(6deg) scale(1)'
-                        : 'translateX(0) translateY(3px) rotateY(10deg) scale(0.95)',
-                      opacity: isAnimating && animDirection === 'right' ? 1 : 0.9,
-                      zIndex: isAnimating && animDirection === 'right' ? 30 : undefined,
-                      transformStyle: 'preserve-3d',
-                      backfaceVisibility: 'hidden'
-                    }}
-                  >
-                    <div className="w-[180px] h-[110px] overflow-hidden mx-auto rounded-t-none rounded-b-full flex items-center justify-center shadow-md">
-                      <img className="w-[220px] h-[220px] object-cover border-4 border-white block -translate-y-[40px]" src={resolveAvatarUrl(rightCard.avatarUrl)} onError={withAvatarFallback()} alt="avatar" />
-                    </div>
-                    <div className="pt-3">
-                      <h3 className="text-base font-semibold">{rightCard.firstName}{rightCard.age ? `, ${rightCard.age}` : ''}</h3>
-                      <p className="text-sm text-[#777]">{rightCard.city || ''}{rightCard.city && rightCard.jobTitle ? ', ' : ''}{rightCard.jobTitle || ''}</p>
-
-                      {rightTags.length > 0 && (
-                        <div className="flex flex-wrap gap-2 mt-2 mb-3">
-                          {rightTags.map((t,i)=> (
-                            <span
-                              key={i}
-                              className={`font-['TT_Norms_Pro'] font-bold px-3 py-1 rounded-md text-sm ${['Музыка','Природа','Волейбол'].includes(t) ? 'border-2 border-[#BDBDBD] text-[#ff6b44] bg-white' : ' text-[#ff6b44] border border-[#BDBDBD]'}`}
-                            >
-                              {t}
-                            </span>
-                          ))}
-                        </div>
-                      )}
-
-                      <p className="text-sm text-[#444] leading-6 h-[80px] overflow-hidden">{rightCard.bio}</p>
-                    </div>
-                  </article>
-                )}
-
-                {/* floating right arrow (visible over blurred card) */}
-                <button onClick={next} disabled={isAnimating} className="absolute -right-20 top-1/2 transform -translate-y-1/2 w-12 h-12 rounded-full bg-[#ff7a50] text-white flex items-center justify-center shadow-lg z-40">
-                  <i className="bi bi-arrow-right"/>
-                </button>
-
-                {/* floating left arrow */}
-                <button onClick={prev} disabled={isAnimating} className="absolute -left-20 top-1/2 transform -translate-y-1/2 w-12 h-12 rounded-full bg-[#ff7a50] text-white flex items-center justify-center shadow-lg z-40">
-                  <i className="bi bi-arrow-left"/>
-                </button>
-              </div>
-            </>
-          )}
-        </div>
-
+                    <button 
+                        onClick={next} 
+                        disabled={isAnimating}
+                        className="absolute -right-[100px] top-1/2 -translate-y-1/2 w-[60px] h-[60px] bg-[#FF6B35] rounded-full text-white flex items-center justify-center shadow-lg hover:bg-[#e55a2b] transition z-50 cursor-pointer border-none"
+                    >
+                        <i className="bi bi-arrow-right text-[28px]"></i>
+                    </button>
+                 </div>
+             )}
+          </div>
+        )}
       </main>
       <Footer/>
     </div>

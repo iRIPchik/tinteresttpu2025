@@ -20,20 +20,22 @@ const faqData = [
 ];
 
 function FAQSection() {
-  const [openIndex, setOpenIndex] = useState(null);
+  const [openIndices, setOpenIndices] = useState([]);
 
   const handleToggle = (idx) => {
-    setOpenIndex(openIndex === idx ? null : idx);
+    setOpenIndices((prev) => 
+      prev.includes(idx) ? prev.filter((i) => i !== idx) : [...prev, idx]
+    );
   };
 
   return (
-    <div className="w-full bg-[#FFF8F5] py-10 mt-10 border-t border-[#FF6B35]">
-      <div className="max-w-3xl mx-auto px-4">
+    <div className="w-full bg-[#FFFAF5] pt-14  ">
+      <div className=" w-[82%] mx-auto px-0">
         <h2 className="text-2xl md:text-3xl font-bold font-tt-norms text-[#2A2422] ">У тебя остались какие-либо вопросы?</h2>
         <p className="text-[#2A2422]  font-tt-norms mb-6">Прочитай популярные ответы ниже</p>
         <div className="grid md:grid-cols-2 gap-6">
           {faqData.map((item, idx) => {
-            const isOpen = openIndex === idx;
+            const isOpen = openIndices.includes(idx);
             return (
               <div key={idx} className="">
                 <button
@@ -58,7 +60,7 @@ function FAQSection() {
                   {item.question}
                 </button>
                 {isOpen && (
-                  <div className="  pl-12 py-2 text-[#1A1A1A] text-[15px] font-highway font-highway-light font-light bg-[#FFF8F5]">{item.answer}</div>
+                  <div className="  pl-12 py-2 text-[#1A1A1A] text-[15px] font-tt-norms font-light bg-[#FFF8F5]">{item.answer}</div>
                 )}
               </div>
             );

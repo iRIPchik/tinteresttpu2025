@@ -25,6 +25,7 @@ function NewQuestionnaire() {
   const navigate = useNavigate();
 
   useEffect(() => {
+    window.scrollTo(0, 0);
     const answers = onboardingStorage.getAnswers();
     if (answers && answers[1]) {
       setSelectedInterests(answers[1]);
@@ -37,38 +38,38 @@ function NewQuestionnaire() {
     if (selectedInterests.includes(id)) {
       setSelectedInterests(selectedInterests.filter(item => item !== id));
     } else {
-      if (selectedInterests.length < 5) {
-        setSelectedInterests([...selectedInterests, id]);
-      }
+      setSelectedInterests([...selectedInterests, id]);
     }
   };
 
   return (
     <div className="bg-[#FFFBF5] min-h-screen flex flex-col font-['TT_Norms_Pro']">
       <Header_Que />
-      <main className="flex-1 py-10 px-5 flex justify-center">
-        <div className="max-w-[1200px] w-full relative">
-            <div className="mb-8">
-                <Link to="/edit-profile" className="text-[#2A2422] no-underline flex items-center gap-2 text-sm font-medium hover:text-[#1A1A1A]">
-                    <i className="bi bi-arrow-left"></i> Назад
-                </Link>
-            </div>
-            <h1 className="text-center text-[32px] font-bold text-[#2C2C2C] mb-12">
+      <main className="flex-1 flex justify-center">
+        <div className=" flex-grow w-full max-w-[82%] mx-auto  ">
+         {/* Back Button */}
+         
+        <button onClick={() => navigate(-1)} className="text-[#645D59] text-[16px] flex items-center gap-2 hover:text-[#FF6B35] transition w-fit bg-transparent border-none cursor-pointer">
+           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" className="rotate-0">
+                <path d="M19 12H5M5 12L12 19M5 12L12 5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+           </svg>
+           Назад
+         </button>
+            <h1 className="text-center text-[30px] font-bold text-[#2C2C2C] mb-6">
                 Какое направление досуга тебе ближе?
             </h1>
 
           
 
-            <div className="flex flex-wrap justify-center gap-4 max-w-[1000px] mx-auto mb-20">
+            <div className="flex flex-wrap justify-center items-center gap-4 max-w-[1000px] mx-auto mb-4 ">
                 {interests.map(interest => (
                     <button
                         key={interest.id}
                         onClick={() => toggleInterest(interest.id)}
-                        style={{ color: selectedInterests.includes(interest.id) ? '#9B2602' : '#333' }}
-                        className={`px-8 py-4 rounded-lg text-lg font-medium transition-colors border border-[#E0E0E0] cursor-pointer
+                        className={`px-3 py-3 rounded-lg text-lg font-tt-norms-pro transition-colors border border-[#E0E0E0] cursor-pointer whitespace-pre-line leading-tight text-center h-auto
                             ${selectedInterests.includes(interest.id) 
-                                ? 'bg-[#FF9E7D] border-[#FF9E7D]' 
-                                : 'bg-[#FCFCFC] hover:bg-gray-50'
+                                ? 'bg-[rgba(255,107,53,0.7)] border-[#FF6B35] text-[#1A1A1A]' 
+                                : 'bg-[#FCFCFC] hover:bg-gray-50 text-[#1A1A1A]'
                             }`}
                     >
                         {interest.label}
@@ -77,7 +78,7 @@ function NewQuestionnaire() {
             </div>
 
             <div className="flex justify-between items-start">
-                <div className="ml-12 w-[400px]">
+                <div className=" w-[300px]">
                      {/* Placeholder for the illustration */}
                     <img 
                         src={photo1}
@@ -86,14 +87,22 @@ function NewQuestionnaire() {
                     />
                 </div>
 
-                <div className="flex items-center gap-6 mt-10">
-                    <span className={`${selectedInterests.length >= 1 ? 'text-[#666]' : 'text-[#9B2602]'} font-medium`}>
-                        Выберите минимум 1 вариант ответа
+                <div className="flex items-center gap-6 ">
+                    <span className={`${selectedInterests.length >= 1 ? 'font-tt-norms-pro text-[rgba(130, 130, 130, 0.8)]' : 'text-[rgba(130, 130, 130, 0.8)]'} font-medium`}>
+                        Выберите от&nbsp;1 или более вариантов ответа
                     </span>
-                    <button onClick={() => {
-                      onboardingStorage.setAnswer(1, selectedInterests);
-                      navigate('/questionnaire-step-2');
-                    }} className="bg-[#FF5722] text-white px-12 py-3 rounded-lg text-lg font-bold hover:bg-[#F4511E] transition-colors border-none cursor-pointer no-underline">
+                    <button 
+                        disabled={selectedInterests.length === 0}
+                        onClick={() => {
+                          onboardingStorage.setAnswer(1, selectedInterests);
+                          navigate('/questionnaire-step-2');
+                        }} 
+                        className={`px-10 py-3 rounded-lg text-lg font-bold transition-colors border-none cursor-pointer no-underline
+                          ${selectedInterests.length === 0 
+                            ? 'bg-gray-300 text-gray-500 cursor-not-allowed' 
+                            : 'bg-[#FF6B35] text-[#FFFAF5] hover:bg-[#F4511E]'
+                          }`}
+                    >
                       Далее
                     </button>
                 </div>

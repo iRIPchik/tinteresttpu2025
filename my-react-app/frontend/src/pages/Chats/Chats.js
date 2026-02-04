@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import Footer from '../../components/Footer';
 import 'bootstrap-icons/font/bootstrap-icons.css';
 import { FRONT_DEFAULT_AVATAR, resolveAvatarUrl } from '../../utils/avatar';
@@ -186,6 +186,7 @@ const buildMessageRows = (messages) => {
 };
 
 function Chats() {
+  const navigate = useNavigate();
   const location = useLocation();
   const [isLiked, setIsLiked] = useState(true);
   const [showBlockModal, setShowBlockModal] = useState(false);
@@ -696,9 +697,9 @@ function Chats() {
       <main className="flex-1 py-6 px-4 flex justify-center">
         <div className="max-w-[1100px] w-full relative">
             <div className="mb-3">
-                <Link to="/" className="text-[#333] no-underline flex items-center gap-2 text-sm font-medium hover:opacity-70">
+                <button onClick={() => navigate(-1)} className="text-[#333] no-underline flex items-center gap-2 text-sm font-medium hover:opacity-70 bg-transparent border-none cursor-pointer p-0">
                     <i className="bi bi-arrow-left"></i> Назад
-                </Link>
+                </button>
             </div>
 
             <div className="flex h-[600px] gap-5">

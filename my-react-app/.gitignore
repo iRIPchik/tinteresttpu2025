@@ -1,0 +1,9 @@
+bin/
+obj/
+node_modules/
+.vs/
+*.user
+*.suo
+.DS_Store
+thumbs.db
+desktop.ini

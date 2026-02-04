@@ -6,13 +6,6 @@ module.exports = {
     extend: {
       fontFamily: {
         'tt-norms': ['TT Norms Pro', 'sans-serif'],
-        'highway': ['PF Highway Sans Pro', 'Arial', 'sans-serif'],
-      },
-      fontWeight: {
-        'highway-light': 300,
-        'highway-regular': 400,
-        'highway-medium': 500,
-        'highway-bold': 700,
       },
       height: {
         'app-logo': '380px',

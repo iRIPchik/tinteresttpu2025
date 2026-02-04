@@ -5,74 +5,62 @@ import ok from './ok.png'
 
 function Footer() {
   return (
-    <footer className="w-full flex justify-center pt-10 bg-transparent">
-      <div className="w-full max-w-[1100px] bg-[#FFE9D7] rounded-lg border border-[#F1E0D6] p-7 flex flex-col md:flex-row justify-between gap-6">
+    <footer className="w-full flex justify-center pt-14 bg-[#FFFAF5] ">
+      <div className=" w-[82%] max-w-[1200px] bg-[#FFE9D7] rounded-t-md px-12 py-4 flex flex-col">
         
-        {/* Left Side */}
-        <div className="flex flex-col items-start max-w-full md:max-w-[40%]">
-          {/* Logo */}
-          <div className="flex flex-row items-center mb-6">
-            <span className="text-[#FF6B35] text-[20px] font-tt-norms font-bold">T</span>
-            <span className="text-[#2A2422] text-[20px] font-tt-norms font-bold">-Interest</span>
-          </div>
-
-          {/* Navigation Links */}
-          <div className="flex gap-8 mb-6 flex-wrap">
-            <a href="/" className="text-[#2A2422] text-[14px] font-tt-norms font-bold hover:text-[#FF6B35] underline underline-offset-2">Главная</a>
-            <a href="/chats" className="text-[#2A2422] text-[14px] font-tt-norms font-bold hover:text-[#FF6B35] underline underline-offset-2">Чаты</a>
-            <a href="/feed" className="text-[#2A2422] text-[14px] font-tt-norms font-bold hover:text-[#FF6B35] underline underline-offset-2">Лента</a>
-            <a href="/search" className="text-[#2A2422] text-[14px] font-tt-norms font-bold hover:text-[#FF6B35] underline underline-offset-2">Поиск</a>
-            <a href="/likes" className="text-[#2A2422] text-[14px] font-tt-norms font-bold hover:text-[#FF6B35] underline underline-offset-2">Симпатии</a>
-          </div>
-
-          {/* Cookie Text */}
-          <p className="text-[#2A2422] text-[14px] font-tt-norms font-normal mb-4 leading-relaxed w-[950px]">
-            АНО «T-Interest» использует файлы «cookie», с целью персонализации сервисов и повышения удобства пользования веб-сайтом. «Cookie» представляют собой небольшие файлы, содержащие информацию о предыдущих посещениях веб-сайта
-          </p>
-
-          {/* Email */}
-          <p className="text-[#2A2422] text-[14px] font-tt-norms font-normal mb-6">
-            По всем вопросам обращайся на <a href="mailto:tinterest@tbank.ru" className="underline underline-offset-2">tinterest@tbank.ru</a>
-          </p>
-
-          <div className="w-[1060px] h-px bg-[#1A1A1A] my-2" />
-
-          {/* Copyright */}
-          <p className="text-[#2A2422] text-[14px] font-tt-norms font-normal mt-2">
-            © 2025, АНО «T-Interest». Все права защищены
-          </p>
+        {/* Top Section: Logo */}
+        <div className="mb-2">
+             <div className="flex items-center text-[24px] font-bold font-tt-norms">
+                <span className="text-[#FF6B35]">T</span>
+                <span className="text-[#1A1A1A]">-Interest</span>
+             </div>
         </div>
 
-        {/* Right Side */}
-        <div className="flex flex-col items-start md:items-end justify-between mt-10 md:mt-0">
-          {/* Phone Info */}
-          <div className="text-left md:text-right">
-            <p className="text-[#2A2422] text-[20px] font-tt-norms font-bold mb-1">
-              8 800 555 35 35 или 555
-            </p>
-            <p className="text-[#2A2422] text-[14px] font-tt-norms font-normal">
-              Бесплатно для звонков по России
-            </p>
-          </div>
-
-          {/* Social Icons */}
-          <div className="flex gap-3 mt-30">
-            <div className=" flex gap-3 self-end mt-10">
-               {/* VK Icon */}
-               <a href="#" className=" w-[50px] h-[50px]  rounded flex items-center justify-center text-white pt-8 mt-20">
-                 <img src={vk} alt="VK" className="w-[30px] h-[30px] opacity-70 object-contain" />
-               </a>
-               {/* Telegram Icon */}
-               <a href="#" className="w-[50px] h-[50px]  rounded flex items-center justify-center text-white pt-8 mt-20">
-                 <img src={tg} alt="Telegram" className="w-[30px] h-[30px] opacity-70 object-contain" />
-               </a>
-               {/* OK Icon */}
-               <a href="#" className="w-[50px] h-[50px]  rounded flex items-center justify-center text-white pt-8 mt-20">
-                 <img src={ok} alt="OK" className="w-[30px] h-[30px] opacity-70 object-contain" />
-               </a>
-          </div>
+        {/* Navigation Links & Phone */}
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-2">
+            <div className="flex flex-wrap gap-x-12 gap-y-2 mb-4 md:mb-0">
+                 <a href="/" className="text-[#1A1A1A] text-[14px] font-bold font-tt-norms underline decoration-1 underline-offset-4 hover:text-[#FF6B35]">Главная</a>
+                 <a href="/chats" className="text-[#1A1A1A] text-[14px] font-bold font-tt-norms underline decoration-1 underline-offset-4 hover:text-[#FF6B35]">Чаты</a>
+                 <a href="/feed" className="text-[#1A1A1A] text-[14px] font-bold font-tt-norms underline decoration-1 underline-offset-4 hover:text-[#FF6B35]">Лента</a>
+                 <a href="/search" className="text-[#1A1A1A] text-[14px] font-bold font-tt-norms underline decoration-1 underline-offset-4 hover:text-[#FF6B35]">Поиск</a>
+                 <a href="/likes" className="text-[#1A1A1A] text-[14px] font-bold font-tt-norms underline decoration-1 underline-offset-4 hover:text-[#FF6B35]">Симпатии</a>
+            </div>
+            
+            <div className="text-left md:text-right">
+                <p className="text-[#1A1A1A] text-[14px] font-bold font-tt-norms ">
+                    8 (800) 555-35-35 <span className="font-normal text-[14px]">или</span> 555
+                </p>
+                <p className="text-[#1A1A1A] text-[14px] font-tt-norms">
+                   Бесплатно для звонков по России
+                </p>
+            </div>
         </div>
-</div>
+
+        {/* Text Section: Cookie + Email */}
+        <div className="mb-2">
+             <p className="text-[#1A1A1A] text-[14px] leading-relaxed font-tt-norms max-w-5xl mb-4 font-normal">
+                АНО «T-Interest» использует файлы «cookie», с целью персонализации сервисов и повышения удобства пользования веб-сайтом. «Cookie» представляют собой небольшие файлы, содержащие информацию о предыдущих посещениях веб-сайта
+             </p>
+             <p className="text-[#1A1A1A] text-[14px] font-tt-norms font-normal">
+                По всем вопросам обращайся на <a href="mailto:tinterest@tbank.ru" className="underline underline-offset-2 hover:text-[#FF6B35]">tinterest@tbank.ru</a>
+             </p>
+        </div>
+
+        {/* Divider */}
+        <div className="w-full h-px bg-[#D6C1B5] mb-2"></div>
+
+        {/* Bottom Section: Copyright + Socials */}
+        <div className="flex flex-col md:flex-row justify-between items-center">
+            <p className="text-[#1A1A1A] text-[14px] font-tt-norms mb-4 md:mb-0">
+                 © 2026, АНО «T-Interest». Все права защищены
+            </p>
+            <div className="flex gap-3">
+                <a href="#" className="opacity-80 transition"><img src={vk} alt="VK" className="w-[32px] h-[32px]" /></a>
+                <a href="#" className="opacity-80 transition"><img src={tg} alt="TG" className="w-[32px] h-[32px]" /></a>
+                <a href="#" className="opacity-80 transition"><img src={ok} alt="OK" className="w-[32px] h-[32px]" /></a>
+            </div>
+        </div>
+
       </div>
     </footer>
   );

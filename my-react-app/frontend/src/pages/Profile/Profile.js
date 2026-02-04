@@ -9,11 +9,11 @@ import { resolveAvatarUrl, withAvatarFallback } from '../../utils/avatar';
 
 function Profile() {
   const navigate = useNavigate();
-  const [showLogoutModal, setShowLogoutModal] = useState(false);
-  const [showStorage, setShowStorage] = useState(false);
   const [userData, setUserData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [friendsCount, setFriendsCount] = useState(null);
+  const [showPhotoMenu, setShowPhotoMenu] = useState(false);
+  const [showLogoutModal, setShowLogoutModal] = useState(false);
 
   useEffect(() => {
     const fetchProfile = async () => {
@@ -78,6 +78,10 @@ function Profile() {
   }, [navigate]);
 
   const handleLogout = () => {
+    setShowLogoutModal(true);
+  };
+
+  const confirmLogout = () => {
     localStorage.removeItem('token');
     localStorage.removeItem('user');
     navigate('/log_in');
@@ -87,120 +91,187 @@ function Profile() {
     return <div className="flex justify-center items-center min-h-screen">Загрузка...</div>;
   }
 
-  const storageSnapshot = {
-    firstName: localStorage.getItem('firstName'),
-    lastName: localStorage.getItem('lastName'),
-    username: localStorage.getItem('username'),
-    email: localStorage.getItem('email'),
-    token: localStorage.getItem('token'),
-    onboarding: localStorage.getItem('onboarding_answers_v1')
-  };
-
-  // Используем данные с сервера или дефолтные значения, если поле пустое
-  const firstName = userData?.firstName || "Имя";
-  const lastName = userData?.lastName || "Фамилия";
-  const username = userData?.nickname || "nickname";
-  const email = userData?.email || "email@example.com";
-  const city = userData?.city || "Город";
-  const profession = userData?.jobTitle || "Профессия";
-  const birthDate = userData?.birthDate || "Дата рождения";
-  const bio = userData?.bio || "Описание";
+  const firstName = userData?.firstName || "";
+  const lastName = userData?.lastName || "";
+  const birthDate = userData?.birthDate ? new Date(userData.birthDate).toLocaleDateString('ru-RU') : "";
+  
+  // Safe avatar resolution
   const avatarUrl = userData?.avatarUrl ? resolveAvatarUrl(userData.avatarUrl) : Фото_профиль;
 
+  // Use photos from user data if available, or fallbacks if empty
+  // Assuming the API returns a list of photo URLs in userData.photos
+  // If not, we simulate a list if 'userData' is present but has no photos for demo purposes?
+  // User asked "Other photos will come...". Let's try to map real photos.
+  
+  // Logic to show photos
+  const allPhotos = (userData?.photos || []).map(p => {
+    if (typeof p === 'string') return resolveAvatarUrl(p);
+    return resolveAvatarUrl(p.url || p.Url);
+  });
+  
+  // displayPhotos should be empty if there are no photos, 
+  // OR if we want to show placeholders, we should use a flag. 
+  // User requested "white background" instead of gray placeholders if empty,
+  // or just hidden if completely empty?
+  // "когда в профиле нет фотографий то в данном разделе они не отображаются и даже вот эти фото" 
+  // -> implies they want to see empty slots but NOT gray silhouettes.
+  // "убери вообще эти фотографии и вместо них белый фон" -> implies white placeholders.
+  
+  const displayPhotos = allPhotos.length > 0 ? allPhotos.slice(0, 5) : Array(5).fill(null); 
+  const extraPhotosCount = Math.max(0, allPhotos.length - 5);
+
+  // Extract interests from onboarding data
+  const interests = (userData?.onboarding && userData.onboarding.length > 0)
+      ? userData.onboarding.flatMap(q => q.selected?.map(s => s.text) || [])
+      : [];
+
+  const description = userData?.description || userData?.bio || "";
+
+
   return (
-    <div className="bg-[#FFFBF5] min-h-screen flex flex-col font-['TT_Norms_Pro']">
-      <Header_Prof/>
-      <main className="flex-1 flex flex-col items-center py-10 px-4">
-        <h1 className="text-[40px] font-bold text-[#2C2C2C] mb-12">Личный кабинет</h1>
-        
-        <div className="flex gap-20 max-w-[1200px] w-full items-start justify-center">
-            <div className="w-auto shrink-0 pt-[68px] relative">
-                {/* Main Image */}
-                <div className="ml-12 relative z-10 w-[339px] h-[322px] rounded-xl overflow-hidden shadow-xl border-4 border-white bg-white">
-                    <img src={avatarUrl} alt="Profile" className="w-full h-full object-cover" 
-                         onError={withAvatarFallback(Фото_профиль)} />
-                </div>
+    <div className="bg-[#FFFAF5] min-h-screen flex flex-col font-tt-norms text-[#1A1A1A]">
+      <Header_Prof />
+      
+      <div className=" flex-grow w-full max-w-[82%] mx-auto">
+         {/* Back Button */}
+         <button onClick={() => navigate(-1)} className="text-[#645D59] text-[16px] flex items-center gap-2 hover:text-[#FF6B35] transition w-fit mb-6 bg-transparent border-none cursor-pointer">
+           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M19 12H5M5 12L12 19M5 12L12 5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+           </svg>
+           Назад
+         </button>
+
+         <div className="flex flex-col lg:flex-row gap-6 items-start">
+            {/* Left Column - Fixed Width */}
+            <div className="w-full lg:w-[340px] bg-white rounded-[30px] p-8 shadow-sm flex flex-col gap-4 flex-shrink-0">
+               <div className="w-full aspect-square rounded-2xl overflow-hidden shadow-sm relative bg-gray-200">
+                   <img 
+                      src={avatarUrl} 
+                      alt="Avatar" 
+                      className="w-full h-full object-cover"
+                      onError={(e) => { e.target.onerror = null; e.target.src = Фото_профиль; }} 
+                   />
+               </div>
+               
+               <Link to="/edit-profile" className="flex font-tt-norms items-center justify-center gap-2 text-[#FF6B35] text-[16px] font-bold hover:opacity-80 transition w-full">
+                   <svg width="16" height="16" viewBox="0 0 23 22" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path d="M17.4588 0.20197C17.5256 0.137948 17.6049 0.0871543 17.6922 0.0524969C17.7795 0.0178396 17.8731 0 17.9677 0C18.0622 0 18.1558 0.0178396 18.2431 0.0524969C18.3305 0.0871543 18.4098 0.137948 18.4765 0.20197L22.7888 4.32679C22.8558 4.39065 22.9089 4.46651 22.9451 4.55003C22.9813 4.63355 23 4.72309 23 4.81352C23 4.90394 22.9813 4.99348 22.9451 5.077C22.9089 5.16052 22.8558 5.23639 22.7888 5.30025L8.41448 19.0496C8.3455 19.1152 8.26335 19.1666 8.17299 19.2009L0.985803 21.9508C0.855192 22.0008 0.712109 22.013 0.574293 21.986C0.436477 21.9589 0.309988 21.8938 0.210508 21.7986C0.111028 21.7035 0.0429317 21.5825 0.0146609 21.4507C-0.0136098 21.3189 -0.000811566 21.182 0.051469 21.0571L2.92634 14.1824C2.96218 14.0959 3.01597 14.0173 3.08446 13.9514L17.4588 0.20197ZM16.1091 3.43858L19.4051 6.59132L21.2637 4.81352L17.9677 1.66078L16.1091 3.43858ZM18.3889 7.5634L15.0928 4.41066L5.74947 13.3478V13.7506H6.46819C6.6588 13.7506 6.84161 13.8231 6.9764 13.952C7.11118 14.0809 7.18691 14.2558 7.18691 14.4381V15.1256H7.90562C8.09624 15.1256 8.27905 15.198 8.41384 15.3269C8.54862 15.4558 8.62434 15.6307 8.62434 15.813V16.5005H9.04551L18.3889 7.5634ZM4.35803 14.6787L4.20566 14.8245L2.00926 20.0781L7.50171 17.9772L7.65407 17.8314C7.51697 17.7824 7.39877 17.6946 7.31529 17.5796C7.23181 17.4646 7.18702 17.328 7.18691 17.188V16.5005H6.46819C6.27757 16.5005 6.09476 16.4281 5.95998 16.2992C5.82519 16.1702 5.74947 15.9954 5.74947 15.813V15.1256H5.03075C4.88439 15.1255 4.74155 15.0826 4.62134 15.0028C4.50112 14.9229 4.40926 14.8099 4.35803 14.6787Z" fill="#FF6B35"/>
+</svg>
+
+                   Редактировать профиль
+               </Link>
+
+               <div className="flex flex-col text-[14px]">
+                  <div className="flex justify-between items-start"> 
+                      <span className="font-bold text-[#2A2422]">Почта</span> 
+                      <span className="text-[#645D59] text-right truncate max-w-[180px]" title={userData?.email}>{userData?.email}</span> 
+                  </div>
+                  <div className="flex justify-between items-start"> 
+                      <span className="font-bold text-[#2A2422]">Телефон</span> 
+                      <span className="text-[#645D59] text-right">{userData?.phoneNumber}</span> 
+                  </div>
+                  <div className="flex justify-between items-start"> 
+                      <span className="font-bold text-[#2A2422]">Дата рождения</span> 
+                      <span className="text-[#645D59] text-right">{birthDate}</span> 
+                  </div>
+                  <div className="flex justify-between items-start"> 
+                      <span className="font-bold text-[#2A2422]">Профессия</span> 
+                      <span className="text-[#645D59] text-right">{userData?.jobTitle || userData?.profession}</span> 
+                  </div>
+                  <div className="flex justify-between items-start"> 
+                      <span className="font-bold text-[#2A2422]">Город</span> 
+                      <span className="text-[#645D59] text-right">{userData?.city}</span> 
+                  </div>
+               </div>
+
+               <button onClick={handleLogout} className="flex font-tt-norms items-center justify-center gap-2 text-[#671F05] text-[16px] font-bold hover:text-[#FF6B35] transition mt-2 w-full">
+                   <i className="bi bi-box-arrow-right text-[18px]"></i>
+                   Выйти из профиля
+               </button>
             </div>
 
-            <div className="flex-1">
-                <div className="flex justify-between items-center mb-6">
-                    <Link to="/edit-profile" className="bg-transparent border-none text-lg font-bold cursor-pointer flex items-center gap-2 text-[#2C2C2C] no-underline hover:text-[#FF7A50] transition-colors">
-                        <i className="bi bi-pencil"></i> Редактировать профиль
-                    </Link>
-                    <div className="relative">
-                      <div className="flex items-center gap-4">
-                        <button 
-                          onClick={() => setShowLogoutModal(!showLogoutModal)}
-                          className="bg-transparent border-none text-lg font-bold cursor-pointer flex items-center gap-2 text-[#C84630] hover:text-[#A03020] transition-colors"
-                        >
-                          <i className="bi bi-box-arrow-right"></i> Выйти из профиля
-                        </button>
-                      </div>
-                        {showLogoutModal && (
-                            <div className="absolute right-0 top-full mt-2 w-[300px] bg-white border border-[#E0E0E0] rounded-xl shadow-lg p-4 z-20">
-                                <p className="text-center text-xs font-bold text-[#2C2C2C] mb-3">Действительно хочешь выйти из профиля?</p>
-                                <div className="flex justify-center gap-14">
-                                    <button onClick={handleLogout} className="px-2 py-1.5 border border-[#C84630] text-[#C84630] rounded-md text-xs font-bold no-underline hover:bg-red-50 bg-transparent cursor-pointer">
-                                        Да
-                                    </button>
-                                    <button 
-                                        onClick={() => setShowLogoutModal(false)} 
-                                        className="px-3 py-1.5 bg-[#9B2602] text-white rounded-md text-xs font-bold border-none cursor-pointer hover:bg-[#7a1e01]"
-                                    >
-                                        Нет, остаться
-                                    </button>
-                                </div>
-                            </div>
-                        )}
-                        {showStorage && (
-                          <div className="absolute right-0 top-full mt-2 w-[360px] bg-white border border-[#E0E0E0] rounded-xl shadow-lg p-4 z-30">
-                            <div className="flex justify-between items-center mb-2">
-                              <strong>localStorage</strong>
-                              <button onClick={() => setShowStorage(false)} className="text-sm text-[#666]">Закрыть</button>
-                            </div>
-                            <pre className="text-xs max-h-[240px] overflow-auto">{JSON.stringify(storageSnapshot, null, 2)}</pre>
-                          </div>
-                        )}
-                    </div>
-                </div>
-                
-                <div className="flex flex-col gap-2 mb-10 max-w-[700px]">
-                    <div className="flex gap-4">
-                        <input type="text" value={firstName} readOnly className="flex-1 p-3 border border-[#E0E0E0] rounded-xl bg-[#FFF5F2] text-lg text-[#333] outline-none" />
-                        <input type="text" value={lastName} readOnly className="flex-1 p-3 border border-[#E0E0E0] rounded-xl bg-[#FFF5F2] text-lg text-[#333] outline-none" />
-                    </div>
-                    <div className="flex gap-4">
-                        <input type="text" value={username} readOnly className="flex-1 p-3 border border-[#E0E0E0] rounded-xl bg-[#FFF5F2] text-lg text-[#333] outline-none" />
-                        <input type="text" value={email} readOnly className="flex-1 p-3 border border-[#E0E0E0] rounded-xl bg-[#FFF5F2] text-lg text-[#333] outline-none" />
-                    </div>
-                    <div className="flex gap-4">
-                        <input type="text" value={city} readOnly className="flex-1 p-3 border border-[#E0E0E0] rounded-xl bg-[#FFF5F2] text-lg text-[#333] outline-none" />
-                        <input type="text" value={profession} readOnly className="flex-1 p-3 border border-[#E0E0E0] rounded-xl bg-[#FFF5F2] text-lg text-[#333] outline-none" />
-                    </div>
-                    <div className="flex gap-4">
-                      <input type="text" value={birthDate} readOnly className="flex-1 p-3 border border-[#E0E0E0] rounded-xl bg-[#FFF5F2] text-lg text-[#333] outline-none" />
-                      <input type="text" value={friendsCount !== null ? `${friendsCount} друзей` : '—'} readOnly className="flex-1 p-3 border border-[#E0E0E0] rounded-xl bg-[#FFF5F2] text-lg text-[#333] outline-none" />
-                    </div>
-                    <div className="w-full">
-                        <textarea readOnly className="w-full p-3 border border-[#E0E0E0] rounded-xl bg-[#FFF5F2] text-lg text-[#333] resize-none min-h-[80px] font-inherit" value={bio}></textarea>
-                    </div>
+            {/* Right Column - Fluid */}
+            <div className="flex-1 flex flex-col gap-6 max-w-6xl pt-8 min-w-0">
+                <div>
+                   <h1 className="text-[30px] font-bold leading-none ">{firstName} {lastName}</h1>
+                   <p className="text-[#645D59] text-[18px] font-medium">
+                      {
+                        (userData?.username || userData?.nickname || "").startsWith('@') 
+                          ? (userData?.username || userData?.nickname) 
+                          : `@${(userData?.username || userData?.nickname || "username")}`
+                      }
+                   </p>
                 </div>
 
-               
-                            <div className="border border-[#E0E0E0] rounded-lg p-5 bg-[#FCFCFC] min-h-[100px]  w-full max-w-[700px]">
-                            <div className="flex flex-wrap gap-2">
-                              {/* show interest tags only if onboarding answers available */}
-                              {userData?.onboarding && userData.onboarding.length > 0 ? (
-                                userData.onboarding.flatMap(q => q.selected).slice(0, 10).map(s => (
-                                  <span key={s.id} className="bg-[#FF7A50] text-white px-3 py-2 rounded-md text-sm font-semibold">{s.text}</span>
-                                ))
-                              ) : null}
-                            </div>
-                        </div>
+                <div>
+                   <h3 className="font-bold text-[24px] mb-0">Описание</h3>
+                   <div className="text-[15px] text-[#413C3A] leading-relaxed max-w-2xl whitespace-pre-wrap">
+                      {description}
+                   </div>
+                </div>
+
+                <div className="flex flex-wrap gap-2">
+                   {interests.map((tag, idx) => (
+                      <span key={idx} className="border border-[#FF6B35] px-3 py-1.5 rounded-lg text-[13px] font-bold text-[#413C3A] bg-transparent">
+                          {tag}
+                      </span>
+                   ))}
+                </div>
+
+                <div>
+                   <h3 className="font-bold text-[24px]">Фотографии</h3>
+                   <div className="flex gap-4 overflow-x-auto pb-2 scrollbar-hide">
+                      {displayPhotos.map((p, idx) => (
+                         <div key={idx} className={`${idx < 4 ? 'w-[110px]' : 'w-[60px]'} h-[120px] rounded-md overflow-hidden flex-shrink-0 relative ${!p ? 'bg-transparent' : ''}`}>
+                            {p ? (
+                                <img src={p} className="w-full h-full object-cover" alt={`photo${idx}`} />
+                            ) : (
+                                // White placeholder or transparent
+                                <div className="w-full h-full bg-[#FFFAF5]"></div>
+                            )}
+                            {idx === 4 && extraPhotosCount > 0 && (
+                                <div className="absolute inset-0 bg-black/40 flex items-center justify-center text-white text-xl font-bold backdrop-blur-[2px]">
+                                    +{extraPhotosCount}
+                                </div>
+                            )}
+                         </div>
+                      ))}
+                   </div>
+                </div>
+            </div>
+         </div>
+      </div>
+
+      {showLogoutModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center">
+            {/* Backdrop with blur */}
+            <div className="absolute inset-0 bg-black/20 backdrop-blur-sm" onClick={() => setShowLogoutModal(false)}></div>
+            
+            {/* Modal Content */}
+            <div className="bg-white rounded-2xl p-8 shadow-2xl z-10 max-w-[500px] w-full flex flex-col items-center animate-in fade-in zoom-in-95 duration-200 mx-4">
+                <h2 className="text-[26px] font-medium text-[#1A1A1A] text-center leading-tight mb-10 font-tt-norms">
+                    Действительно хочешь выйти<br/>из профиля?
+                </h2>
+                
+                <div className="flex gap-6 w-full justify-center">
+                    <button 
+                        onClick={confirmLogout}
+                        className="border-[1.5px] border-[#CCC] rounded-2xl px-10 py-3 text-[20px] font-medium text-[#1A1A1A] hover:bg-gray-50 transition w-[110px]"
+                    >
+                        Да
+                    </button>
+                    <button 
+                        onClick={() => setShowLogoutModal(false)}
+                        className="bg-[#FF7A50] rounded-2xl px-8 py-3 text-[20px] font-medium text-[#FFFAF5] hover:bg-[#FF6B35] transition w-[190px]"
+                    >
+                        Нет, остаться
+                    </button>
+                </div>
             </div>
         </div>
-      </main>
-      <Footer/>
+      )}
+
+      <Footer />
     </div>
   );
 }

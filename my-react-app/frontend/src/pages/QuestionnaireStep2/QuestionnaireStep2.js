@@ -1,20 +1,19 @@
 import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
-import Header from '../../components/Header';
 import Footer from '../../components/Footer';
 import 'bootstrap-icons/font/bootstrap-icons.css';
-import photo2 from './2.png'; // Using the same image or a placeholder if needed
+import photo2 from './2.png';
 import onboardingStorage from '../../utils/onboardingStorage';
 import { useNavigate } from 'react-router-dom';
 import Header_Que from '../../components/Header_Que';
 
 const activities = [
-  { id: 201, label: 'Посещение мероприятий (концерты, театр, выставки)' },
-  { id: 202, label: 'Путешествия и экскурсии' },
-  { id: 203, label: 'Активно (походы и велосипеды)' },
-  { id: 204, label: 'Встречи с друзьями'},
-  { id: 205, label: 'Спокойно (дом, книги, кино)' },
-  { id: 206, label: 'Другое' },
+  { id: 201, label: 'Посещение мероприятий\n(концерты, театр, выставки)' },
+  { id: 202, label: 'Активно\n(походы и велосипеды)' },
+  { id: 203, label: 'Спокойно\n(дом, книги, кино)' },
+  { id: 204, label: 'Создание цифрового контента\n(фото, видео, монтаж)'},
+  { id: 205, label: 'Встречи с друзьями' },
+  { id: 206, label: 'Путешествия и экскурсии' },
+  { id: 207, label: 'Другое' },
 ];
   
 function QuestionnaireStep2() {
@@ -34,40 +33,35 @@ function QuestionnaireStep2() {
     if (selectedActivities.includes(id)) {
       setSelectedActivities(selectedActivities.filter(item => item !== id));
     } else {
-      if (selectedActivities.length < 5) {
         setSelectedActivities([...selectedActivities, id]);
-      }
     }
   };
-
-
 
   return (
     <div className="bg-[#FFFBF5] min-h-screen flex flex-col font-['TT_Norms_Pro']">
       <Header_Que />
-      <main className="flex-1 py-10 px-5 flex justify-center">
-        <div className="max-w-[1200px] w-full relative">
-            <div className="mb-8">
-                <Link to="/new-questionnaire" className="text-[#2A2422] no-underline flex items-center gap-2 text-sm font-medium hover:text-[#1A1A1A]">
-                    <i className="bi bi-arrow-left"></i> Назад
-                </Link>
-            </div>
-            <h1 className="text-center text-[32px] font-bold text-[#2C2C2C] mb-12">
+      <main className="flex-1 flex justify-center">
+        <div className="flex-grow w-full max-w-[82%] mx-auto ">
+             {/* Back Button */}
+            <button onClick={() => navigate(-1)} className="text-[#645D59] text-[16px] flex items-center gap-2 hover:text-[#FF6B35] transition w-fit bg-transparent border-none cursor-pointer">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" className="rotate-0">
+                    <path d="M19 12H5M5 12L12 19M5 12L12 5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+              </svg>
+              Назад
+            </button>
+            <h1 className="text-center text-[30px] font-bold text-[#2C2C2C] mb-6">
                 Как предпочитаешь проводить свободное время?
             </h1>
 
-          
-
-            <div className="flex flex-wrap justify-center gap-4 max-w-[1000px] mx-auto mb-20">
+            <div className="flex flex-wrap justify-center items-center gap-4 max-w-[1000px] mx-auto mb-4">
                 {activities.map(activity => (
                     <button
                         key={activity.id}
                         onClick={() => toggleActivity(activity.id)}
-                        style={{ color: selectedActivities.includes(activity.id) ? '#9B2602' : '#333' }}
-                        className={`px-8 py-4 rounded-lg text-lg font-medium transition-colors border border-[#E0E0E0] cursor-pointer
+                        className={`px-3 py-3 rounded-lg text-lg font-tt-norms-pro transition-colors border border-[#E0E0E0] cursor-pointer whitespace-pre-line leading-tight text-center h-auto
                             ${selectedActivities.includes(activity.id) 
-                                ? 'bg-[#FF9E7D] border-[#FF9E7D]' 
-                                : 'bg-[#FCFCFC] hover:bg-gray-50'
+                                ? 'bg-[rgba(255,107,53,0.7)] border-[#FF6B35] text-[#1A1A1A]' 
+                                : 'bg-[#FCFCFC] hover:bg-gray-50 text-[#1A1A1A]'
                             }`}
                     >
                         {activity.label}
@@ -76,23 +70,30 @@ function QuestionnaireStep2() {
             </div>
 
             <div className="flex justify-between items-start">
-                <div className="ml-12 w-[400px]">
-                     {/* Placeholder for the illustration */}
+                <div className="w-[300px]">
                     <img 
                         src={photo2}
-                        alt="Meditation Illustration" 
+                        alt="Illustration" 
                         className="w-full h-auto "
                     />
                 </div>
 
-                <div className="flex items-center gap-6 mt-10">
-                    <span className={`${selectedActivities.length >= 1 ? 'text-[#666]' : 'text-[#9B2602]'} font-medium`}>
-                        Выберите минимум 1 вариант ответа
+                <div className="flex items-center gap-6">
+                    <span className={`${selectedActivities.length >= 1 ? 'font-tt-norms-pro text-[rgba(130, 130, 130, 0.8)]' : 'text-[rgba(130, 130, 130, 0.8)]'} font-medium`}>
+                        Выберите от&nbsp;1 или более вариантов ответа
                     </span>
-                    <button onClick={() => {
-                      onboardingStorage.setAnswer(2, selectedActivities);
-                      navigate('/questionnaire-step-3');
-                    }} className="bg-[#FF5722] text-white px-12 py-3 rounded-lg text-lg font-bold hover:bg-[#F4511E] transition-colors border-none cursor-pointer no-underline">
+                    <button 
+                        disabled={selectedActivities.length === 0}
+                        onClick={() => {
+                          onboardingStorage.setAnswer(2, selectedActivities);
+                          navigate('/questionnaire-step-3');
+                        }} 
+                        className={`px-10 py-3 rounded-lg text-lg font-bold transition-colors border-none cursor-pointer no-underline
+                        ${selectedActivities.length === 0 
+                            ? 'bg-gray-300 text-gray-500 cursor-not-allowed' 
+                            : 'bg-[#FF6B35] text-[#FFFBF5] hover:bg-[#E55A2B]'
+                        }`}
+                    >
                       Далее
                     </button>
                 </div>
@@ -101,62 +102,6 @@ function QuestionnaireStep2() {
       </main>
       <Footer />
     </div>
-    // <div className="bg-[#FFFBF5] min-h-screen flex flex-col font-['TT_Norms_Pro']">
-    //   <Header />
-    //   <main className="flex-1 py-10 px-5 flex justify-center">
-    //     <div className="max-w-[1200px] w-full relative">
-    //         <div className="mb-8">
-    //             <Link to="/new-questionnaire" className="text-[#333] no-underline flex items-center gap-2 text-sm font-medium hover:opacity-70">
-    //                 <i className="bi bi-arrow-left"></i> Назад
-    //             </Link>
-    //         </div>
-
-    //         <h1 className="text-center text-[32px] font-bold text-[#2C2C2C] mb-12">
-    //             Как предпочитаешь проводить свободное время?
-    //         </h1>
-
-    //         <div className="grid grid-cols-3 gap-4 max-w-[1000px] mx-auto mb-20">
-    //             {activities.map(activity => (
-    //                 <button
-    //                     key={activity.id}
-    //                     onClick={() => toggleActivity(activity.id)}
-    //                     style={{ color: selectedActivities.includes(activity.id) ? '#9B2602' : '#333' }}
-    //                     className={`px-8 py-4 rounded-lg text-lg font-medium transition-colors border border-[#E0E0E0] cursor-pointer
-    //                         ${selectedActivities.includes(activity.id) 
-    //                             ? 'bg-[#FF9E7D] border-[#FF9E7D]' 
-    //                             : 'bg-[#FCFCFC] hover:bg-gray-50'
-    //                         }`}
-    //                 >
-    //                     {activity.label}
-    //                 </button>
-    //             ))}
-    //         </div>
-
-    //         <div className="flex justify-between items-start">
-    //             <div className="w-[400px] ml-12">
-    //                  {/* Placeholder for the illustration - using the same one or a new one if provided */}
-    //                 <img 
-    //                     src={photo2} 
-    //                     alt="Reading Illustration" 
-    //                     className="w-full h-auto"
-    //                 />
-    //             </div>
-    //             <div className="flex items-center gap-6 mt-10">
-    //                 <span className={`${selectedActivities.length >= 2 && selectedActivities.length <= 5 ? 'text-[#666]' : 'text-[#9B2602]'} font-medium`}>
-    //                     Выберите от 2 до 5 вариантов ответа
-    //                 </span>
-    //                 <button onClick={() => {
-    //                   onboardingStorage.setAnswer(2, selectedActivities);
-    //                   navigate('/questionnaire-step-3');
-    //                 }} className="bg-[#FF5722] text-white px-12 py-3 rounded-lg text-lg font-bold hover:bg-[#F4511E] transition-colors border-none cursor-pointer">
-    //                   Далее
-    //                 </button>
-    //             </div>
-    //         </div>
-    //     </div>
-    //   </main>
-    //   <Footer />
-    // </div>
   );
 }
 

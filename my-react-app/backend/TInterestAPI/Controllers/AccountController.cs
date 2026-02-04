@@ -55,9 +55,9 @@ public class AccountController : ControllerBase
 if (string.IsNullOrWhiteSpace(nickname))
     return BadRequest("Никнейм обязателен");
 
-// Проверка: никнейм должен начинаться с '@'
+// Если не начинается с @, добавим
 if (!nickname.StartsWith("@"))
-    return BadRequest("Никнейм должен начинаться с символа @");
+    nickname = "@" + nickname;
 
 // Проверка: после '@' должен быть текст
 if (nickname.Length < 2)

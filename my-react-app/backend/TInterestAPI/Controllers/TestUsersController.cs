@@ -132,6 +132,86 @@ public class TestUsersController : ControllerBase
         });
     }
 
+    [HttpPost("fix-nicknames")]
+    public async Task<IActionResult> FixAllNicknames()
+    {
+        var users = await _userManager.Users.ToListAsync();
+        int fixedCount = 0;
+
+        foreach (var user in users)
+        {
+            var oldNick = user.Nickname;
+            if (string.IsNullOrWhiteSpace(oldNick)) continue;
+
+            // Transliterate if needed
+            var newNick = Transliterate(oldNick);
+
+            // Ensure starts with @
+            if (!newNick.StartsWith("@")) newNick = "@" + newNick;
+
+            // Remove internal @
+            // e.g. "@user@name" -> "@username"
+            var core = newNick.Substring(1).Replace("@", "");
+            newNick = "@" + core;
+
+            // If changed
+            if (newNick != oldNick)
+            {
+                // Uniqueness check (simple/naive for bulk fix)
+                int counter = 1;
+                var baseNick = newNick;
+                while (users.Any(u => u.Id != user.Id && u.Nickname == newNick))
+                {
+                   newNick = $"{baseNick}{counter}";
+                   counter++;
+                }
+
+                user.Nickname = newNick;
+                await _userManager.UpdateAsync(user);
+                fixedCount++;
+            }
+        }
+
+        return Ok(new { message = $"Processed {users.Count} users. Fixed {fixedCount} nicknames. Debug: Translit('Привет')='{Transliterate("Привет")}'" });
+    }
+
+    private string Transliterate(string text)
+    {
+        if (string.IsNullOrEmpty(text)) return text;
+
+        var result = new System.Text.StringBuilder();
+        var map = new Dictionary<char, string>
+        {
+            {'а', "a"}, {'б', "b"}, {'в', "v"}, {'г', "g"}, {'д', "d"}, {'е', "e"}, {'ё', "yo"}, {'ж', "zh"},
+            {'з', "z"}, {'и', "i"}, {'й', "y"}, {'к', "k"}, {'л', "l"}, {'м', "m"}, {'н', "n"}, {'о', "o"},
+            {'п', "p"}, {'р', "r"}, {'с', "s"}, {'т', "t"}, {'у', "u"}, {'ф', "f"}, {'х', "kh"}, {'ц', "ts"},
+            {'ч', "ch"}, {'ш', "sh"}, {'щ', "shch"}, {'ъ', ""}, {'ы', "y"}, {'ь', ""}, {'э', "e"}, {'ю', "yu"},
+            {'я', "ya"},
+            {'А', "A"}, {'Б', "B"}, {'В', "V"}, {'Г', "G"}, {'Д', "D"}, {'Е', "E"}, {'Ё', "Yo"}, {'Ж', "Zh"},
+            {'З', "Z"}, {'И', "I"}, {'Й', "Y"}, {'К', "K"}, {'Л', "L"}, {'М', "M"}, {'Н', "N"}, {'О', "O"},
+            {'П', "P"}, {'Р', "R"}, {'С', "S"}, {'Т', "T"}, {'У', "U"}, {'Ф', "F"}, {'Х', "Kh"}, {'Ц', "Ts"},
+            {'Ч', "Ch"}, {'Ш', "Sh"}, {'Щ', "Shch"}, {'Ъ', ""}, {'Ы', "Y"}, {'Ь', ""}, {'Э', "E"}, {'Ю', "Yu"},
+            {'Я', "Ya"}
+        };
+
+        foreach (var c in text)
+        {
+            if (map.TryGetValue(c, out var val))
+            {
+                result.Append(val);
+            }
+            else
+            {
+                // Only allow english letters, digits, underscore, dot, @
+                if (char.IsAscii(c)) 
+                    result.Append(c);
+                // else skip or maybe keep if it's emoji? No, requirement is English only.
+            }
+        }
+
+        return result.ToString();
+    }
+
     private async Task RecalculateAndUpsertUserClustersAsync(string userId)
     {
         // 1) собрать все выбранные optionIds пользователя
