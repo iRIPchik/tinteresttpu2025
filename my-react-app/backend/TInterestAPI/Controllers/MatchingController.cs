@@ -386,6 +386,7 @@ LIMIT {preselect} OFFSET {baseOffset + page * preselect};
                     {
                         Id = u.Id,
                         FirstName = u.FirstName,
+                        LastName = u.LastName,
                         Nickname = u.Nickname,
                         Bio = u.Bio,
                         City = u.City,
@@ -605,6 +606,7 @@ LIMIT {preselect} OFFSET {baseOffset + page * preselect};
     {
         public string Id { get; set; } = string.Empty;
         public string FirstName { get; set; } = string.Empty;
+        public string LastName { get; set; } = string.Empty;
         public string Nickname { get; set; } = string.Empty;
         public string? Bio { get; set; }
         public string? City { get; set; }
@@ -629,6 +631,7 @@ LIMIT {preselect} OFFSET {baseOffset + page * preselect};
         {
             targetUser.Id,
             targetUser.FirstName,
+            targetUser.LastName,
             targetUser.Nickname,
             targetUser.Bio,
             targetUser.City,
@@ -661,6 +664,7 @@ LIMIT {preselect} OFFSET {baseOffset + page * preselect};
         {
             targetUser.Id,
             targetUser.FirstName,
+            targetUser.LastName,
             targetUser.Nickname,
             targetUser.Bio,
             targetUser.City,

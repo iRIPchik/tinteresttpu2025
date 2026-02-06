@@ -48,7 +48,10 @@ public class MessagesController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<ActionResult<List<MessageDto>>> GetMessages(Guid conversationId)
+    public async Task<ActionResult<List<MessageDto>>> GetMessages(
+        Guid conversationId, 
+        [FromQuery] int? limit = null, 
+        [FromQuery] DateTime? before = null)
     {
         // Возвращает сообщения диалога, если пользователь является участником.
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -65,11 +68,34 @@ public class MessagesController : ControllerBase
             return Forbid();
         }
 
-        var messages = await _db.Messages
+        var query = _db.Messages
             .Include(m => m.Attachments)
-            .Where(m => m.ConversationId == conversationId)
-            .OrderBy(m => m.CreatedAt)
-            .ToListAsync();
+            .Where(m => m.ConversationId == conversationId);
+
+        if (before.HasValue)
+        {
+            // Используем utc, если в бд utc
+            query = query.Where(m => m.CreatedAt < before.Value);
+        }
+
+        List<Message> messages;
+
+        if (limit.HasValue && limit.Value > 0)
+        {
+            // Берем последние N сообщений
+            messages = await query
+                .OrderByDescending(m => m.CreatedAt)
+                .Take(limit.Value)
+                .ToListAsync();
+            
+            messages.Reverse();
+        }
+        else
+        {
+            messages = await query
+                .OrderBy(m => m.CreatedAt)
+                .ToListAsync();
+        }
 
         var result = messages.Select(MessageMapping.ToDto).ToList();
         return Ok(result);
@@ -763,6 +789,44 @@ public class MessagesController : ControllerBase
                 _logger.LogWarning(ex, "Failed to send notification to NotificationService for user {UserId}", recipientId);
             }
         }
+    }
+
+    [HttpPut("read")]
+    public async Task<IActionResult> MarkMessagesAsRead(Guid conversationId)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrWhiteSpace(userId))
+        {
+            return Unauthorized();
+        }
+
+        var isMember = await _db.ConversationMembers
+            .AnyAsync(m => m.ConversationId == conversationId && m.UserId == userId);
+
+        if (!isMember)
+        {
+            return Forbid();
+        }
+
+        var unreadMessages = await _db.Messages
+            .Where(m => m.ConversationId == conversationId && m.SenderId != userId && !m.IsRead)
+            .ToListAsync();
+
+        if (unreadMessages.Count == 0)
+        {
+            return Ok();
+        }
+
+        foreach (var message in unreadMessages)
+        {
+            message.IsRead = true;
+        }
+
+        await _db.SaveChangesAsync();
+
+        await _hub.Clients.Group(conversationId.ToString()).SendAsync("messagesRead", conversationId);
+        
+        return Ok();
     }
 
     private async Task<bool> IsBlockedAsync(string userId, string otherUserId)

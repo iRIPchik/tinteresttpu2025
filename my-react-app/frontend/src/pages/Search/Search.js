@@ -323,7 +323,7 @@ function Search() {
 
                   <div className="px-5 pb-5 flex flex-col flex-grow items-start text-left">
                      {/* Name */}
-                     <div className="text-[#1A1A1A] text-[20px] font-tt-norms font-bold leading-tight mb-1 w-full break-words">
+                     <div className="text-[#1A1A1A] text-[20px] font-tt-norms font-bold leading-tight w-full break-words">
                        {user.firstName && <div>{user.firstName}</div>}
                        {user.lastName && <div>{user.lastName}</div>}
                        {(!user.firstName && !user.lastName) && (user.nickname || 'Без имени')}

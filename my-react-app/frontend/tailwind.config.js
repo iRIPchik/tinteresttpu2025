@@ -6,6 +6,7 @@ module.exports = {
     extend: {
       fontFamily: {
         'tt-norms': ['TT Norms Pro', 'sans-serif'],
+        sans: ['TT Norms Pro', 'sans-serif'],
       },
       height: {
         'app-logo': '380px',

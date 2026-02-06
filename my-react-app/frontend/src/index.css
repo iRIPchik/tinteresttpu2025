@@ -2,9 +2,14 @@
 @tailwind components;
 @tailwind utilities;
 
+* {
+  font-family: 'TT Norms Pro', sans-serif;
+}
+
 body {
   background-color: #FFFAF5;
   overflow-x: hidden;
+  font-family: 'TT Norms Pro', sans-serif;
 }
 
 @font-face {

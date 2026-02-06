@@ -212,6 +212,12 @@ public class ProfileController : ControllerBase
             .OrderBy(x => x.QuestionId)
             .ToArray();
 
+        var photos = await _db.UserAvatars
+            .Where(a => a.UserId == user.Id)
+            .OrderByDescending(a => a.CreatedAt)
+            .Select(a => new { a.Id, a.Url, a.IsPrimary })
+            .ToListAsync();
+
         return Ok(new
         {
             user.FirstName,
@@ -223,7 +229,8 @@ public class ProfileController : ControllerBase
             Age = age,
             AvatarUrl = user.AvatarUrl ?? "/avatars/default-avatar.jpg",
             FriendsCount = friendsCount,
-            Onboarding = onboarding
+            Onboarding = onboarding,
+            Photos = photos
         });
     }
 
