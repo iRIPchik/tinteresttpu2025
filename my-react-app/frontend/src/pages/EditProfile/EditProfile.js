@@ -481,15 +481,6 @@ function EditProfile() {
                       />
                   </div>
                   <div className="flex justify-between items-center"> 
-                      <span className="font-bold text-[#1A1A1A]">Телефон<span className="text-[#FF6B35]">*</span></span> 
-                      <input 
-                        className="text-[#645D59] text-right truncate bg-transparent border-b border-transparent hover:border-gray-300 focus:border-[#FF6B35] focus:outline-none transition-colors max-w-[150px]" 
-                        value={phoneNumber}
-                        onChange={(e) => setPhoneNumber(e.target.value)}
-                        placeholder="8 (000) 000-00-00"
-                      />
-                  </div>
-                  <div className="flex justify-between items-center"> 
                       <span className="font-bold text-[#1A1A1A]">Дата рождения</span> 
                       <span className="text-[#645D59] text-right truncate max-w-[150px] border-b border-transparent box-border ">
                         {birthDate}

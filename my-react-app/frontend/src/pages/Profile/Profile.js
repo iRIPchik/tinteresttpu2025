@@ -167,10 +167,6 @@ function Profile() {
                       <span className="text-[#645D59] text-right truncate max-w-[180px]" title={userData?.email}>{userData?.email}</span> 
                   </div>
                   <div className="flex justify-between items-start"> 
-                      <span className="font-bold text-[#2A2422]">Телефон</span> 
-                      <span className="text-[#645D59] text-right">{userData?.phoneNumber}</span> 
-                  </div>
-                  <div className="flex justify-between items-start"> 
                       <span className="font-bold text-[#2A2422]">Дата рождения</span> 
                       <span className="text-[#645D59] text-right">{birthDate}</span> 
                   </div>

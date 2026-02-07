@@ -226,6 +226,7 @@ public class ProfileController : ControllerBase
             user.Bio,
             user.City,
             user.JobTitle,
+            user.BirthDate,
             Age = age,
             AvatarUrl = user.AvatarUrl ?? "/avatars/default-avatar.jpg",
             FriendsCount = friendsCount,

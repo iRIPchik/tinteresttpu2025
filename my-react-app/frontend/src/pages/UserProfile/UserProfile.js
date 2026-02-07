@@ -83,6 +83,7 @@ export default function UserProfile() {
       city, 
       jobTitle, 
       age, 
+      birthDate, // Add birthDate
       avatarUrl, 
       friendsCount, 
       onboarding,
@@ -94,16 +95,6 @@ export default function UserProfile() {
   
   // Prepare photos
   const userPhotos = (photos || []).map(p => resolveAvatarUrl(p.url || p.Url));
-
-  const formatAge = (n) => {
-    if (!n) return "";
-    let suffix = "лет";
-    const lastDigit = n % 10;
-    const lastTwoDigits = n % 100;
-    if (lastDigit === 1 && lastTwoDigits !== 11) suffix = "год";
-    else if ([2, 3, 4].includes(lastDigit) && ![12, 13, 14].includes(lastTwoDigits)) suffix = "года";
-    return `${n} ${suffix}`;
-  };
 
   return (
     <div className="bg-[#FFFAF5] min-h-screen flex flex-col font-tt-norms text-[#1A1A1A]">
@@ -132,8 +123,8 @@ export default function UserProfile() {
                
                <div className="flex flex-col text-[14px] font-tt-norms">
                   <div className="flex justify-between items-start "> 
-                      <span className="font-bold text-[#2A2422]">Возраст</span> 
-                      <span className="text-[#645D59] text-right">{age ? formatAge(age) : 'Не указан'}</span> 
+                      <span className="font-bold text-[#2A2422]">Дата рождения</span> 
+                      <span className="text-[#645D59] text-right">{birthDate ? new Date(birthDate).toLocaleDateString('ru-RU') : 'Не указана'}</span> 
                   </div>
                   <div className="flex justify-between items-start "> 
                       <span className="font-bold text-[#2A2422]">Профессия</span> 
@@ -170,7 +161,7 @@ export default function UserProfile() {
 
                 {interests.length > 0 && (
                     <div>
-                        <h3 className="text-[20px] font-bold ">Интересы</h3>
+                       
                         <div className="flex flex-wrap gap-3">
                             {interests.map((tag, i) => (
                                 <span key={i} className="border border-[#BDBDBD] px-3 py-1.5 rounded-lg text-[13px] font-bold 
