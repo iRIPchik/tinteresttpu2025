@@ -25,6 +25,7 @@ services:
       dockerfile: Dockerfile
       target: dev
     container_name: tinterest-api
+    command: ["dotnet", "run", "--project", "TInterestAPI.csproj", "--urls", "http://0.0.0.0:7031"]
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       ASPNETCORE_URLS: http://0.0.0.0:7031
@@ -47,6 +48,7 @@ services:
       dockerfile: Dockerfile
       target: dev
     container_name: tinterest-notifications
+    command: ["dotnet", "run", "--project", "NotificationService.csproj", "--urls", "http://0.0.0.0:7033"]
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       ASPNETCORE_URLS: http://0.0.0.0:7033
@@ -66,6 +68,7 @@ services:
       context: ./backend/MessengerService
       dockerfile: Dockerfile
       target: dev
+    command: ["dotnet", "run", "--project", "MessengerService.csproj", "--urls", "http://0.0.0.0:7032"]
     container_name: tinterest-messenger
     environment:
       ASPNETCORE_ENVIRONMENT: Development

@@ -94,27 +94,12 @@ if (nickname.Length < 2)
         {
             await _emailSender.SendConfirmationAsync(model.Email, callbackUrl);
         }
-        catch (Exception ex) when (
-            ex is SmtpFailedRecipientException ||
-            ex is SmtpCommandException ||
-            ex.Message.Contains("does not exist", StringComparison.OrdinalIgnoreCase) ||
-            ex.Message.Contains("Mailbox unavailable", StringComparison.OrdinalIgnoreCase))
-        {
-            await _userManager.DeleteAsync(user);
-            return BadRequest("Указанный email не существует или недоступен. Проверьте правильность адреса.");
-        }
-        catch (SmtpException)
-        {
-            await _userManager.DeleteAsync(user);
-            return BadRequest("Не удалось отправить письмо на этот адрес. Попробуйте другой email.");
-        }
         catch (Exception)
         {
-            await _userManager.DeleteAsync(user);
-            return StatusCode(500, "Внутренняя ошибка сервера. Попробуйте позже.");
+            // IGNORE EMAIL FAILURES IN DEV
         }
 
-        return Ok(new { message = "Регистрация успешна! Проверьте почту и подтвердите email." });
+        return Ok(new { message = "Регистрация успешна! (Email подтверждение пропущено)" });
     }
 
     //
@@ -127,8 +112,8 @@ if (nickname.Length < 2)
         if (user == null || !await _userManager.CheckPasswordAsync(user, model.Password))
             return Unauthorized("Неверный email или пароль");
 
-        if (!user.EmailConfirmed)
-            return BadRequest("Email не подтверждён");
+        // if (!user.EmailConfirmed)
+        //    return BadRequest("Email не подтверждён");
 
         var token = GenerateJwtToken(user);
         return Ok(new AuthResponseDto
