@@ -1,0 +1,40 @@
+{
+  "files": {
+    "main.css": "/tinteresttpu2025/static/css/main.67fade5e.css",
+    "main.js": "/tinteresttpu2025/static/js/main.4d3fe10a.js",
+    "static/media/Машуля.jpg": "/tinteresttpu2025/static/media/Машуля.97191e88f8d6bf7281a6.jpg",
+    "static/media/Оля.jpg": "/tinteresttpu2025/static/media/Оля.2348d5e5723a03bd5e39.jpg",
+    "static/media/Вова.jpg": "/tinteresttpu2025/static/media/Вова.4ff00427033f4d5ea940.jpg",
+    "static/media/Фото_профиль.jpg": "/tinteresttpu2025/static/media/Фото_профиль.e54183369375e9cb59bb.jpg",
+    "static/media/image1.png": "/tinteresttpu2025/static/media/image1.4c44a70fb317990a03ef.png",
+    "static/media/5.png": "/tinteresttpu2025/static/media/5.d4f48b13115065b7268f.png",
+    "static/media/3.png": "/tinteresttpu2025/static/media/3.634a5d2875caaa97e5a4.png",
+    "static/media/2.png": "/tinteresttpu2025/static/media/2.1a3782bd501cb2d5fcee.png",
+    "static/media/1.png": "/tinteresttpu2025/static/media/1.94826b3a86112b58f191.png",
+    "static/media/Настя.jpg": "/tinteresttpu2025/static/media/Настя.98916c6810ce203ab133.jpg",
+    "static/media/4.png": "/tinteresttpu2025/static/media/4.c99caa980fa1ee7a81a0.png",
+    "static/media/TTNormsPro-Regular.ttf": "/tinteresttpu2025/static/media/TTNormsPro-Regular.f48c2888e51b8eeec72c.ttf",
+    "static/media/TTNormsPro-Bold.ttf": "/tinteresttpu2025/static/media/TTNormsPro-Bold.aa9c942a32ab36bc6714.ttf",
+    "static/media/TTNormsPro-Medium.ttf": "/tinteresttpu2025/static/media/TTNormsPro-Medium.608d3034dd5698cf1b6e.ttf",
+    "static/media/Фото_профиль.jpeg": "/tinteresttpu2025/static/media/Фото_профиль.cef9fd4c5c544bedda27.jpeg",
+    "static/media/bootstrap-icons.woff?": "/tinteresttpu2025/static/media/bootstrap-icons.1295669cd4e305c97f2c.woff",
+    "static/media/7.png": "/tinteresttpu2025/static/media/7.4d9ea397c512cbf2c13e.png",
+    "static/media/bootstrap-icons.woff2?": "/tinteresttpu2025/static/media/bootstrap-icons.92ea18a81d737146ff04.woff2",
+    "static/media/Союз_кистей_и_мысли.jpg": "/tinteresttpu2025/static/media/Союз_кистей_и_мысли.1bf6553d0f89e00fd8d4.jpg",
+    "static/media/Книги_это_любовь.jpg": "/tinteresttpu2025/static/media/Книги_это_любовь.ee2c92a4abc00c88ebdb.jpg",
+    "static/media/Котеры.jpg": "/tinteresttpu2025/static/media/Котеры.7d74dbc61f97dd6696f1.jpg",
+    "static/media/фото.jpg": "/tinteresttpu2025/static/media/фото.c8353314df36f4e43453.jpg",
+    "static/media/clubs.png": "/tinteresttpu2025/static/media/clubs.b5a4f2d54c5c0c4e46d4.png",
+    "static/media/group_chats.png": "/tinteresttpu2025/static/media/group_chats.47d18eb40854a80d77ba.png",
+    "static/media/daily_communication.png": "/tinteresttpu2025/static/media/daily_communication.b542a8ef637be5ed73a9.png",
+    "static/media/6.png": "/tinteresttpu2025/static/media/6.8972e336249941b2cb26.png",
+    "static/media/DancingDoodle.png": "/tinteresttpu2025/static/media/DancingDoodle.783892cba426dd8bba9c.png",
+    "index.html": "/tinteresttpu2025/index.html",
+    "main.67fade5e.css.map": "/tinteresttpu2025/static/css/main.67fade5e.css.map",
+    "main.4d3fe10a.js.map": "/tinteresttpu2025/static/js/main.4d3fe10a.js.map"
+  },
+  "entrypoints": [
+    "static/css/main.67fade5e.css",
+    "static/js/main.4d3fe10a.js"
+  ]
+}
