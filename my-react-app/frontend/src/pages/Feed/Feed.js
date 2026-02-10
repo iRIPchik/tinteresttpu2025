@@ -6,8 +6,7 @@ import { primeFeedData, getMatchSessionId, setMatchSessionId } from '../../utils
 import Header_Feed from '../../components/Header_Feed';
 import { useNavigate } from 'react-router-dom';
 import { resolveAvatarUrl, withAvatarFallback } from '../../utils/avatar';
-
-const API_BASE = 'http://127.0.0.1:7031';
+import { API_BASE } from '../../config';
 
 
 export default function Feed(){
@@ -303,7 +302,7 @@ export default function Feed(){
     setTimeout(() => setLikeAnimatingId(null), 260);
 
     try{
-      const resp = await fetch(`http://127.0.0.1:7031/api/Likes/like/${id}`, { method: 'POST', headers: { 'Authorization': `Bearer ${token}` } });
+      const resp = await fetch(`${API_BASE}/api/Likes/like/${id}`, { method: 'POST', headers: { 'Authorization': `Bearer ${token}` } });
       if (!resp.ok) {
         console.warn('like failed, reverting');
         // revert optimistic change

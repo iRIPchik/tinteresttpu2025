@@ -6,6 +6,7 @@ import 'bootstrap-icons/font/bootstrap-icons.css';
 import Фото_профиль from './Фото_профиль.jpeg';
 import Header_Prof from '../../components/Header_Prof';
 import { resolveAvatarUrl, withAvatarFallback } from '../../utils/avatar';
+import { API_BASE } from '../../config';
 
 function Profile() {
   const navigate = useNavigate();
@@ -25,7 +26,7 @@ function Profile() {
       }
 
       try {
-        const response = await fetch('http://127.0.0.1:7031/api/Profile/me', {
+        const response = await fetch(`${API_BASE}/api/Profile/me`, {
           method: 'GET',
           headers: {
             'Authorization': `Bearer ${token}`,
@@ -51,7 +52,7 @@ function Profile() {
         try {
           const token = localStorage.getItem('token');
           if (token) {
-            const likesResp = await fetch('http://127.0.0.1:7031/api/Likes/mutual-likes', {
+            const likesResp = await fetch(`${API_BASE}/api/Likes/mutual-likes`, {
               headers: { 'Authorization': `Bearer ${token}` }
             });
             if (likesResp.ok) {

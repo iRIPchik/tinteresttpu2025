@@ -5,8 +5,8 @@ import Footer from '../../components/Footer';
 import 'bootstrap-icons/font/bootstrap-icons.css';
 import Header_Search from '../../components/Header_Search';
 import { resolveAvatarUrl, withAvatarFallback } from '../../utils/avatar';
+import { API_BASE } from '../../config';
 
-const API_BASE = 'http://127.0.0.1:7031';
 const DEFAULT_COUNT = 40;
 
 const INTERESTS_MAP = {

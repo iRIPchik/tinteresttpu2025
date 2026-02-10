@@ -4,6 +4,7 @@ import Footer from '../../components/Footer';
 import photo7 from './7.png'; 
 import onboardingStorage from '../../utils/onboardingStorage';
 import Header_Que from '../../components/Header_Que';
+import { API_BASE } from '../../config';
 
 const topics = [
   { id: 701, label: 'Искусство и культура' },
@@ -99,7 +100,7 @@ function QuestionnaireStep7() {
                               const token = localStorage.getItem('token');
                               if (token) headers['Authorization'] = `Bearer ${token}`;
           
-                              const resp = await fetch('http://127.0.0.1:7031/api/Onboarding/answers/by-index', {
+                              const resp = await fetch(`${API_BASE}/api/Onboarding/answers/by-index`, {
                                 method: 'PUT',
                                 headers,
                                 // include credentials if backend uses cookies
@@ -120,7 +121,7 @@ function QuestionnaireStep7() {
                               try {
                                 const token = localStorage.getItem('token');
                                 if (token) {
-                                  const profileResp = await fetch('http://127.0.0.1:7031/api/Profile/me', {
+                                  const profileResp = await fetch(`${API_BASE}/api/Profile/me`, {
                                     method: 'GET',
                                     headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' }
                                   });

@@ -7,6 +7,7 @@ import Google from './google.png'
 import Tg from './tg.png'
 import Vk from './vk.png'
 import Yandex from './yandex.png'
+import { API_BASE } from '../../config';
 
 
 function Log_in() {
@@ -31,7 +32,7 @@ function Log_in() {
     setError('');
 
     try {
-      const response = await fetch('http://127.0.0.1:7031/api/Account/login', {
+      const response = await fetch(`${API_BASE}/api/Account/login`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json'

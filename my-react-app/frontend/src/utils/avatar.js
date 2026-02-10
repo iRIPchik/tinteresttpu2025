@@ -1,4 +1,4 @@
-const API_BASE = process.env.REACT_APP_API_BASE || 'http://127.0.0.1:7031';
+import { API_BASE } from '../config';
 const FRONT_DEFAULT_AVATAR = '/avatars/default-avatar.jpg';
 const LOCAL_PUBLIC_AVATARS = new Set([
   '/avatars/anfisa.jpg',

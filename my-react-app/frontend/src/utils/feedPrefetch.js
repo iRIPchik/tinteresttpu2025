@@ -1,4 +1,4 @@
-const API_BASE = 'http://127.0.0.1:7031';
+import { API_BASE } from '../config';
 const FEED_INITIAL = 3;
 const FEED_PREFETCH = 18;
 const HISTORY_INITIAL = 3;

@@ -1,0 +1,104 @@
+version: "3.9"
+
+services:
+  db:
+    image: postgres:16
+    container_name: tinterest-db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: tinterest
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d tinterest"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    ports:
+      - "5433:5432"
+    volumes:
+      - ./backend/TInterestAPI/db-init:/docker-entrypoint-initdb.d
+      - tinterest-db:/var/lib/postgresql/data
+
+  api:
+    build:
+      context: ./backend/TInterestAPI
+      dockerfile: Dockerfile
+      target: dev
+    container_name: tinterest-api
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://0.0.0.0:7031
+      ConnectionStrings__DefaultConnection: Host=db;Port=5432;Database=tinterest;Username=postgres;Password=postgres;Pooling=true;Minimum Pool Size=0;Maximum Pool Size=10;Command Timeout=60;Timeout=15
+      NotificationService__BaseUrl: http://notificationservice:7033
+      NotificationService__InternalApiKey: ${NOTIFICATION_INTERNAL_API_KEY:-default_key}
+      InternalAuth__ApiKey: ${NOTIFICATION_INTERNAL_API_KEY:-default_key}
+      DOTNET_WATCH_POLLING_FILE_WATCHER: "1"
+    ports:
+      - "7031:7031"
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - ./backend/TInterestAPI:/src
+
+  notificationservice:
+    build:
+      context: ./backend/NotificationService
+      dockerfile: Dockerfile
+      target: dev
+    container_name: tinterest-notifications
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://0.0.0.0:7033
+      ConnectionStrings__DefaultConnection: Host=db;Port=5432;Database=tinterest_notifications;Username=postgres;Password=postgres;Pooling=true;Minimum Pool Size=0;Maximum Pool Size=10;Command Timeout=60;Timeout=15
+      InternalAuth__ApiKey: ${NOTIFICATION_INTERNAL_API_KEY:-default_key}
+      DOTNET_WATCH_POLLING_FILE_WATCHER: "1"
+    ports:
+      - "7033:7033"
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - ./backend/NotificationService:/src
+
+  messenger:
+    build:
+      context: ./backend/MessengerService
+      dockerfile: Dockerfile
+      target: dev
+    container_name: tinterest-messenger
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://0.0.0.0:7032
+      ConnectionStrings__DefaultConnection: Host=db;Port=5432;Database=tinterest_messenger;Username=postgres;Password=postgres;Pooling=true;Minimum Pool Size=0;Maximum Pool Size=10;Command Timeout=60;Timeout=15
+      NotificationService__BaseUrl: http://notificationservice:7033
+      NotificationService__InternalApiKey: ${NOTIFICATION_INTERNAL_API_KEY:-default_key}
+      TInterestApi__BaseUrl: http://api:7031
+      TInterestApi__InternalApiKey: ${NOTIFICATION_INTERNAL_API_KEY:-default_key}
+      DOTNET_WATCH_POLLING_FILE_WATCHER: "1"
+    ports:
+      - "7032:7032"
+    depends_on:
+      db:
+        condition: service_healthy
+      notificationservice:
+        condition: service_started
+    volumes:
+      - ./backend/MessengerService:/src
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        - REACT_APP_API_URL=http://127.0.0.1:7031
+        - REACT_APP_MESSENGER_API_URL=http://127.0.0.1:7032
+        - REACT_APP_NOTIFICATION_API_URL=http://127.0.0.1:7033
+    container_name: tinterest-frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - api
+
+volumes:
+  tinterest-db:

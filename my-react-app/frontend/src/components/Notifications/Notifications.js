@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-
-const NOTIFICATION_API_BASE = process.env.REACT_APP_NOTIFICATION_API_BASE || 'http://127.0.0.1:7033';
+import { NOTIFICATION_API_BASE } from '../../config';
 
 const normalizeNotification = (raw) => ({
   id: raw?.id || raw?.Id,

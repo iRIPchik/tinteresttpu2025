@@ -4,6 +4,7 @@ import Header_Prof from '../../components/Header_Prof';
 import Footer from '../../components/Footer';
 import { resolveAvatarUrl } from '../../utils/avatar';
 import Header_Feed from '../../components/Header_Feed';
+import { API_BASE } from '../../config';
 
 export default function UserProfile() {
   const { userId } = useParams();
@@ -22,7 +23,7 @@ export default function UserProfile() {
       }
 
       try {
-        const response = await fetch(`http://127.0.0.1:7031/api/Profile/by-id/${userId}`, {
+        const response = await fetch(`${API_BASE}/api/Profile/by-id/${userId}`, {
           method: 'GET',
           headers: {
             'Authorization': `Bearer ${token}`,

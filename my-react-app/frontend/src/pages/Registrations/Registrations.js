@@ -7,6 +7,7 @@ import Tg from './tg.png'
 import Vk from './vk.png'
 import Yandex from './yandex.png'
 import Header_Reg from '../../components/Header_Reg';
+import { API_BASE } from '../../config';
 
 function Log_in() {
   const navigate = useNavigate();
@@ -60,7 +61,7 @@ function Log_in() {
       if (nickname.length > 0 && !nickname.startsWith('@')) {
         nickname = '@' + nickname.replace(/^@+/, '');
       }
-      const response = await fetch('http://127.0.0.1:7031/api/Account/register', {
+      const response = await fetch(`${API_BASE}/api/Account/register`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json'

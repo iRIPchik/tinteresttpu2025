@@ -5,6 +5,7 @@ import Footer from '../../components/Footer';
 import 'bootstrap-icons/font/bootstrap-icons.css';
 import Фото_профиль from '../Profile/Фото_профиль.jpeg';
 import { resolveAvatarUrl, withAvatarFallback } from '../../utils/avatar';
+import { API_BASE } from '../../config';
 
 function EditProfile() {
   const navigate = useNavigate();
@@ -40,7 +41,7 @@ function EditProfile() {
             const token = localStorage.getItem('token');
             if (!token) return;
             try {
-                const resp = await fetch('http://127.0.0.1:7031/api/Profile/me', {
+                const resp = await fetch(`${API_BASE}/api/Profile/me`, {
                     method: 'GET',
                     headers: { 'Authorization': `Bearer ${token}` }
                 });
@@ -145,14 +146,14 @@ function EditProfile() {
             // 1. If we have a selected photo, make it primary
             if (currentPhotoId) {
                 // We don't block saving profile if this fails, but it's good to await
-                await fetch(`http://127.0.0.1:7031/api/Profile/avatars/${currentPhotoId}/primary`, {
+                await fetch(`${API_BASE}/api/Profile/avatars/${currentPhotoId}/primary`, {
                     method: 'PUT',
                     headers: { 'Authorization': `Bearer ${token}` }
                 }).catch(err => console.error("Failed to set primary avatar", err));
             }
 
             // 2. Save profile fields
-            const res = await fetch('http://127.0.0.1:7031/api/Profile/me', {
+            const res = await fetch(`${API_BASE}/api/Profile/me`, {
                 method: 'PUT',
                 headers: {
                     'Authorization': `Bearer ${token}`,
@@ -191,7 +192,7 @@ function EditProfile() {
         Array.from(files).forEach(f => fd.append('files', f));
 
         try {
-            const resp = await fetch('http://127.0.0.1:7031/api/Profile/avatars?makePrimary=true', {
+            const resp = await fetch(`${API_BASE}/api/Profile/avatars?makePrimary=true`, {
                 method: 'POST',
                 headers: { 'Authorization': `Bearer ${token}` },
                 body: fd
@@ -250,7 +251,7 @@ function EditProfile() {
 
         try {
             // makePrimary=false -> just add to gallery
-            const resp = await fetch('http://127.0.0.1:7031/api/Profile/avatars?makePrimary=false', {
+            const resp = await fetch(`${API_BASE}/api/Profile/avatars?makePrimary=false`, {
                 method: 'POST',
                 headers: { 'Authorization': `Bearer ${token}` },
                 body: fd
@@ -295,7 +296,7 @@ function EditProfile() {
         // If we have an ID for the current view, use it
         if (currentPhotoId) {
              try {
-                const resp = await fetch(`http://127.0.0.1:7031/api/Profile/avatars/${currentPhotoId}`, {
+                const resp = await fetch(`${API_BASE}/api/Profile/avatars/${currentPhotoId}`, {
                     method: 'DELETE',
                     headers: { 'Authorization': `Bearer ${token}` }
                 });
@@ -320,7 +321,7 @@ function EditProfile() {
 
         // Fallback to old behavior if no ID (shouldn't happen with new logic)
         try {
-            const resp = await fetch('http://127.0.0.1:7031/api/Profile/avatar', {
+            const resp = await fetch(`${API_BASE}/api/Profile/avatar`, {
                 method: 'DELETE',
                 headers: { 'Authorization': `Bearer ${token}` }
             });
@@ -347,7 +348,7 @@ function EditProfile() {
         if (!token) return;
 
         try {
-            const resp = await fetch(`http://127.0.0.1:7031/api/Profile/avatars/${photoId}`, {
+            const resp = await fetch(`${API_BASE}/api/Profile/avatars/${photoId}`, {
                 method: 'DELETE',
                 headers: { 'Authorization': `Bearer ${token}` }
             });
@@ -365,7 +366,7 @@ function EditProfile() {
         if (!currentPhotoId) return;
         const token = localStorage.getItem('token');
         try {
-            const resp = await fetch(`http://127.0.0.1:7031/api/Profile/avatars/${currentPhotoId}/primary`, {
+            const resp = await fetch(`${API_BASE}/api/Profile/avatars/${currentPhotoId}/primary`, {
                 method: 'PUT',
                 headers: { 'Authorization': `Bearer ${token}` }
             });

@@ -12,6 +12,7 @@ import Книги_это_любовь from './Книги_это_любовь.jpg
 import Настя from './Настя.jpg'
 import фото from './фото.jpg'
 import Header_Chats from '../../components/Header_Chats';
+import { API_BASE, MESSENGER_API_BASE, NOTIFICATION_API_BASE } from '../../config';
 
 const demoChats = [
   { id: 1, name: 'Клуб анонимных игроманов', message: 'Никита: Я сегодня занят', time: '19:48', unread: 1, avatar: 'https://placehold.co/50x50/8BABD8/white?text=K', type: 'group' },
@@ -30,9 +31,6 @@ const demoMessages = [
   { id: 'demo-2', direction: 'out', text: 'Привет', time: '18:15', createdAt: '2025-12-01T18:15:00' },
   { id: 'demo-3', direction: 'out', text: 'Я с радостью. Сегодня в 18:00? 😊', time: '18:16', createdAt: '2025-12-01T18:16:00' }
 ];
-const API_BASE = process.env.REACT_APP_API_BASE || 'http://127.0.0.1:7031';
-const MESSENGER_API_BASE = process.env.REACT_APP_MESSENGER_API_BASE || 'http://127.0.0.1:7032';
-const NOTIFICATION_API_BASE = process.env.REACT_APP_NOTIFICATION_API_BASE || 'http://127.0.0.1:7033';
 
 const safeParseJson = (value) => {
   if (!value) return null;
