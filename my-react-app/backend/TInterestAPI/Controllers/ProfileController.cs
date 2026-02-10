@@ -6,6 +6,7 @@ using System.IO;
 using System.Reflection;
 using System.Security.Claims;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using TInterestAPI.Data;
 using TInterestAPI.Models;
 using TInterestAPI.Services;
@@ -24,6 +25,23 @@ public class ProfileController : ControllerBase
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly IWebHostEnvironment _env;
     private readonly AppDbContext _db;
+    private const long MaxAvatarBytes = 5 * 1024 * 1024;
+    private static readonly HashSet<string> AllowedAvatarExtensions = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".jpg",
+        ".jpeg",
+        ".png",
+        ".gif",
+        ".webp"
+    };
+    private static readonly HashSet<string> AllowedAvatarContentTypes = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "image/jpeg",
+        "image/jpg",
+        "image/png",
+        "image/gif",
+        "image/webp"
+    };
 
     public ProfileController(
         UserManager<ApplicationUser> userManager,
@@ -64,6 +82,14 @@ public class ProfileController : ControllerBase
         var friendsCount = await _db.Friendships
             .CountAsync(f => f.UserId1 == userId || f.UserId2 == userId);
 
+        var avatars = await _db.UserAvatars
+            .AsNoTracking()
+            .Where(a => a.UserId == userId)
+            .OrderByDescending(a => a.IsPrimary)
+            .ThenByDescending(a => a.CreatedAt)
+            .Select(a => new { a.Id, a.Url, a.IsPrimary, a.CreatedAt })
+            .ToListAsync();
+
         // ✅ Ответы анкеты (без "Другое")
         var answers = await _db.OnboardingAnswers
             .AsNoTracking()
@@ -100,13 +126,6 @@ public class ProfileController : ControllerBase
             .OrderBy(x => x.QuestionId)
             .ToArray();
 
-        var photos = await _db.UserAvatars
-            .Where(a => a.UserId == userId)
-            // .OrderByDescending(a => a.IsPrimary) // Removed to just show by Date Added
-            .OrderByDescending(a => a.CreatedAt)
-            .Select(a => new { a.Id, a.Url, a.IsPrimary })
-            .ToListAsync();
-
         return Ok(new
         {
             user.Id,
@@ -122,7 +141,8 @@ public class ProfileController : ControllerBase
             FriendsCount = friendsCount,
             Onboarding = onboarding,
             AvatarUrl = user.AvatarUrl ?? "/avatars/default-avatar.jpg",
-            Photos = photos,
+            PhotosCount = avatars.Count,
+            Photos = avatars.Select(a => a.Url).ToArray(),
             user.RegisteredAt
         });
     }
@@ -164,6 +184,30 @@ public class ProfileController : ControllerBase
         // ✅ FriendsCount
         var friendsCount = await _db.Friendships
             .CountAsync(f => f.UserId1 == user.Id || f.UserId2 == user.Id);
+
+        var avatars = await _db.UserAvatars
+            .AsNoTracking()
+            .Where(a => a.UserId == user.Id)
+            .OrderByDescending(a => a.IsPrimary)
+            .ThenByDescending(a => a.CreatedAt)
+            .Select(a => new { a.Id, a.Url, a.IsPrimary, a.CreatedAt })
+            .ToListAsync();
+
+        // ✅ Mutual friends count
+        var mutualFriendsCount = await _db.Friendships
+            .AsNoTracking()
+            .Where(f => f.UserId1 == currentUser.Id || f.UserId2 == currentUser.Id)
+            .Select(f => f.UserId1 == currentUser.Id ? f.UserId2 : f.UserId1)
+            .Join(
+                _db.Friendships
+                    .AsNoTracking()
+                    .Where(f => f.UserId1 == user.Id || f.UserId2 == user.Id)
+                    .Select(f => f.UserId1 == user.Id ? f.UserId2 : f.UserId1),
+                friendId => friendId,
+                friendId => friendId,
+                (friendId, _) => friendId)
+            .Distinct()
+            .CountAsync();
 
         // ✅ Onboarding (без "Другое")
         var answers = await _db.OnboardingAnswers
@@ -212,12 +256,6 @@ public class ProfileController : ControllerBase
             .OrderBy(x => x.QuestionId)
             .ToArray();
 
-        var photos = await _db.UserAvatars
-            .Where(a => a.UserId == user.Id)
-            .OrderByDescending(a => a.CreatedAt)
-            .Select(a => new { a.Id, a.Url, a.IsPrimary })
-            .ToListAsync();
-
         return Ok(new
         {
             user.FirstName,
@@ -226,12 +264,13 @@ public class ProfileController : ControllerBase
             user.Bio,
             user.City,
             user.JobTitle,
-            user.BirthDate,
             Age = age,
             AvatarUrl = user.AvatarUrl ?? "/avatars/default-avatar.jpg",
             FriendsCount = friendsCount,
-            Onboarding = onboarding,
-            Photos = photos
+            MutualFriendsCount = mutualFriendsCount,
+            PhotosCount = avatars.Count,
+            Photos = avatars.Select(a => a.Url).ToArray(),
+            Onboarding = onboarding
         });
     }
 
@@ -270,13 +309,8 @@ public class ProfileController : ControllerBase
             }
         }
 
-        if (!string.IsNullOrWhiteSpace(dto.Bio)) 
-        {
-             var trimmedBio = dto.Bio.Trim();
-             user.Bio = trimmedBio.Length > 1000 ? trimmedBio.Substring(0, 1000) : trimmedBio;
-        }
+        if (!string.IsNullOrWhiteSpace(dto.Bio)) user.Bio = dto.Bio.Trim();
         if (!string.IsNullOrWhiteSpace(dto.City)) user.City = dto.City.Trim();
-        if (!string.IsNullOrWhiteSpace(dto.PhoneNumber)) user.PhoneNumber = dto.PhoneNumber.Trim();
 
         if (dto.JobTitle != null)
         {
@@ -303,6 +337,19 @@ public class ProfileController : ControllerBase
                 return BadRequest("Возраст не может быть больше 100 лет.");
 
             user.BirthDate = birthDate;
+        }
+
+        if (dto.Bio != null)
+        {
+            var trimmedBio = dto.Bio.Trim();
+            user.Bio = trimmedBio.Length > 1000
+                ? trimmedBio.Substring(0, 1000)
+                : trimmedBio;
+        }
+
+        if (!string.IsNullOrWhiteSpace(dto.City))
+        {
+            user.City = dto.City.Trim();
         }
 
         var result = await _userManager.UpdateAsync(user);
@@ -441,8 +488,6 @@ public class ProfileController : ControllerBase
         if (files == null || files.Count == 0)
             return BadRequest("Файлы обязательны");
 
-        var allowed = new HashSet<string> { ".jpg", ".jpeg", ".png", ".gif", ".webp" };
-
         var user = await GetCurrentUserAsync();
 
         var existingCount = await _db.UserAvatars.CountAsync(a => a.UserId == user.Id);
@@ -457,10 +502,13 @@ public class ProfileController : ControllerBase
         foreach (var file in files)
         {
             if (file == null || file.Length == 0) continue;
-            if (file.Length > 5 * 1024 * 1024) return BadRequest("Каждый файл максимум 5 МБ");
+
+            if (!TryValidateAvatarUpload(file, out var error))
+            {
+                return BadRequest(error);
+            }
 
             var ext = Path.GetExtension(file.FileName).ToLowerInvariant();
-            if (!allowed.Contains(ext)) return BadRequest("Только изображения");
 
             var fileName = $"{Guid.NewGuid():N}{ext}";
             var fullPath = Path.Combine(avatarsPath, fileName);
@@ -498,11 +546,8 @@ public class ProfileController : ControllerBase
             var primary = all.First(a => a.Id == primaryId);
 
             user.AvatarUrl = primary.Url;
-            var updateResult = await _userManager.UpdateAsync(user);
-            if(!updateResult.Succeeded)
-            {
-                 return BadRequest(updateResult.Errors);
-            }
+            await _userManager.UpdateAsync(user);
+            await _db.SaveChangesAsync();
         }
 
         return Ok(new
@@ -564,74 +609,10 @@ public class ProfileController : ControllerBase
         foreach (var a in all) a.IsPrimary = (a.Id == avatarId);
 
         user.AvatarUrl = avatar.Url;
-        var res = await _userManager.UpdateAsync(user);
-        if (!res.Succeeded) return BadRequest(res.Errors);
-        // await _db.SaveChangesAsync(); // Removed redundant save
-
-        return Ok(new { message = "Главный аватар обновлён", avatarUrl = user.AvatarUrl });
-    }
-
-    // ✅ Удалить ТЕКУЩИЙ (главный) аватар
-    [HttpDelete("avatar")]
-    public async Task<IActionResult> DeleteCurrentAvatar()
-    {
-        var user = await GetCurrentUserAsync();
-
-        // Ищем главный аватар
-        var avatar = await _db.UserAvatars
-            .FirstOrDefaultAsync(a => a.UserId == user.Id && a.IsPrimary);
-
-        // Если главного нет, ищем по URL (на случай рассинхрона)
-        if (avatar == null && !string.IsNullOrEmpty(user.AvatarUrl) && !user.AvatarUrl.Contains("default-avatar"))
-        {
-             avatar = await _db.UserAvatars
-                .FirstOrDefaultAsync(a => a.UserId == user.Id && a.Url == user.AvatarUrl);
-        }
-
-        if (avatar == null)
-        {
-            // Если ничего не нашли, просто сбрасываем ссылку на дефолтную
-            if (user.AvatarUrl != "/avatars/default-avatar.jpg")
-            {
-                user.AvatarUrl = "/avatars/default-avatar.jpg";
-                await _userManager.UpdateAsync(user);
-            }
-            return Ok(new { message = "Фото профиля удалено (сброшено)" });
-        }
-
-        // Логика удаления
-        try 
-        {
-            var relative = avatar.Url.TrimStart('/').Replace("/", Path.DirectorySeparatorChar.ToString());
-            var fullPath = Path.Combine(_env.WebRootPath, relative);
-            if (System.IO.File.Exists(fullPath))
-                System.IO.File.Delete(fullPath);
-        } 
-        catch { /* игнорируем ошибки удаления файла */ }
-
-        _db.UserAvatars.Remove(avatar);
+        await _userManager.UpdateAsync(user);
         await _db.SaveChangesAsync();
 
-        // Назначаем новый аватар
-        var newPrimary = await _db.UserAvatars
-            .Where(a => a.UserId == user.Id)
-            .OrderByDescending(a => a.CreatedAt)
-            .FirstOrDefaultAsync();
-
-        if (newPrimary != null)
-        {
-            newPrimary.IsPrimary = true;
-            user.AvatarUrl = newPrimary.Url;
-        }
-        else
-        {
-            user.AvatarUrl = "/avatars/default-avatar.jpg";
-        }
-
-        await _userManager.UpdateAsync(user);
-        // await _db.SaveChangesAsync(); 
-
-        return Ok(new { message = "Фото профиля удалено", avatarUrl = user.AvatarUrl });
+        return Ok(new { message = "Главный аватар обновлён", avatarUrl = user.AvatarUrl });
     }
 
     // ✅ Удалить аватар
@@ -649,9 +630,13 @@ public class ProfileController : ControllerBase
 
         // удаляем файл с диска
         var relative = avatar.Url.TrimStart('/').Replace("/", Path.DirectorySeparatorChar.ToString());
-        var fullPath = Path.Combine(_env.WebRootPath, relative);
-        if (System.IO.File.Exists(fullPath))
+        var rootPath = Path.GetFullPath(Path.Combine(_env.WebRootPath, "avatars"));
+        var fullPath = Path.GetFullPath(Path.Combine(_env.WebRootPath, relative));
+        if (fullPath.StartsWith(rootPath, StringComparison.OrdinalIgnoreCase) &&
+            System.IO.File.Exists(fullPath))
+        {
             System.IO.File.Delete(fullPath);
+        }
 
         _db.UserAvatars.Remove(avatar);
         await _db.SaveChangesAsync();
@@ -675,7 +660,7 @@ public class ProfileController : ControllerBase
             }
 
             await _userManager.UpdateAsync(user);
-            // await _db.SaveChangesAsync();
+            await _db.SaveChangesAsync();
         }
 
         return Ok(new { message = "Аватар удалён" });
@@ -689,12 +674,105 @@ public class ProfileController : ControllerBase
             throw new ArgumentException("Никнейм обязателен");
 
         if (!nickname.StartsWith("@"))
-             nickname = "@" + nickname;
+            throw new ArgumentException("Никнейм должен начинаться с символа @");
 
         if (nickname.Length < 2)
             throw new ArgumentException("Никнейм должен содержать символы после @");
 
+        if (!Regex.IsMatch(nickname, "^@[^\\sА-Яа-яЁё@]+$"))
+            throw new ArgumentException("Никнейм не должен содержать кириллицу или пробелы");
+
         return nickname;
+    }
+
+    private static bool TryValidateAvatarUpload(IFormFile? file, out string error)
+    {
+        if (file == null || file.Length == 0)
+        {
+            error = "Файл обязателен";
+            return false;
+        }
+
+        if (file.Length > MaxAvatarBytes)
+        {
+            error = "Каждый файл максимум 5 МБ";
+            return false;
+        }
+
+        var extension = Path.GetExtension(file.FileName);
+        if (string.IsNullOrWhiteSpace(extension) || !AllowedAvatarExtensions.Contains(extension))
+        {
+            error = "Только изображения";
+            return false;
+        }
+
+        if (string.IsNullOrWhiteSpace(file.ContentType) || !AllowedAvatarContentTypes.Contains(file.ContentType))
+        {
+            error = "Только изображения";
+            return false;
+        }
+
+        if (!HasValidImageSignature(file, extension))
+        {
+            error = "Недопустимый файл изображения";
+            return false;
+        }
+
+        error = string.Empty;
+        return true;
+    }
+
+    private static bool HasValidImageSignature(IFormFile file, string extension)
+    {
+        Span<byte> header = stackalloc byte[12];
+        using var stream = file.OpenReadStream();
+        var read = stream.Read(header);
+        if (read < header.Length)
+        {
+            return false;
+        }
+
+        if (extension.Equals(".jpg", StringComparison.OrdinalIgnoreCase) ||
+            extension.Equals(".jpeg", StringComparison.OrdinalIgnoreCase))
+        {
+            return header[0] == 0xFF && header[1] == 0xD8;
+        }
+
+        if (extension.Equals(".png", StringComparison.OrdinalIgnoreCase))
+        {
+            return header[0] == 0x89 &&
+                   header[1] == 0x50 &&
+                   header[2] == 0x4E &&
+                   header[3] == 0x47 &&
+                   header[4] == 0x0D &&
+                   header[5] == 0x0A &&
+                   header[6] == 0x1A &&
+                   header[7] == 0x0A;
+        }
+
+        if (extension.Equals(".gif", StringComparison.OrdinalIgnoreCase))
+        {
+            return header[0] == 0x47 &&
+                   header[1] == 0x49 &&
+                   header[2] == 0x46 &&
+                   header[3] == 0x38 &&
+                   (header[4] == 0x37 || header[4] == 0x39) &&
+                   header[5] == 0x61;
+        }
+
+        if (extension.Equals(".webp", StringComparison.OrdinalIgnoreCase))
+        {
+            return header[0] == 0x52 &&
+                   header[1] == 0x49 &&
+                   header[2] == 0x46 &&
+                   header[3] == 0x46 &&
+                   header[8] == 0x57 &&
+                   header[9] == 0x45 &&
+                   header[10] == 0x42 &&
+                   header[11] == 0x50;
+        }
+
+        return false;
     }
 
     // 6️⃣ Вспомогательный метод для получения текущего пользователя
@@ -706,11 +784,8 @@ public class ProfileController : ControllerBase
                 (b.BlockerId == otherUserId && b.BlockedId == userId));
 
     private async Task<ApplicationUser> GetCurrentUserAsync()
-    {
-        var user = await _userManager.GetUserAsync(User);
-        if (user == null) throw new UnauthorizedAccessException("User not found");
-        return user;
-    }
+        => await _userManager.GetUserAsync(User)
+           ?? throw new UnauthorizedAccessException("Пользователь не найден");
 }
 
 // DTO для обновления профиля
@@ -718,11 +793,9 @@ public class UpdateProfileDto
 {
     public string? FirstName { get; set; }
     public string? LastName { get; set; }
-    [System.ComponentModel.DataAnnotations.RegularExpression(@"^[a-zA-Z0-9_.-]+$", ErrorMessage = "Nickname can only contain English letters, numbers, underscores, dots and hyphens.")]
     public string? Nickname { get; set; }
     public string? Bio { get; set; }
     public DateOnly? BirthDate { get; set; }
     public string? JobTitle { get; set; }
     public string? City { get; set; }
-    public string? PhoneNumber { get; set; }
 }

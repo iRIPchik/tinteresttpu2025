@@ -24,6 +24,26 @@ namespace MessengerService.Controllers;
 public class MessagesController : ControllerBase
 {
     private const string InternalApiKeyHeader = "X-Internal-Api-Key";
+    private const int MaxMessageTextLength = 2000;
+    private const int MaxSearchQueryLength = 200;
+    private const long MaxAttachmentBytes = 5 * 1024 * 1024;
+    private const long MaxAttachmentRequestBytes = MaxAttachmentBytes + (512 * 1024);
+    private static readonly HashSet<string> AllowedImageExtensions = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".jpg",
+        ".jpeg",
+        ".png",
+        ".gif",
+        ".webp"
+    };
+    private static readonly HashSet<string> AllowedImageContentTypes = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "image/jpeg",
+        "image/jpg",
+        "image/png",
+        "image/gif",
+        "image/webp"
+    };
     private readonly MessengerDbContext _db;
     private readonly IHubContext<ChatHub> _hub;
     private readonly IHttpClientFactory _httpClientFactory;
@@ -48,10 +68,7 @@ public class MessagesController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<ActionResult<List<MessageDto>>> GetMessages(
-        Guid conversationId, 
-        [FromQuery] int? limit = null, 
-        [FromQuery] DateTime? before = null)
+    public async Task<ActionResult<List<MessageDto>>> GetMessages(Guid conversationId)
     {
         // Возвращает сообщения диалога, если пользователь является участником.
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -68,34 +85,11 @@ public class MessagesController : ControllerBase
             return Forbid();
         }
 
-        var query = _db.Messages
+        var messages = await _db.Messages
             .Include(m => m.Attachments)
-            .Where(m => m.ConversationId == conversationId);
-
-        if (before.HasValue)
-        {
-            // Используем utc, если в бд utc
-            query = query.Where(m => m.CreatedAt < before.Value);
-        }
-
-        List<Message> messages;
-
-        if (limit.HasValue && limit.Value > 0)
-        {
-            // Берем последние N сообщений
-            messages = await query
-                .OrderByDescending(m => m.CreatedAt)
-                .Take(limit.Value)
-                .ToListAsync();
-            
-            messages.Reverse();
-        }
-        else
-        {
-            messages = await query
-                .OrderBy(m => m.CreatedAt)
-                .ToListAsync();
-        }
+            .Where(m => m.ConversationId == conversationId)
+            .OrderBy(m => m.CreatedAt)
+            .ToListAsync();
 
         var result = messages.Select(MessageMapping.ToDto).ToList();
         return Ok(result);
@@ -134,16 +128,16 @@ public class MessagesController : ControllerBase
             return StatusCode(403, "User is blocked.");
         }
 
-        if (string.IsNullOrWhiteSpace(request.Text))
+        if (!TryNormalizeMessageText(request.Text, out var normalizedText, out var textError))
         {
-            return BadRequest("Text is required.");
+            return BadRequest(textError);
         }
 
         var message = new Message
         {
             ConversationId = conversationId,
             SenderId = userId,
-            Text = request.Text.Trim()
+            Text = normalizedText
         };
 
         _db.Messages.Add(message);
@@ -161,6 +155,7 @@ public class MessagesController : ControllerBase
 
     [HttpPost("with-attachment")]
     [Consumes("multipart/form-data")]
+    [RequestSizeLimit(MaxAttachmentRequestBytes)]
     public async Task<ActionResult<MessageDto>> SendMessageWithAttachment(
         Guid conversationId,
         [FromForm] SendMessageWithAttachmentRequest request)
@@ -172,20 +167,16 @@ public class MessagesController : ControllerBase
             return Unauthorized();
         }
 
-        if (string.IsNullOrWhiteSpace(request.Text))
+        if (!TryNormalizeMessageText(request.Text, out var normalizedText, out var textError))
         {
-            return BadRequest("Text is required.");
+            return BadRequest(textError);
         }
 
-        if (request.File == null || request.File.Length == 0)
+        if (!TryValidateImageUpload(request.File, out var fileError))
         {
-            return BadRequest("File is required.");
+            return BadRequest(fileError);
         }
-
-        if (!request.File.ContentType.StartsWith("image/", StringComparison.OrdinalIgnoreCase))
-        {
-            return BadRequest("Only image files are allowed.");
-        }
+        var file = request.File!;
 
         var isMember = await _db.ConversationMembers
             .AnyAsync(m => m.ConversationId == conversationId && m.UserId == userId);
@@ -214,14 +205,14 @@ public class MessagesController : ControllerBase
         {
             ConversationId = conversationId,
             SenderId = userId,
-            Text = request.Text.Trim()
+            Text = normalizedText
         };
 
         var uploadsRoot = Path.Combine(_environment.ContentRootPath, "uploads");
         var tempRoot = Path.Combine(_environment.ContentRootPath, "uploads_tmp");
         Directory.CreateDirectory(tempRoot);
 
-        var safeFileName = Path.GetFileName(request.File.FileName);
+        var safeFileName = Path.GetFileName(file.FileName);
         var extension = Path.GetExtension(safeFileName);
         var storedFileName = $"{Guid.NewGuid():N}{extension}";
         var messageFolder = Path.Combine(uploadsRoot, "messages", message.Id.ToString("N"));
@@ -231,7 +222,7 @@ public class MessagesController : ControllerBase
         try
         {
             await using var stream = System.IO.File.Create(tempPath);
-            await request.File.CopyToAsync(stream);
+            await file.CopyToAsync(stream);
         }
         catch (Exception ex)
         {
@@ -246,7 +237,7 @@ public class MessagesController : ControllerBase
         {
             MessageId = message.Id,
             FileName = safeFileName,
-            ContentType = request.File.ContentType,
+            ContentType = file.ContentType,
             RelativePath = relativePath
         };
 
@@ -315,15 +306,15 @@ public class MessagesController : ControllerBase
             return StatusCode(403, "User is blocked.");
         }
 
-        if (string.IsNullOrWhiteSpace(request.Text))
+        if (!TryNormalizeMessageText(request.Text, out var normalizedText, out var textError))
         {
-            return BadRequest("Text is required.");
+            return BadRequest(textError);
         }
 
         var message = new Message
         {
             SenderId = userId,
-            Text = request.Text.Trim()
+            Text = normalizedText
         };
 
         Conversation conversation;
@@ -347,6 +338,7 @@ public class MessagesController : ControllerBase
 
     [HttpPost("/api/conversations/direct/{otherUserId}/messages/with-attachment")]
     [Consumes("multipart/form-data")]
+    [RequestSizeLimit(MaxAttachmentRequestBytes)]
     public async Task<ActionResult<MessageDto>> SendDirectMessageWithAttachment(
         string otherUserId,
         [FromForm] SendMessageWithAttachmentRequest request)
@@ -373,32 +365,28 @@ public class MessagesController : ControllerBase
             return StatusCode(403, "User is blocked.");
         }
 
-        if (string.IsNullOrWhiteSpace(request.Text))
+        if (!TryNormalizeMessageText(request.Text, out var normalizedText, out var textError))
         {
-            return BadRequest("Text is required.");
+            return BadRequest(textError);
         }
 
-        if (request.File == null || request.File.Length == 0)
+        if (!TryValidateImageUpload(request.File, out var fileError))
         {
-            return BadRequest("File is required.");
+            return BadRequest(fileError);
         }
-
-        if (!request.File.ContentType.StartsWith("image/", StringComparison.OrdinalIgnoreCase))
-        {
-            return BadRequest("Only image files are allowed.");
-        }
+        var file = request.File!;
 
         var message = new Message
         {
             SenderId = userId,
-            Text = request.Text.Trim()
+            Text = normalizedText
         };
 
         var uploadsRoot = Path.Combine(_environment.ContentRootPath, "uploads");
         var tempRoot = Path.Combine(_environment.ContentRootPath, "uploads_tmp");
         Directory.CreateDirectory(tempRoot);
 
-        var safeFileName = Path.GetFileName(request.File.FileName);
+        var safeFileName = Path.GetFileName(file.FileName);
         var extension = Path.GetExtension(safeFileName);
         var storedFileName = $"{Guid.NewGuid():N}{extension}";
         var messageFolder = Path.Combine(uploadsRoot, "messages", message.Id.ToString("N"));
@@ -408,7 +396,7 @@ public class MessagesController : ControllerBase
         try
         {
             await using var stream = System.IO.File.Create(tempPath);
-            await request.File.CopyToAsync(stream);
+            await file.CopyToAsync(stream);
         }
         catch (Exception ex)
         {
@@ -423,7 +411,7 @@ public class MessagesController : ControllerBase
         {
             MessageId = message.Id,
             FileName = safeFileName,
-            ContentType = request.File.ContentType,
+            ContentType = file.ContentType,
             RelativePath = relativePath
         };
 
@@ -474,12 +462,18 @@ public class MessagesController : ControllerBase
             return Unauthorized();
         }
 
-        if (string.IsNullOrWhiteSpace(query))
+        var trimmedQuery = query?.Trim() ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(trimmedQuery))
         {
             return BadRequest("Query is required.");
         }
 
-        var tokens = query
+        if (trimmedQuery.Length > MaxSearchQueryLength)
+        {
+            return BadRequest($"Query is too long. Max {MaxSearchQueryLength} characters.");
+        }
+
+        var tokens = trimmedQuery
             .Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
         if (tokens.Length == 0)
@@ -516,6 +510,7 @@ public class MessagesController : ControllerBase
 
     [HttpPost("{messageId:guid}/attachments")]
     [Consumes("multipart/form-data")]
+    [RequestSizeLimit(MaxAttachmentRequestBytes)]
     public async Task<ActionResult<MessageAttachmentDto>> AddAttachment(
         Guid conversationId,
         Guid messageId,
@@ -528,15 +523,11 @@ public class MessagesController : ControllerBase
             return Unauthorized();
         }
 
-        if (request.File == null || request.File.Length == 0)
+        if (!TryValidateImageUpload(request.File, out var fileError))
         {
-            return BadRequest("File is required.");
+            return BadRequest(fileError);
         }
-
-        if (!request.File.ContentType.StartsWith("image/", StringComparison.OrdinalIgnoreCase))
-        {
-            return BadRequest("Only image files are allowed.");
-        }
+        var file = request.File!;
 
         var isMember = await _db.ConversationMembers
             .AnyAsync(m => m.ConversationId == conversationId && m.UserId == userId);
@@ -563,7 +554,7 @@ public class MessagesController : ControllerBase
         var tempRoot = Path.Combine(_environment.ContentRootPath, "uploads_tmp");
         Directory.CreateDirectory(tempRoot);
 
-        var safeFileName = Path.GetFileName(request.File.FileName);
+        var safeFileName = Path.GetFileName(file.FileName);
         var extension = Path.GetExtension(safeFileName);
         var storedFileName = $"{Guid.NewGuid():N}{extension}";
         var messageFolder = Path.Combine(uploadsRoot, "messages", messageId.ToString("N"));
@@ -573,7 +564,7 @@ public class MessagesController : ControllerBase
         try
         {
             await using var stream = System.IO.File.Create(tempPath);
-            await request.File.CopyToAsync(stream);
+            await file.CopyToAsync(stream);
         }
         catch (Exception ex)
         {
@@ -588,7 +579,7 @@ public class MessagesController : ControllerBase
         {
             MessageId = message.Id,
             FileName = safeFileName,
-            ContentType = request.File.ContentType,
+            ContentType = file.ContentType,
             RelativePath = relativePath
         };
 
@@ -720,6 +711,116 @@ public class MessagesController : ControllerBase
         return ex.InnerException is PostgresException { SqlState: "23505" };
     }
 
+    private static bool TryNormalizeMessageText(string? text, out string normalized, out string error)
+    {
+        normalized = string.Empty;
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            error = "Text is required.";
+            return false;
+        }
+
+        normalized = text.Trim();
+        if (normalized.Length > MaxMessageTextLength)
+        {
+            error = $"Text is too long. Max {MaxMessageTextLength} characters.";
+            return false;
+        }
+
+        error = string.Empty;
+        return true;
+    }
+
+    private static bool TryValidateImageUpload(IFormFile? file, out string error)
+    {
+        if (file == null || file.Length == 0)
+        {
+            error = "File is required.";
+            return false;
+        }
+
+        if (file.Length > MaxAttachmentBytes)
+        {
+            error = $"File is too large. Max {MaxAttachmentBytes / (1024 * 1024)} MB.";
+            return false;
+        }
+
+        var extension = Path.GetExtension(file.FileName);
+        if (string.IsNullOrWhiteSpace(extension) || !AllowedImageExtensions.Contains(extension))
+        {
+            error = "Only image files are allowed.";
+            return false;
+        }
+
+        if (string.IsNullOrWhiteSpace(file.ContentType) || !AllowedImageContentTypes.Contains(file.ContentType))
+        {
+            error = "Only image files are allowed.";
+            return false;
+        }
+
+        if (!HasValidImageSignature(file, extension))
+        {
+            error = "Invalid image file.";
+            return false;
+        }
+
+        error = string.Empty;
+        return true;
+    }
+
+    private static bool HasValidImageSignature(IFormFile file, string extension)
+    {
+        Span<byte> header = stackalloc byte[12];
+        using var stream = file.OpenReadStream();
+        var read = stream.Read(header);
+        if (read < header.Length)
+        {
+            return false;
+        }
+
+        if (extension.Equals(".jpg", StringComparison.OrdinalIgnoreCase) ||
+            extension.Equals(".jpeg", StringComparison.OrdinalIgnoreCase))
+        {
+            return header[0] == 0xFF && header[1] == 0xD8;
+        }
+
+        if (extension.Equals(".png", StringComparison.OrdinalIgnoreCase))
+        {
+            return header[0] == 0x89 &&
+                   header[1] == 0x50 &&
+                   header[2] == 0x4E &&
+                   header[3] == 0x47 &&
+                   header[4] == 0x0D &&
+                   header[5] == 0x0A &&
+                   header[6] == 0x1A &&
+                   header[7] == 0x0A;
+        }
+
+        if (extension.Equals(".gif", StringComparison.OrdinalIgnoreCase))
+        {
+            return header[0] == 0x47 &&
+                   header[1] == 0x49 &&
+                   header[2] == 0x46 &&
+                   header[3] == 0x38 &&
+                   (header[4] == 0x37 || header[4] == 0x39) &&
+                   header[5] == 0x61;
+        }
+
+        if (extension.Equals(".webp", StringComparison.OrdinalIgnoreCase))
+        {
+            return header[0] == 0x52 &&
+                   header[1] == 0x49 &&
+                   header[2] == 0x46 &&
+                   header[3] == 0x46 &&
+                   header[8] == 0x57 &&
+                   header[9] == 0x45 &&
+                   header[10] == 0x42 &&
+                   header[11] == 0x50;
+        }
+
+        return false;
+    }
+
     private static void TryDeleteFile(string path)
     {
         try
@@ -789,44 +890,6 @@ public class MessagesController : ControllerBase
                 _logger.LogWarning(ex, "Failed to send notification to NotificationService for user {UserId}", recipientId);
             }
         }
-    }
-
-    [HttpPut("read")]
-    public async Task<IActionResult> MarkMessagesAsRead(Guid conversationId)
-    {
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        if (string.IsNullOrWhiteSpace(userId))
-        {
-            return Unauthorized();
-        }
-
-        var isMember = await _db.ConversationMembers
-            .AnyAsync(m => m.ConversationId == conversationId && m.UserId == userId);
-
-        if (!isMember)
-        {
-            return Forbid();
-        }
-
-        var unreadMessages = await _db.Messages
-            .Where(m => m.ConversationId == conversationId && m.SenderId != userId && !m.IsRead)
-            .ToListAsync();
-
-        if (unreadMessages.Count == 0)
-        {
-            return Ok();
-        }
-
-        foreach (var message in unreadMessages)
-        {
-            message.IsRead = true;
-        }
-
-        await _db.SaveChangesAsync();
-
-        await _hub.Clients.Group(conversationId.ToString()).SendAsync("messagesRead", conversationId);
-        
-        return Ok();
     }
 
     private async Task<bool> IsBlockedAsync(string userId, string otherUserId)

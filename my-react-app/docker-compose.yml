@@ -30,9 +30,13 @@ services:
       ASPNETCORE_ENVIRONMENT: Development
       ASPNETCORE_URLS: http://0.0.0.0:7031
       ConnectionStrings__DefaultConnection: Host=db;Port=5432;Database=tinterest;Username=postgres;Password=postgres;Pooling=true;Minimum Pool Size=0;Maximum Pool Size=10;Command Timeout=60;Timeout=15
+      Jwt__Key: ${JWT_KEY:?JWT_KEY is required}
       NotificationService__BaseUrl: http://notificationservice:7033
-      NotificationService__InternalApiKey: ${NOTIFICATION_INTERNAL_API_KEY:-default_key}
-      InternalAuth__ApiKey: ${NOTIFICATION_INTERNAL_API_KEY:-default_key}
+      NotificationService__InternalApiKey: ${NOTIFICATION_INTERNAL_API_KEY:?NOTIFICATION_INTERNAL_API_KEY is required}
+      InternalAuth__ApiKey: ${NOTIFICATION_INTERNAL_API_KEY:?NOTIFICATION_INTERNAL_API_KEY is required}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}
+      SmtpSettings__Username: ${SMTP_USERNAME:-}
+      SmtpSettings__Password: ${SMTP_PASSWORD:-}
       DOTNET_WATCH_POLLING_FILE_WATCHER: "1"
     ports:
       - "7031:7031"
@@ -53,7 +57,9 @@ services:
       ASPNETCORE_ENVIRONMENT: Development
       ASPNETCORE_URLS: http://0.0.0.0:7033
       ConnectionStrings__DefaultConnection: Host=db;Port=5432;Database=tinterest_notifications;Username=postgres;Password=postgres;Pooling=true;Minimum Pool Size=0;Maximum Pool Size=10;Command Timeout=60;Timeout=15
-      InternalAuth__ApiKey: ${NOTIFICATION_INTERNAL_API_KEY:-default_key}
+      Jwt__Key: ${JWT_KEY:?JWT_KEY is required}
+      InternalAuth__ApiKey: ${NOTIFICATION_INTERNAL_API_KEY:?NOTIFICATION_INTERNAL_API_KEY is required}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}
       DOTNET_WATCH_POLLING_FILE_WATCHER: "1"
     ports:
       - "7033:7033"
@@ -74,10 +80,12 @@ services:
       ASPNETCORE_ENVIRONMENT: Development
       ASPNETCORE_URLS: http://0.0.0.0:7032
       ConnectionStrings__DefaultConnection: Host=db;Port=5432;Database=tinterest_messenger;Username=postgres;Password=postgres;Pooling=true;Minimum Pool Size=0;Maximum Pool Size=10;Command Timeout=60;Timeout=15
+      Jwt__Key: ${JWT_KEY:?JWT_KEY is required}
       NotificationService__BaseUrl: http://notificationservice:7033
-      NotificationService__InternalApiKey: ${NOTIFICATION_INTERNAL_API_KEY:-default_key}
+      NotificationService__InternalApiKey: ${NOTIFICATION_INTERNAL_API_KEY:?NOTIFICATION_INTERNAL_API_KEY is required}
       TInterestApi__BaseUrl: http://api:7031
-      TInterestApi__InternalApiKey: ${NOTIFICATION_INTERNAL_API_KEY:-default_key}
+      TInterestApi__InternalApiKey: ${NOTIFICATION_INTERNAL_API_KEY:?NOTIFICATION_INTERNAL_API_KEY is required}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}
       DOTNET_WATCH_POLLING_FILE_WATCHER: "1"
     ports:
       - "7032:7032"
@@ -94,14 +102,16 @@ services:
       context: ./frontend
       dockerfile: Dockerfile
       args:
-        - REACT_APP_API_URL=http://127.0.0.1:7031
-        - REACT_APP_MESSENGER_API_URL=http://127.0.0.1:7032
-        - REACT_APP_NOTIFICATION_API_URL=http://127.0.0.1:7033
+        REACT_APP_API_URL: ${REACT_APP_API_URL:-}
+        REACT_APP_MESSENGER_API_URL: ${REACT_APP_MESSENGER_API_URL:-/messenger}
+        REACT_APP_NOTIFICATION_API_URL: ${REACT_APP_NOTIFICATION_API_URL:-/notifications}
     container_name: tinterest-frontend
     ports:
       - "3000:80"
     depends_on:
       - api
+      - messenger
+      - notificationservice
 
 volumes:
   tinterest-db:

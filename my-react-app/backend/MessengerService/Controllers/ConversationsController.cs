@@ -159,6 +159,7 @@ public class ConversationsController : ControllerBase
         }
 
         var uploadsRoot = Path.Combine(_environment.ContentRootPath, "uploads");
+        var uploadsRootFull = Path.GetFullPath(uploadsRoot);
         var attachments = conversation.Messages.SelectMany(m => m.Attachments).ToList();
         foreach (var attachment in attachments)
         {
@@ -168,7 +169,12 @@ public class ConversationsController : ControllerBase
             }
 
             var relativePath = attachment.RelativePath.Replace('/', Path.DirectorySeparatorChar);
-            var fullPath = Path.Combine(uploadsRoot, relativePath);
+            var fullPath = Path.GetFullPath(Path.Combine(uploadsRoot, relativePath));
+            if (!fullPath.StartsWith(uploadsRootFull, StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
             if (System.IO.File.Exists(fullPath))
             {
                 System.IO.File.Delete(fullPath);

@@ -10,6 +10,9 @@ import Header_Reg from '../../components/Header_Reg';
 import { API_BASE } from '../../config';
 
 function Log_in() {
+  const normalizeNicknameBody = (value) => {
+    return value.replace(/[^a-zA-Z0-9_.-]/g, '');
+  };
   const navigate = useNavigate();
   const [formData, setFormData] = useState({
     firstName: '',
@@ -27,16 +30,9 @@ function Log_in() {
     const { name, value } = e.target;
     // Для nickname добавляем @, если его нет
     if (name === 'nickname') {
-      let newValue = value;
-      // Оставляем только английские буквы, цифры, _, ., - и символ @
-      newValue = newValue.replace(/[^a-zA-Z0-9_.\-@]/g, '');
-
-      if (newValue.length > 0 && !newValue.startsWith('@')) {
-        newValue = '@' + newValue.replace(/^@+/, '');
-      }
       setFormData(prev => ({
         ...prev,
-        [name]: newValue
+        [name]: normalizeNicknameBody(value)
       }));
     } else {
       setFormData(prev => ({
@@ -57,10 +53,13 @@ function Log_in() {
 
     try {
       // Гарантируем, что nickname начинается с @
-      let nickname = formData.nickname;
-      if (nickname.length > 0 && !nickname.startsWith('@')) {
-        nickname = '@' + nickname.replace(/^@+/, '');
+      const nicknameBody = normalizeNicknameBody(formData.nickname);
+      if (!nicknameBody) {
+        setError('Никнейм обязателен');
+        return;
       }
+
+      const nickname = `@${nicknameBody}`;
       const response = await fetch(`${API_BASE}/api/Account/register`, {
         method: 'POST',
         headers: {
@@ -72,7 +71,7 @@ function Log_in() {
           confirmPassword: formData.confirmPassword,
           firstName: formData.firstName,
           lastName: formData.lastName,
-          nickname: nickname.replace(/^@/, '')
+          nickname
         })
       });
 
@@ -160,17 +159,20 @@ function Log_in() {
             <label htmlFor="nickname" className="block text-[#1A1A1A] text-[16px] font-tt-norms font-medium">
               Никнейм
             </label>
-            <div className="">
+            <div className="relative">
+              <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-[#1A1A1A80] pointer-events-none">
+                @
+              </span>
               <input
                 id="nickname"
                 name="nickname"
                 type="text"
                 required
                 autoComplete="username"
-                placeholder="введите никнейм"
+                placeholder="nickname"
                 value={formData.nickname}
                 onChange={handleChange}
-                className="block w-full h-[46px] border border-[#BDBDBD] rounded-md bg-white px-3 py-2 outline-none focus:outline-none
+                className="block w-full h-[46px] border border-[#BDBDBD] rounded-md bg-white pl-8 pr-3 py-2 outline-none focus:outline-none
                   placeholder:text-[#1A1A1A80] placeholder:text-[16px] placeholder:flex placeholder:items-center"
               />
             </div>

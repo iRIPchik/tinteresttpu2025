@@ -7,3 +7,5 @@ node_modules/
 .DS_Store
 thumbs.db
 desktop.ini
+*.env
+*.env.*

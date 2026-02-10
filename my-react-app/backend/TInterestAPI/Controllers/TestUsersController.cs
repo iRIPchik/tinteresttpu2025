@@ -11,19 +11,30 @@ namespace TInterestAPI.Controllers;
 [ApiController]
 public class TestUsersController : ControllerBase
 {
+    private const string InternalApiKeyHeader = "X-Internal-Api-Key";
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly AppDbContext _context;
+    private readonly string? _internalApiKey;
 
-    public TestUsersController(UserManager<ApplicationUser> userManager, AppDbContext context)
+    public TestUsersController(
+        UserManager<ApplicationUser> userManager,
+        AppDbContext context,
+        IConfiguration configuration)
     {
         _userManager = userManager;
         _context = context;
+        _internalApiKey = configuration["InternalAuth:ApiKey"];
     }
 
     // POST api/testusers/create
     [HttpPost("create")]
     public async Task<IActionResult> CreateTestUser([FromBody] TestUserCreateDto dto)
     {
+        if (!IsInternalRequestAuthorized())
+        {
+            return Unauthorized();
+        }
+
         // 1) Базовые проверки
         if (await _userManager.FindByEmailAsync(dto.Email) != null)
             return BadRequest($"Пользователь с email {dto.Email} уже существует");
@@ -92,7 +103,42 @@ public class TestUsersController : ControllerBase
             });
         }
 
-        await _context.SaveChangesAsync();
+        // 3.1) Аватары (если переданы)
+        var avatarUrls = (dto.AvatarUrls ?? Array.Empty<string>())
+            .Select(u => u?.Trim())
+            .Where(u => !string.IsNullOrWhiteSpace(u))
+            .Select(u => u!)
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+
+        string? primaryAvatarUrl = null;
+        if (!string.IsNullOrWhiteSpace(dto.PrimaryAvatarUrl))
+        {
+            primaryAvatarUrl = dto.PrimaryAvatarUrl.Trim();
+            if (!avatarUrls.Contains(primaryAvatarUrl, StringComparer.Ordinal))
+                avatarUrls.Insert(0, primaryAvatarUrl);
+        }
+
+        if (primaryAvatarUrl == null && avatarUrls.Count > 0)
+            primaryAvatarUrl = avatarUrls[0];
+
+        if (avatarUrls.Count > 0)
+        {
+            if (avatarUrls.Count > 10)
+                avatarUrls = avatarUrls.Take(10).ToList();
+
+            var now = DateTime.UtcNow;
+            _context.UserAvatars.AddRange(avatarUrls.Select(url => new UserAvatar
+            {
+                UserId = user.Id,
+                Url = url,
+                IsPrimary = string.Equals(url, primaryAvatarUrl, StringComparison.Ordinal),
+                CreatedAt = now
+            }));
+
+            if (!string.IsNullOrWhiteSpace(primaryAvatarUrl))
+                user.AvatarUrl = primaryAvatarUrl;
+        }
 
         // 4) Автовычисление завершения онбординга
         var completed = OnboardingData.Questions.All(q =>
@@ -105,6 +151,119 @@ public class TestUsersController : ControllerBase
         var upd = await _userManager.UpdateAsync(user);
         if (!upd.Succeeded)
             return BadRequest(upd.Errors);
+
+        // 5) Рандомные лайки по существующим пользователям
+        if (dto.RandomLikesCount.HasValue && dto.RandomLikesCount.Value > 0)
+        {
+            var desired = dto.RandomLikesCount.Value;
+            var candidateIds = await _context.Users
+                .AsNoTracking()
+                .Where(u => u.Id != user.Id)
+                .Select(u => u.Id)
+                .ToListAsync();
+
+            if (candidateIds.Count > 0)
+            {
+                var count = Math.Min(desired, candidateIds.Count);
+                var randomIds = candidateIds
+                    .OrderBy(_ => Random.Shared.Next())
+                    .Take(count)
+                    .Distinct(StringComparer.Ordinal)
+                    .ToList();
+
+                var now = DateTime.UtcNow;
+                var likes = randomIds.Select(targetId => new Like
+                {
+                    FromUserId = user.Id,
+                    ToUserId = targetId,
+                    CreatedAt = now,
+                    IsDislike = false
+                }).ToList();
+
+                _context.Likes.AddRange(likes);
+
+                // Опционально: создать взаимные лайки для части пользователей
+                var mutualPercent = Math.Clamp(dto.MutualLikesPercent ?? 0, 0, 100);
+                List<string> mutualTargets = new();
+                if (mutualPercent > 0)
+                {
+                    var take = (int)Math.Round(randomIds.Count * (mutualPercent / 100.0));
+                    if (take > 0)
+                    {
+                        mutualTargets = randomIds
+                            .OrderBy(_ => Random.Shared.Next())
+                            .Take(take)
+                            .ToList();
+                    }
+                }
+
+                // Проверим уже существующие обратные лайки/дизлайки
+                var existingReverse = await _context.Likes
+                    .AsNoTracking()
+                    .Where(l => l.ToUserId == user.Id && mutualTargets.Contains(l.FromUserId))
+                    .Select(l => new { l.FromUserId, l.IsDislike })
+                    .ToListAsync();
+
+                var existingReverseIds = existingReverse.Select(x => x.FromUserId).ToHashSet(StringComparer.Ordinal);
+                var existingReverseLikeIds = existingReverse
+                    .Where(x => !x.IsDislike)
+                    .Select(x => x.FromUserId)
+                    .ToHashSet(StringComparer.Ordinal);
+
+                var newReverseIds = mutualTargets
+                    .Where(id => !existingReverseIds.Contains(id))
+                    .ToList();
+
+                if (newReverseIds.Count > 0)
+                {
+                    var reverseLikes = newReverseIds.Select(targetId => new Like
+                    {
+                        FromUserId = targetId,
+                        ToUserId = user.Id,
+                        CreatedAt = now,
+                        IsDislike = false
+                    }).ToList();
+
+                    _context.Likes.AddRange(reverseLikes);
+                }
+
+                // Если есть взаимные лайки, создадим дружбу
+                var mutualFromIds = existingReverseLikeIds
+                    .Concat(newReverseIds)
+                    .Distinct(StringComparer.Ordinal)
+                    .ToList();
+
+                if (mutualFromIds.Count > 0)
+                {
+                    var pairKeys = mutualFromIds
+                        .Select(id => BuildPairKey(user.Id, id))
+                        .Distinct()
+                        .ToArray();
+
+                    var existingPairKeys = await _context.Friendships
+                        .AsNoTracking()
+                        .Where(f => pairKeys.Contains(f.PairKey))
+                        .Select(f => f.PairKey)
+                        .ToListAsync();
+
+                    var newFriendships = mutualFromIds
+                        .Where(id => !existingPairKeys.Contains(BuildPairKey(user.Id, id), StringComparer.Ordinal))
+                        .Select(id => new Friendship
+                        {
+                            UserId1 = user.Id,
+                            UserId2 = id,
+                            PairKey = BuildPairKey(user.Id, id),
+                            BecameFriendsAt = now
+                        })
+                        .ToList();
+
+                    if (newFriendships.Count > 0)
+                        _context.Friendships.AddRange(newFriendships);
+                }
+            }
+        }
+
+        await _context.SaveChangesAsync();
 
         // 5) Пересчёт и сохранение кластеров при любом объёме ответов
         await RecalculateAndUpsertUserClustersAsync(user.Id);
@@ -130,86 +289,6 @@ public class TestUsersController : ControllerBase
             onboardingCompleted = user.IsOnboardingCompleted,
             clusters
         });
-    }
-
-    [HttpPost("fix-nicknames")]
-    public async Task<IActionResult> FixAllNicknames()
-    {
-        var users = await _userManager.Users.ToListAsync();
-        int fixedCount = 0;
-
-        foreach (var user in users)
-        {
-            var oldNick = user.Nickname;
-            if (string.IsNullOrWhiteSpace(oldNick)) continue;
-
-            // Transliterate if needed
-            var newNick = Transliterate(oldNick);
-
-            // Ensure starts with @
-            if (!newNick.StartsWith("@")) newNick = "@" + newNick;
-
-            // Remove internal @
-            // e.g. "@user@name" -> "@username"
-            var core = newNick.Substring(1).Replace("@", "");
-            newNick = "@" + core;
-
-            // If changed
-            if (newNick != oldNick)
-            {
-                // Uniqueness check (simple/naive for bulk fix)
-                int counter = 1;
-                var baseNick = newNick;
-                while (users.Any(u => u.Id != user.Id && u.Nickname == newNick))
-                {
-                   newNick = $"{baseNick}{counter}";
-                   counter++;
-                }
-
-                user.Nickname = newNick;
-                await _userManager.UpdateAsync(user);
-                fixedCount++;
-            }
-        }
-
-        return Ok(new { message = $"Processed {users.Count} users. Fixed {fixedCount} nicknames. Debug: Translit('Привет')='{Transliterate("Привет")}'" });
-    }
-
-    private string Transliterate(string text)
-    {
-        if (string.IsNullOrEmpty(text)) return text;
-
-        var result = new System.Text.StringBuilder();
-        var map = new Dictionary<char, string>
-        {
-            {'а', "a"}, {'б', "b"}, {'в', "v"}, {'г', "g"}, {'д', "d"}, {'е', "e"}, {'ё', "yo"}, {'ж', "zh"},
-            {'з', "z"}, {'и', "i"}, {'й', "y"}, {'к', "k"}, {'л', "l"}, {'м', "m"}, {'н', "n"}, {'о', "o"},
-            {'п', "p"}, {'р', "r"}, {'с', "s"}, {'т', "t"}, {'у', "u"}, {'ф', "f"}, {'х', "kh"}, {'ц', "ts"},
-            {'ч', "ch"}, {'ш', "sh"}, {'щ', "shch"}, {'ъ', ""}, {'ы', "y"}, {'ь', ""}, {'э', "e"}, {'ю', "yu"},
-            {'я', "ya"},
-            {'А', "A"}, {'Б', "B"}, {'В', "V"}, {'Г', "G"}, {'Д', "D"}, {'Е', "E"}, {'Ё', "Yo"}, {'Ж', "Zh"},
-            {'З', "Z"}, {'И', "I"}, {'Й', "Y"}, {'К', "K"}, {'Л', "L"}, {'М', "M"}, {'Н', "N"}, {'О', "O"},
-            {'П', "P"}, {'Р', "R"}, {'С', "S"}, {'Т', "T"}, {'У', "U"}, {'Ф', "F"}, {'Х', "Kh"}, {'Ц', "Ts"},
-            {'Ч', "Ch"}, {'Ш', "Sh"}, {'Щ', "Shch"}, {'Ъ', ""}, {'Ы', "Y"}, {'Ь', ""}, {'Э', "E"}, {'Ю', "Yu"},
-            {'Я', "Ya"}
-        };
-
-        foreach (var c in text)
-        {
-            if (map.TryGetValue(c, out var val))
-            {
-                result.Append(val);
-            }
-            else
-            {
-                // Only allow english letters, digits, underscore, dot, @
-                if (char.IsAscii(c)) 
-                    result.Append(c);
-                // else skip or maybe keep if it's emoji? No, requirement is English only.
-            }
-        }
-
-        return result.ToString();
     }
 
     private async Task RecalculateAndUpsertUserClustersAsync(string userId)
@@ -257,6 +336,26 @@ public class TestUsersController : ControllerBase
 
         await _context.SaveChangesAsync();
     }
+
+    private bool IsInternalRequestAuthorized()
+    {
+        if (string.IsNullOrWhiteSpace(_internalApiKey))
+        {
+            return false;
+        }
+
+        if (!Request.Headers.TryGetValue(InternalApiKeyHeader, out var providedKey))
+        {
+            return false;
+        }
+
+        return string.Equals(providedKey.ToString(), _internalApiKey, StringComparison.Ordinal);
+    }
+
+    private static string BuildPairKey(string userId1, string userId2)
+        => string.CompareOrdinal(userId1, userId2) < 0
+            ? $"{userId1}_{userId2}"
+            : $"{userId2}_{userId1}";
 }
 
 public class TestUserCreateDto
@@ -284,4 +383,24 @@ public class TestUserCreateDto
     /// (если null — считается автоматически)
     /// </summary>
     public bool? IsOnboardingCompleted { get; set; }
+
+    /// <summary>
+    /// Список URL аватаров (любые относительные/абсолютные пути).
+    /// </summary>
+    public string[]? AvatarUrls { get; set; }
+
+    /// <summary>
+    /// Основной аватар (если не указан — берётся первый из AvatarUrls).
+    /// </summary>
+    public string? PrimaryAvatarUrl { get; set; }
+
+    /// <summary>
+    /// Сколько рандомных лайков поставить существующим пользователям.
+    /// </summary>
+    public int? RandomLikesCount { get; set; }
+
+    /// <summary>
+    /// Процент лайков, которые должны стать взаимными (0..100).
+    /// </summary>
+    public int? MutualLikesPercent { get; set; }
 }

@@ -338,6 +338,17 @@ public class LikesController : ControllerBase
         if (hasMore)
             rawUsers = rawUsers.Take(count).ToList();
 
+        var targetIds = rawUsers.Select(u => u.Id).ToList();
+        var likedByMeIds = targetIds.Count == 0
+            ? new List<string>()
+            : await _context.Likes
+                .AsNoTracking()
+                .Where(l => l.FromUserId == currentUser.Id && !l.IsDislike && targetIds.Contains(l.ToUserId))
+                .Select(l => l.ToUserId)
+                .ToListAsync();
+
+        var likedByMeSet = new HashSet<string>(likedByMeIds, StringComparer.Ordinal);
+
         string? nextCursor = null;
         if (hasMore && rawUsers.Count > 0)
         {
@@ -348,18 +359,6 @@ public class LikesController : ControllerBase
                 Id = last.LikeId
             });
         }
-
-        // Get IDs of users I liked
-        var toUserIds = rawUsers.Select(u => u.Id).Distinct().ToList();
-
-        // Check which of them also liked me back (IsMutual)
-        var likedMeBack = await _context.Likes
-            .AsNoTracking()
-            .Where(l => toUserIds.Contains(l.FromUserId) && l.ToUserId == currentUser.Id && !l.IsDislike)
-            .Select(l => l.FromUserId)
-            .ToListAsync();
-
-        var likedMeBackSet = new HashSet<string>(likedMeBack);
 
         var items = rawUsers
             .Select(u => new
@@ -373,9 +372,10 @@ public class LikesController : ControllerBase
                 u.JobTitle,
                 Age = CalculateAge(u.BirthDate),
                 u.AvatarUrl,
-                LikedAt = u.CreatedAt,
-                IsLikedByMe = true,
-                IsMutual = likedMeBackSet.Contains(u.Id)
+                isLikedByMe = likedByMeSet.Contains(u.Id),
+                likedByMe = likedByMeSet.Contains(u.Id),
+                isMutual = likedByMeSet.Contains(u.Id),
+                LikedAt = u.CreatedAt
             })
             .ToList();
 
@@ -441,6 +441,17 @@ public class LikesController : ControllerBase
         if (hasMore)
             rawUsers = rawUsers.Take(count).ToList();
 
+        var targetIds = rawUsers.Select(u => u.Id).ToList();
+        var likedByMeIds = targetIds.Count == 0
+            ? new List<string>()
+            : await _context.Likes
+                .AsNoTracking()
+                .Where(l => l.FromUserId == currentUser.Id && !l.IsDislike && targetIds.Contains(l.ToUserId))
+                .Select(l => l.ToUserId)
+                .ToListAsync();
+
+        var likedByMeSet = new HashSet<string>(likedByMeIds, StringComparer.Ordinal);
+
         string? nextCursor = null;
         if (hasMore && rawUsers.Count > 0)
         {
@@ -451,18 +462,6 @@ public class LikesController : ControllerBase
                 Id = last.LikeId
             });
         }
-
-        // Get IDs of users who liked me
-        var fromUserIds = rawUsers.Select(u => u.Id).Distinct().ToList();
-
-        // Check which of them I also liked (IsMutual / IsLikedByMe)
-        var myLikes = await _context.Likes
-            .AsNoTracking()
-            .Where(l => l.FromUserId == currentUser.Id && !l.IsDislike && fromUserIds.Contains(l.ToUserId))
-            .Select(l => l.ToUserId)
-            .ToListAsync();
-
-        var myLikesSet = new HashSet<string>(myLikes);
 
         var items = rawUsers
             .Select(u => new
@@ -476,9 +475,10 @@ public class LikesController : ControllerBase
                 u.JobTitle,
                 Age = CalculateAge(u.BirthDate),
                 u.AvatarUrl,
-                LikedAt = u.CreatedAt,
-                IsLikedByMe = myLikesSet.Contains(u.Id),
-                IsMutual = myLikesSet.Contains(u.Id)
+                isLikedByMe = likedByMeSet.Contains(u.Id),
+                likedByMe = likedByMeSet.Contains(u.Id),
+                isMutual = likedByMeSet.Contains(u.Id),
+                LikedAt = u.CreatedAt
             })
             .ToList();
 

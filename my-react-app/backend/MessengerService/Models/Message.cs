@@ -8,7 +8,6 @@ public class Message
 
     public string SenderId { get; set; } = string.Empty;
     public string Text { get; set; } = string.Empty;
-    public bool IsRead { get; set; } = false;
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
     public ICollection<MessageAttachment> Attachments { get; set; } = new List<MessageAttachment>();

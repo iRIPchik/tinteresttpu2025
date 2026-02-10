@@ -30,6 +30,9 @@ public class OnboardingController : ControllerBase
     public async Task<IActionResult> GetStatus()
     {
         var user = await _userManager.GetUserAsync(User);
+        if (user == null)
+            return Unauthorized();
+
         return Ok(new { showOnboarding = !user.IsOnboardingCompleted });
     }
 
@@ -41,6 +44,8 @@ public class OnboardingController : ControllerBase
     public async Task<IActionResult> GetAnswerByQuestionId(int questionId)
     {
         var user = await _userManager.GetUserAsync(User);
+        if (user == null)
+            return Unauthorized();
 
         var question = OnboardingData.Questions.FirstOrDefault(q => q.Id == questionId);
         if (question == null)
@@ -94,6 +99,8 @@ public IActionResult GetQuestionByIndex(int index)
     public async Task<IActionResult> UpsertAnswersByIndex([FromBody] Dictionary<int, int[]> payload)
     {
         var user = await _userManager.GetUserAsync(User);
+        if (user == null)
+            return Unauthorized();
 
         if (payload == null || payload.Count == 0)
             return BadRequest("Пустые данные");

@@ -8,12 +8,6 @@ using MessengerService.Data;
 using MessengerService.Hubs;
 using MessengerService.Services;
 
-// Точка входа мессенджера: настройка БД, auth, CORS, SignalR и Swagger.
-if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("ASPNETCORE_URLS")))
-{
-    Environment.SetEnvironmentVariable("ASPNETCORE_URLS", "http://localhost:7032");
-}
-
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
@@ -29,20 +23,39 @@ builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowFrontend", policy =>
     {
-        policy
-            .WithOrigins(
+        var originsRaw = builder.Configuration["CORS_ORIGINS"];
+        var origins = string.IsNullOrWhiteSpace(originsRaw)
+            ? Array.Empty<string>()
+            : originsRaw.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+        if (origins.Length == 0)
+        {
+            policy.WithOrigins(
                 "http://localhost:3000",
                 "http://127.0.0.1:3000",
                 "http://localhost:3001",
-                "http://127.0.0.1:3001"
-            )
+                "http://127.0.0.1:3001",
+                "http://localhost:8080",
+                "http://127.0.0.1:8080"
+            );
+        }
+        else
+        {
+            policy.WithOrigins(origins);
+        }
+
+        policy
             .AllowAnyHeader()
             .AllowAnyMethod()
             .AllowCredentials();
     });
 });
 
-var jwtKey = builder.Configuration["Jwt:Key"] ?? "MySuperSecretKey1234567890_AtLeast32Characters_abcdef1234567890";
+var jwtKey = builder.Configuration["Jwt:Key"];
+if (string.IsNullOrWhiteSpace(jwtKey))
+{
+    throw new InvalidOperationException("Jwt:Key must be configured.");
+}
 
 // JWT-аутентификация для API и SignalR.
 builder.Services.AddAuthentication(options =>
@@ -137,12 +150,6 @@ builder.Services.AddSwaggerGen(c =>
     });
 });
 
-// Отключаем HTTPS-редирект (как в основном API для dev).
-builder.Services.AddHttpsRedirection(options =>
-{
-    options.HttpsPort = null;
-});
-
 var app = builder.Build();
 
 var uploadsRoot = Path.Combine(app.Environment.ContentRootPath, "uploads");
@@ -161,6 +168,11 @@ app.UseSwaggerUI(c =>
     c.SwaggerEndpoint("/swagger/v1/swagger.json", "Messenger Service v1");
     c.RoutePrefix = "swagger";
 });
+
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHttpsRedirection();
+}
 
 app.UseAuthentication();
 app.UseAuthorization();

@@ -97,7 +97,7 @@ public class MatchingController : ControllerBase
         {
             var len = kv.Value?.Length ?? 0;
             LogDiag("Answer q={QId}: len={Len} [{Vals}]",
-                kv.Key, len, len == 0 ? "" : string.Join(",", kv.Value));
+                kv.Key, len, len == 0 ? "" : string.Join(",", kv.Value ?? Array.Empty<int>()));
         }
 
         // Результаты
@@ -386,7 +386,6 @@ LIMIT {preselect} OFFSET {baseOffset + page * preselect};
                     {
                         Id = u.Id,
                         FirstName = u.FirstName,
-                        LastName = u.LastName,
                         Nickname = u.Nickname,
                         Bio = u.Bio,
                         City = u.City,
@@ -606,7 +605,6 @@ LIMIT {preselect} OFFSET {baseOffset + page * preselect};
     {
         public string Id { get; set; } = string.Empty;
         public string FirstName { get; set; } = string.Empty;
-        public string LastName { get; set; } = string.Empty;
         public string Nickname { get; set; } = string.Empty;
         public string? Bio { get; set; }
         public string? City { get; set; }
@@ -631,7 +629,6 @@ LIMIT {preselect} OFFSET {baseOffset + page * preselect};
         {
             targetUser.Id,
             targetUser.FirstName,
-            targetUser.LastName,
             targetUser.Nickname,
             targetUser.Bio,
             targetUser.City,
@@ -664,7 +661,6 @@ LIMIT {preselect} OFFSET {baseOffset + page * preselect};
         {
             targetUser.Id,
             targetUser.FirstName,
-            targetUser.LastName,
             targetUser.Nickname,
             targetUser.Bio,
             targetUser.City,
@@ -1230,6 +1226,47 @@ LIMIT {count};
 
         var dict = rawItems.ToDictionary(x => x.Id);
 
+        var avatarCounts = await _context.UserAvatars
+            .AsNoTracking()
+            .Where(a => ids.Contains(a.UserId))
+            .GroupBy(a => a.UserId)
+            .Select(g => new { UserId = g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.UserId, x => x.Count);
+
+        var myFriendIds = await _context.Friendships
+            .AsNoTracking()
+            .Where(f => f.UserId1 == currentUser.Id || f.UserId2 == currentUser.Id)
+            .Select(f => f.UserId1 == currentUser.Id ? f.UserId2 : f.UserId1)
+            .ToListAsync();
+
+        var myFriendSet = new HashSet<string>(myFriendIds, StringComparer.Ordinal);
+        var mutualCounts = new Dictionary<string, int>(StringComparer.Ordinal);
+
+        if (myFriendSet.Count > 0 && ids.Length > 0)
+        {
+            var idSet = new HashSet<string>(ids, StringComparer.Ordinal);
+            var candidateFriendships = await _context.Friendships
+                .AsNoTracking()
+                .Where(f => ids.Contains(f.UserId1) || ids.Contains(f.UserId2))
+                .Select(f => new { f.UserId1, f.UserId2 })
+                .ToListAsync();
+
+            foreach (var f in candidateFriendships)
+            {
+                if (idSet.Contains(f.UserId1) && myFriendSet.Contains(f.UserId2))
+                {
+                    mutualCounts.TryGetValue(f.UserId1, out var mutualCount);
+                    mutualCounts[f.UserId1] = mutualCount + 1;
+                }
+
+                if (idSet.Contains(f.UserId2) && myFriendSet.Contains(f.UserId1))
+                {
+                    mutualCounts.TryGetValue(f.UserId2, out var mutualCount);
+                    mutualCounts[f.UserId2] = mutualCount + 1;
+                }
+            }
+        }
+
         // 8) Собираем items и сортируем по совпадению
         var items = new List<(double Score, object Item)>(ranked.Count);
 
@@ -1248,6 +1285,9 @@ LIMIT {count};
             var likedByMe = likeSet.Contains((currentUser.Id, r.Id));
             var likedMe = likeSet.Contains((r.Id, currentUser.Id));
 
+            avatarCounts.TryGetValue(r.Id, out var photosCount);
+            mutualCounts.TryGetValue(r.Id, out var mutualFriendsCount);
+
             items.Add((scorePercent, new
             {
                 u.Id,
@@ -1259,6 +1299,8 @@ LIMIT {count};
                 u.JobTitle,
                 Age = CalculateAge(u.BirthDate),
                 u.AvatarUrl,
+                FriendsCount = mutualFriendsCount,
+                PhotosCount = photosCount,
                 Answers = answersInfo,
                 isLikedByMe = likedByMe,
                 likedByMe = likedByMe,

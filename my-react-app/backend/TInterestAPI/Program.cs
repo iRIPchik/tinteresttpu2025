@@ -8,12 +8,6 @@ using TInterestAPI.Data;
 using TInterestAPI.Models;
 using TInterestAPI.Services;
 
-// ⭐ 1. ФИКС НА СИСТЕМНОМ УРОВНЕ - ОТКЛЮЧАЕМ HTTPS
-if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("ASPNETCORE_URLS")))
-{
-    Environment.SetEnvironmentVariable("ASPNETCORE_URLS", "http://localhost:7031");
-}
-
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddDistributedMemoryCache(); // хранилище в памяти
@@ -24,22 +18,19 @@ builder.Services.AddSession(options =>
     options.Cookie.IsEssential = true;
 });
 
-// ⭐ 2. ЯВНО НАСТРАИВАЕМ KESTREL ТОЛЬКО НА HTTP
-// ⭐ 3. ОТКЛЮЧАЕМ HTTPS РЕДИРЕКТЫ
-builder.Services.AddHttpsRedirection(options =>
-{
-    options.HttpsPort = null; // Полностью отключаем
-});
-
 // ──────────────────────────────────────────────────────────────
 // БАЗА ДАННЫХ (Supabase)
 // ──────────────────────────────────────────────────────────────
 builder.Services.AddDbContext<AppDbContext>(opt =>
 {
     opt.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection"))
-       .EnableSensitiveDataLogging()
-       .EnableDetailedErrors()
-       .LogTo(Console.WriteLine, LogLevel.Information);
+       .EnableDetailedErrors();
+
+    if (builder.Environment.IsDevelopment())
+    {
+        opt.EnableSensitiveDataLogging()
+           .LogTo(Console.WriteLine, LogLevel.Information);
+    }
 });
 
 
@@ -69,7 +60,11 @@ builder.Services.AddScoped<ICustomEmailSender, EmailSender>();
 // ──────────────────────────────────────────────────────────────
 // JWT
 // ──────────────────────────────────────────────────────────────
-var jwtKey = builder.Configuration["Jwt:Key"] ?? "MySuperSecretKey1234567890_AtLeast32Characters_abcdef1234567890";
+var jwtKey = builder.Configuration["Jwt:Key"];
+if (string.IsNullOrWhiteSpace(jwtKey))
+{
+    throw new InvalidOperationException("Jwt:Key must be configured.");
+}
 
 builder.Services.AddAuthentication(options =>
 {
@@ -150,17 +145,32 @@ builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowFrontend", policy =>
     {
+        var originsRaw = builder.Configuration["CORS_ORIGINS"];
+        var origins = string.IsNullOrWhiteSpace(originsRaw)
+            ? Array.Empty<string>()
+            : originsRaw.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+        if (origins.Length == 0)
+        {
+            policy.WithOrigins(
+                    "http://localhost:3000",
+                    "http://127.0.0.1:3000",
+                    "http://localhost:3001",
+                    "http://127.0.0.1:3001",
+                    "http://localhost:8080",
+                    "http://127.0.0.1:8080"
+                );
+        }
+        else
+        {
+            policy.WithOrigins(origins);
+        }
+
         policy
-    .WithOrigins(
-        "http://localhost:3000",
-        "http://127.0.0.1:3000",
-        "http://localhost:3001",
-        "http://127.0.0.1:3001"
-    )
-    .AllowAnyHeader()
-    .AllowAnyMethod()
-    .WithExposedHeaders("X-Match-Session")
-    .AllowCredentials();
+            .AllowAnyHeader()
+            .AllowAnyMethod()
+            .WithExposedHeaders("X-Match-Session")
+            .AllowCredentials();
 
     });
 });
@@ -192,6 +202,11 @@ app.UseSwaggerUI(c =>
     c.RoutePrefix = "swagger";
     c.ConfigObject.AdditionalItems["schemes"] = new[] { "http" };
 });
+
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHttpsRedirection();
+}
 
 // ←←←←← СЕССИИ ДОЛЖНЫ БЫТЬ ЗДЕСЬ! ДО Authentication/Authorization
 app.UseSession();

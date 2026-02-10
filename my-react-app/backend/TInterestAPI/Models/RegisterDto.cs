@@ -1,6 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
-
-namespace TInterestAPI.Models;
+﻿namespace TInterestAPI.Models;
 
 //
 // DTO для регистрации пользователя.
@@ -20,7 +18,6 @@ public class RegisterDto
     public string LastName { get; set; } = string.Empty;
 
     //Уникальный никнейм пользователя.
-    [RegularExpression(@"^[a-zA-Z0-9_.-]+$", ErrorMessage = "Nickname can only contain English letters, numbers, underscores, dots and hyphens.")]
     public string Nickname { get; set; } = string.Empty;
 }
 

@@ -23,7 +23,6 @@ public static class MessageMapping
             message.ConversationId,
             message.SenderId,
             message.Text,
-            message.IsRead,
             message.CreatedAt,
             attachments);
     }

@@ -9,6 +9,7 @@ using System.Net;
 using System.Net.Mail;
 using System.Security.Claims;
 using System.Text;
+using System.Text.RegularExpressions;
 using TInterestAPI.Data;
 using TInterestAPI.Models;
 using TInterestAPI.Services;
@@ -52,16 +53,16 @@ public class AccountController : ControllerBase
 
         var nickname = model.Nickname?.Trim();
 
-if (string.IsNullOrWhiteSpace(nickname))
-    return BadRequest("Никнейм обязателен");
+        if (string.IsNullOrWhiteSpace(nickname))
+            return BadRequest("Никнейм обязателен");
 
-// Если не начинается с @, добавим
-if (!nickname.StartsWith("@"))
-    nickname = "@" + nickname;
+        nickname = $"@{nickname.TrimStart('@')}";
 
-// Проверка: после '@' должен быть текст
-if (nickname.Length < 2)
-    return BadRequest("Никнейм должен содержать символы после @");
+        if (nickname.Length < 2)
+            return BadRequest("Никнейм должен содержать символы после @");
+
+        if (!Regex.IsMatch(nickname, "^@[A-Za-z0-9_.-]+$"))
+            return BadRequest("Никнейм может содержать только латиницу, цифры и символы _.-");
 
         if (await _userManager.Users.AnyAsync(u => u.Nickname == nickname))
             return BadRequest("Этот никнейм уже занят. Выберите другой.");
@@ -76,7 +77,7 @@ if (nickname.Length < 2)
             Email = model.Email,
             FirstName = model.FirstName.Trim(),
             LastName = model.LastName.Trim(),
-            Nickname = model.Nickname.Trim(),
+            Nickname = nickname,
             RegisteredAt = DateTime.UtcNow
         };
 
@@ -88,18 +89,38 @@ if (nickname.Length < 2)
         var token = await _userManager.GenerateEmailConfirmationTokenAsync(user);
         var encoded = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(token));
         var callbackUrl = Url.Link("ConfirmEmailRoute", new { userId = user.Id, token = encoded });
+        if (string.IsNullOrWhiteSpace(callbackUrl))
+        {
+            var baseUrl = _config["App:BaseUrl"] ?? "http://localhost:7031";
+            callbackUrl = $"{baseUrl.TrimEnd('/')}/api/account/confirm-email?userId={Uri.EscapeDataString(user.Id)}&token={Uri.EscapeDataString(encoded)}";
+        }
 
         // Отправка письма с подтверждением
         try
         {
             await _emailSender.SendConfirmationAsync(model.Email, callbackUrl);
         }
+        catch (Exception ex) when (
+            ex is SmtpFailedRecipientException ||
+            ex is SmtpCommandException ||
+            ex.Message.Contains("does not exist", StringComparison.OrdinalIgnoreCase) ||
+            ex.Message.Contains("Mailbox unavailable", StringComparison.OrdinalIgnoreCase))
+        {
+            await _userManager.DeleteAsync(user);
+            return BadRequest("Указанный email не существует или недоступен. Проверьте правильность адреса.");
+        }
+        catch (SmtpException)
+        {
+            await _userManager.DeleteAsync(user);
+            return BadRequest("Не удалось отправить письмо на этот адрес. Попробуйте другой email.");
+        }
         catch (Exception)
         {
-            // IGNORE EMAIL FAILURES IN DEV
+            await _userManager.DeleteAsync(user);
+            return StatusCode(500, "Внутренняя ошибка сервера. Попробуйте позже.");
         }
 
-        return Ok(new { message = "Регистрация успешна! (Email подтверждение пропущено)" });
+        return Ok(new { message = "Регистрация успешна! Проверьте почту и подтвердите email." });
     }
 
     //
@@ -112,8 +133,8 @@ if (nickname.Length < 2)
         if (user == null || !await _userManager.CheckPasswordAsync(user, model.Password))
             return Unauthorized("Неверный email или пароль");
 
-        // if (!user.EmailConfirmed)
-        //    return BadRequest("Email не подтверждён");
+        if (!user.EmailConfirmed)
+            return BadRequest("Email не подтверждён");
 
         var token = GenerateJwtToken(user);
         return Ok(new AuthResponseDto
@@ -137,7 +158,23 @@ if (nickname.Length < 2)
         var user = await _userManager.FindByIdAsync(userId);
         if (user == null) return NotFound();
 
-        var decoded = Encoding.UTF8.GetString(WebEncoders.Base64UrlDecode(token));
+        string decoded;
+        try
+        {
+            decoded = Encoding.UTF8.GetString(WebEncoders.Base64UrlDecode(token));
+        }
+        catch
+        {
+            try
+            {
+                var normalized = token.Replace(' ', '+');
+                decoded = Encoding.UTF8.GetString(Convert.FromBase64String(normalized));
+            }
+            catch
+            {
+                return BadRequest("Неверный токен");
+            }
+        }
         var result = await _userManager.ConfirmEmailAsync(user, decoded);
 
         var title = result.Succeeded ? "Email подтверждён!" : "Ошибка подтверждения";

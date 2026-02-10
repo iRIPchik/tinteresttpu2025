@@ -7,3 +7,8 @@
 .DS_Store
 thumbs.db
 *.log
+*.log.*
+logs/
+**/logs/
+*.env
+*.env.*
