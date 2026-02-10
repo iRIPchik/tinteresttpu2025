@@ -1,13 +1,12 @@
-import React, { useEffect, useState, useRef } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import Header from '../../components/Header';
+import React, { useCallback, useEffect, useState, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import Footer from '../../components/Footer';
 import 'bootstrap-icons/font/bootstrap-icons.css';
 import Header_Search from '../../components/Header_Search';
-import { resolveAvatarUrl, withAvatarFallback } from '../../utils/avatar';
+import { resolveAvatarThumbUrl, withAvatarFallback } from '../../utils/avatar';
 import { API_BASE } from '../../config';
 
-const DEFAULT_COUNT = 40;
+const PAGE_SIZE = 16;
 
 const INTERESTS_MAP = {
   'путешествия': 101,
@@ -25,12 +24,18 @@ function Search() {
   const [items, setItems] = useState([]);
   const [searchInput, setSearchInput] = useState('');
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState('');
+  const [nextCursor, setNextCursor] = useState(null);
+  const [hasMore, setHasMore] = useState(false);
   
   // Filter states
   const [filterMode, setFilterMode] = useState('search'); // 'search' | 'city' | 'age' | 'hobby' | 'profession'
   const [showFilterMenu, setShowFilterMenu] = useState(false);
   const filterMenuRef = useRef(null);
+  const loadMoreRef = useRef(null);
+  const currentQueryRef = useRef('');
+  const currentFilterRef = useRef('search');
 
   // Close filter menu when clicking outside
   useEffect(() => {
@@ -55,7 +60,19 @@ function Search() {
     }
   };
 
-  const load = async (query) => {
+    const mergeUniqueById = (current, incoming) => {
+    const seen = new Set(current.map((x) => x.id));
+    const merged = [...current];
+    for (const item of incoming) {
+      if (!seen.has(item.id)) {
+        seen.add(item.id);
+        merged.push(item);
+      }
+    }
+    return merged;
+  };
+
+  const fetchPage = useCallback(async ({ query = '', mode = 'search', cursor = null, append = false }) => {
     const token = localStorage.getItem('token');
     if (!token) {
       window.location.href = '/log_in';
@@ -63,33 +80,36 @@ function Search() {
     }
 
     const q = query ? query.trim() : '';
-    const params = new URLSearchParams({ count: String(DEFAULT_COUNT) });
-    
+    const params = new URLSearchParams({ count: String(PAGE_SIZE) });
+    if (cursor) params.set('cursor', cursor);
+
     if (q) {
-      switch (filterMode) {
+      switch (mode) {
         case 'city':
           params.set('city', q);
           break;
-        case 'age':
+        case 'age': {
           const age = parseInt(q, 10);
           if (!isNaN(age)) {
             params.set('minAge', age);
             params.set('maxAge', age);
           }
           break;
+        }
         case 'profession':
           params.set('jobTitle', q);
           break;
-        case 'hobby':
+        case 'hobby': {
           const lowerQ = q.toLowerCase();
           const matchedIds = [];
           for (const [key, id] of Object.entries(INTERESTS_MAP)) {
-             if (key.includes(lowerQ)) matchedIds.push(id);
+            if (key.includes(lowerQ)) matchedIds.push(id);
           }
           if (matchedIds.length > 0) {
             params.set('hobbies', matchedIds.join(','));
           }
           break;
+        }
         case 'search':
         default:
           params.set('q', q);
@@ -98,10 +118,15 @@ function Search() {
     }
 
     try {
-      setLoading(true);
+      if (append) {
+        setLoadingMore(true);
+      } else {
+        setLoading(true);
+      }
       setError('');
+
       const resp = await fetch(`${API_BASE}/api/Matching/feed?${params.toString()}`, {
-        headers: { 'Authorization': `Bearer ${token}` }
+        headers: { Authorization: `Bearer ${token}` }
       });
 
       if (resp.status === 401) {
@@ -112,21 +137,67 @@ function Search() {
 
       if (!resp.ok) throw new Error('fetch failed');
       const data = await resp.json();
-      const nextItems = Array.isArray(data.items) ? data.items : [];
-      setItems(nextItems.map((item) => ({
+      const pageItems = Array.isArray(data.items) ? data.items : [];
+      const pageCursor = data?.nextCursor || null;
+      const mapped = pageItems.map((item) => ({
         ...item,
         likedByMe: Boolean(item.isLikedByMe || item.likedByMe || item.isMutual)
-      })));
+      }));
+
+      setItems((prev) => (append ? mergeUniqueById(prev, mapped) : mapped));
+      setNextCursor(pageCursor);
+      setHasMore(Boolean(pageCursor));
     } catch (e) {
       setError('Не удалось загрузить результаты поиска');
     } finally {
-      setLoading(false);
+      if (append) {
+        setLoadingMore(false);
+      } else {
+        setLoading(false);
+      }
     }
-  };
+  }, []);
+
+  const load = useCallback((query) => {
+    const q = query ? query.trim() : '';
+    currentQueryRef.current = q;
+    currentFilterRef.current = filterMode;
+    setItems([]);
+    setNextCursor(null);
+    setHasMore(false);
+    fetchPage({ query: q, mode: filterMode, cursor: null, append: false });
+  }, [fetchPage, filterMode]);
+
+  const loadMore = useCallback(() => {
+    if (loading || loadingMore || !hasMore || !nextCursor) return;
+    fetchPage({
+      query: currentQueryRef.current,
+      mode: currentFilterRef.current,
+      cursor: nextCursor,
+      append: true
+    });
+  }, [fetchPage, hasMore, loading, loadingMore, nextCursor]);
 
   useEffect(() => {
     load('');
-  }, []);
+  }, [load]);
+
+  useEffect(() => {
+    const node = loadMoreRef.current;
+    if (!node) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          loadMore();
+        }
+      },
+      { root: null, rootMargin: '200px 0px', threshold: 0 }
+    );
+
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [items.length, loadMore]);
 
   const handleSearch = () => load(searchInput);
 
@@ -285,7 +356,7 @@ function Search() {
           </div>
         </div>
 
-        {loading && (
+        {loading && items.length === 0 && (
           <div className="w-full max-w-[1200px] text-[#808080] mb-6 text-center">Загрузка...</div>
         )}
 
@@ -314,9 +385,12 @@ function Search() {
                   {/* Photo */}
                   <div className="w-full aspect-square overflow-hidden relative bg-[#EAEAEA] m-4 mx-auto rounded-md max-w-[calc(100%-32px)]">
                     <img
-                      src={resolveAvatarUrl(user.avatarUrl)}
+                      src={resolveAvatarThumbUrl(user.avatarUrl, 512, 'cover')}
                       onError={withAvatarFallback()}
                       alt={fullNameForAlt}
+                      loading="lazy"
+                      decoding="async"
+                      style={{ objectPosition: '50% 22%' }}
                       className="w-full h-full object-cover"
                     />
                   </div>
@@ -387,6 +461,26 @@ function Search() {
             })}
           </div>
         )}
+
+        {!loading && !error && items.length > 0 && hasMore && (
+          <div ref={loadMoreRef} className="w-full h-10" />
+        )}
+
+        {loadingMore && (
+          <div className="w-full max-w-[1200px] text-[#808080] my-4 text-center">Загрузка...</div>
+        )}
+
+        {!loading && !loadingMore && !error && hasMore && (
+          <div className="w-full flex justify-center mb-6">
+            <button
+              type="button"
+              onClick={loadMore}
+              className="px-6 py-2.5 rounded-[8px] text-[15px] font-bold font-tt-norms bg-white text-[#1A1A1A] border border-[#FF6B35] hover:bg-orange-50"
+            >
+              Показать еще
+            </button>
+          </div>
+        )}
       </main>
 
       <Footer />
@@ -395,3 +489,4 @@ function Search() {
 }
 
 export default Search;
+

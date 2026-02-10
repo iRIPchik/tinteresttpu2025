@@ -5,7 +5,7 @@ import 'bootstrap-icons/font/bootstrap-icons.css';
 import { primeFeedData, getMatchSessionId, setMatchSessionId } from '../../utils/feedPrefetch';
 import Header_Feed from '../../components/Header_Feed';
 import { useNavigate } from 'react-router-dom';
-import { resolveAvatarUrl, withAvatarFallback } from '../../utils/avatar';
+import { resolveAvatarThumbUrl, withAvatarFallback } from '../../utils/avatar';
 import { API_BASE } from '../../config';
 
 
@@ -404,7 +404,7 @@ export default function Feed(){
                          {/* Photo container - U-shape */}
                         <div className=" w-full relative flex justify-center ">
                              <div className=" w-[200px] h-[140px] rounded-[10px_10px_100px_100px] overflow-hidden relative ">
-                                <img src={resolveAvatarUrl(leftCard.avatarUrl)} className="w-full h-full object-cover" alt="" />
+                                <img src={resolveAvatarThumbUrl(leftCard.avatarUrl, 768, 'cover')} style={{ objectPosition: '50% 22%' }} className="w-full h-full object-cover" alt="" />
                              </div>
                         </div>
                         
@@ -479,7 +479,7 @@ export default function Feed(){
                          {/* Photo container - U-shape */}
                         <div className=" w-full relative flex justify-center ">
                              <div className=" w-[200px] h-[140px] rounded-[10px_10px_100px_100px] overflow-hidden relative ">
-                                <img src={resolveAvatarUrl(rightCard.avatarUrl)} className="w-full h-full object-cover" alt="" />
+                                <img src={resolveAvatarThumbUrl(rightCard.avatarUrl, 768, 'cover')} style={{ objectPosition: '50% 22%' }} className="w-full h-full object-cover" alt="" />
                              </div>
                         </div>
                         
@@ -552,9 +552,10 @@ export default function Feed(){
                     <div className=" w-full relative flex justify-center ">
                          <div className=" w-[200px] h-[140px] rounded-[10px_10px_100px_100px] overflow-hidden relative ">
                              <img 
-                                src={resolveAvatarUrl(card.avatarUrl)} 
+                                src={resolveAvatarThumbUrl(card.avatarUrl, 768, 'cover')} 
                                 onError={withAvatarFallback()} 
                                 alt={card.firstName} 
+                                style={{ objectPosition: '50% 22%' }}
                                 className="w-full h-full object-cover cursor-pointer" 
                                 onClick={() => navigate(`/user/${card.id}`)}
                             />

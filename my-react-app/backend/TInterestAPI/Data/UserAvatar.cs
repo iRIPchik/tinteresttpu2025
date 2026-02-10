@@ -15,6 +15,10 @@ public class UserAvatar
 
     public bool IsPrimary { get; set; } = false;
 
+    public double FocalPointX { get; set; } = 0.5d;
+
+    public double FocalPointY { get; set; } = 0.22d;
+
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
     public ApplicationUser User { get; set; } = null!;

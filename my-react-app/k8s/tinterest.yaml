@@ -24,7 +24,7 @@ spec:
         - name: regcred
       containers:
         - name: api
-          image: cr.selcloud.ru/t-interest/tinterest-api:20260210-174908
+          image: cr.selcloud.ru/t-interest/tinterest-api:20260210-201913
           imagePullPolicy: Always
           ports:
             - containerPort: 7031
@@ -62,6 +62,10 @@ spec:
                 secretKeyRef:
                   name: app-secrets
                   key: INTERNAL_API_KEY
+            - name: SmtpSettings__Host
+              value: smtp.gmail.com
+            - name: SmtpSettings__Port
+              value: "465"
             - name: SmtpSettings__Username
               valueFrom:
                 secretKeyRef:
@@ -245,7 +249,7 @@ spec:
         - name: regcred
       containers:
         - name: frontend
-          image: cr.selcloud.ru/t-interest/tinterest-frontend:20260210-174908
+          image: cr.selcloud.ru/t-interest/tinterest-frontend:20260210-215542
           imagePullPolicy: Always
           ports:
             - containerPort: 80

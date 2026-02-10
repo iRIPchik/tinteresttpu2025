@@ -108,7 +108,7 @@ builder.Services.AddSwaggerGen(c =>
         Contact = new OpenApiContact
         {
             Name = "TInterest Team",
-            Email = "tinterest@mail.ru"
+            Email = "TinterestOfficial@gmail.com"
         }
     });
 
@@ -182,7 +182,18 @@ var app = builder.Build();
 // ──────────────────────────────────────────────────────────────
 app.UseCors("AllowFrontend");
 
-app.UseStaticFiles();
+app.UseStaticFiles(new StaticFileOptions
+{
+    OnPrepareResponse = ctx =>
+    {
+        var path = ctx.Context.Request.Path;
+        if (path.StartsWithSegments("/avatars") ||
+            path.StartsWithSegments("/uploads"))
+        {
+            ctx.Context.Response.Headers.CacheControl = "public, max-age=604800, stale-while-revalidate=86400";
+        }
+    }
+});
 
 app.Use((context, next) =>
 {

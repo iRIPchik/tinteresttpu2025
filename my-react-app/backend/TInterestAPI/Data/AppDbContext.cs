@@ -141,6 +141,18 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
 
             entity.HasIndex(a => new { a.UserId, a.CreatedAt });
 
+            entity.Property(a => a.FocalPointX)
+                  .HasDefaultValue(0.5d);
+
+            entity.Property(a => a.FocalPointY)
+                  .HasDefaultValue(0.22d);
+
+            entity.ToTable(t =>
+            {
+                t.HasCheckConstraint("CK_UserAvatars_FocalPointX_Range", "\"FocalPointX\" >= 0 AND \"FocalPointX\" <= 1");
+                t.HasCheckConstraint("CK_UserAvatars_FocalPointY_Range", "\"FocalPointY\" >= 0 AND \"FocalPointY\" <= 1");
+            });
+
             entity.HasOne(a => a.User)
                   .WithMany()
                   .HasForeignKey(a => a.UserId)

@@ -5,8 +5,8 @@
 // 
 public class SmtpSettings
 {
-    //SMTP сервер (например, smtp.mail.ru).
-    public string Host { get; set; } = "smtp.mail.ru";
+    //SMTP сервер (например, smtp.gmail.com).
+    public string Host { get; set; } = "smtp.gmail.com";
 
     //Порт SMTP (обычно 465 для SSL).
     public int Port { get; set; } = 465;

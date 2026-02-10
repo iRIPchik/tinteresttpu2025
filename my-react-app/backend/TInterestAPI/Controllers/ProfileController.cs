@@ -87,7 +87,7 @@ public class ProfileController : ControllerBase
             .Where(a => a.UserId == userId)
             .OrderByDescending(a => a.IsPrimary)
             .ThenByDescending(a => a.CreatedAt)
-            .Select(a => new { a.Id, a.Url, a.IsPrimary, a.CreatedAt })
+            .Select(a => new { a.Id, a.Url, a.IsPrimary, a.CreatedAt, a.FocalPointX, a.FocalPointY })
             .ToListAsync();
 
         // ✅ Ответы анкеты (без "Другое")
@@ -142,7 +142,7 @@ public class ProfileController : ControllerBase
             Onboarding = onboarding,
             AvatarUrl = user.AvatarUrl ?? "/avatars/default-avatar.jpg",
             PhotosCount = avatars.Count,
-            Photos = avatars.Select(a => a.Url).ToArray(),
+            Photos = avatars.Select(a => new { a.Id, a.Url, a.IsPrimary, a.CreatedAt, a.FocalPointX, a.FocalPointY }).ToArray(),
             user.RegisteredAt
         });
     }
@@ -190,7 +190,7 @@ public class ProfileController : ControllerBase
             .Where(a => a.UserId == user.Id)
             .OrderByDescending(a => a.IsPrimary)
             .ThenByDescending(a => a.CreatedAt)
-            .Select(a => new { a.Id, a.Url, a.IsPrimary, a.CreatedAt })
+            .Select(a => new { a.Id, a.Url, a.IsPrimary, a.CreatedAt, a.FocalPointX, a.FocalPointY })
             .ToListAsync();
 
         // ✅ Mutual friends count
@@ -269,7 +269,7 @@ public class ProfileController : ControllerBase
             FriendsCount = friendsCount,
             MutualFriendsCount = mutualFriendsCount,
             PhotosCount = avatars.Count,
-            Photos = avatars.Select(a => a.Url).ToArray(),
+            Photos = avatars.Select(a => new { a.Id, a.Url, a.IsPrimary, a.CreatedAt, a.FocalPointX, a.FocalPointY }).ToArray(),
             Onboarding = onboarding
         });
     }
@@ -468,7 +468,7 @@ public class ProfileController : ControllerBase
             .Where(a => a.UserId == user.Id)
             .OrderByDescending(a => a.IsPrimary)
             .ThenByDescending(a => a.CreatedAt)
-            .Select(a => new { a.Id, a.Url, a.IsPrimary, a.CreatedAt })
+            .Select(a => new { a.Id, a.Url, a.IsPrimary, a.CreatedAt, a.FocalPointX, a.FocalPointY })
             .ToListAsync();
 
         return Ok(new
@@ -554,7 +554,7 @@ public class ProfileController : ControllerBase
         {
             message = "Аватары загружены",
             avatarUrl = user.AvatarUrl, // главный (если makePrimary=true — обновится)
-            uploaded = createdEntities.Select(a => new { a.Id, a.Url }).ToList()
+            uploaded = createdEntities.Select(a => new { a.Id, a.Url, a.IsPrimary, a.FocalPointX, a.FocalPointY }).ToList()
         });
     }
 
@@ -582,7 +582,7 @@ public class ProfileController : ControllerBase
             .Where(a => a.UserId == userId)
             .OrderByDescending(a => a.IsPrimary)
             .ThenByDescending(a => a.CreatedAt)
-            .Select(a => new { a.Id, a.Url, a.IsPrimary, a.CreatedAt })
+            .Select(a => new { a.Id, a.Url, a.IsPrimary, a.CreatedAt, a.FocalPointX, a.FocalPointY })
             .ToListAsync();
 
         return Ok(new
@@ -613,6 +613,34 @@ public class ProfileController : ControllerBase
         await _db.SaveChangesAsync();
 
         return Ok(new { message = "Главный аватар обновлён", avatarUrl = user.AvatarUrl });
+    }
+
+    [HttpPut("avatars/{avatarId:int}/focus")]
+    public async Task<IActionResult> SetAvatarFocus(int avatarId, [FromBody] SetAvatarFocusDto dto)
+    {
+        if (dto == null)
+            return BadRequest("Точка фокуса обязательна");
+
+        var user = await GetCurrentUserAsync();
+
+        var avatar = await _db.UserAvatars
+            .FirstOrDefaultAsync(a => a.Id == avatarId && a.UserId == user.Id);
+
+        if (avatar == null) return NotFound("Аватар не найден");
+
+        avatar.FocalPointX = Clamp01(dto.X);
+        avatar.FocalPointY = Clamp01(dto.Y);
+
+        await _db.SaveChangesAsync();
+
+        return Ok(new
+        {
+            message = "Точка фокуса сохранена",
+            avatarId = avatar.Id,
+            avatar.Url,
+            avatar.FocalPointX,
+            avatar.FocalPointY
+        });
     }
 
     // ✅ Удалить аватар
@@ -673,17 +701,18 @@ public class ProfileController : ControllerBase
         if (string.IsNullOrWhiteSpace(nickname))
             throw new ArgumentException("Никнейм обязателен");
 
-        if (!nickname.StartsWith("@"))
-            throw new ArgumentException("Никнейм должен начинаться с символа @");
+        nickname = $"@{nickname.TrimStart('@')}";
 
         if (nickname.Length < 2)
             throw new ArgumentException("Никнейм должен содержать символы после @");
 
-        if (!Regex.IsMatch(nickname, "^@[^\\sА-Яа-яЁё@]+$"))
-            throw new ArgumentException("Никнейм не должен содержать кириллицу или пробелы");
+        if (!Regex.IsMatch(nickname, "^@[A-Za-z0-9_.-]+$"))
+            throw new ArgumentException("Никнейм может содержать только латиницу, цифры и символы _.-");
 
         return nickname;
     }
+
+    private static double Clamp01(double value) => Math.Clamp(value, 0d, 1d);
 
     private static bool TryValidateAvatarUpload(IFormFile? file, out string error)
     {
@@ -798,4 +827,10 @@ public class UpdateProfileDto
     public DateOnly? BirthDate { get; set; }
     public string? JobTitle { get; set; }
     public string? City { get; set; }
+}
+
+public class SetAvatarFocusDto
+{
+    public double X { get; set; }
+    public double Y { get; set; }
 }

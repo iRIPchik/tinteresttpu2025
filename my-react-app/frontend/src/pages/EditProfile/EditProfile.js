@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import Header_Prof from '../../components/Header_Prof';
 import Footer from '../../components/Footer';
 import 'bootstrap-icons/font/bootstrap-icons.css';
-import Фото_профиль from '../Profile/Фото_профиль.jpeg';
+import ProfilePhotoPlaceholder from '../Profile/Фото_профиль.jpeg';
 import { resolveAvatarUrl, withAvatarFallback } from '../../utils/avatar';
 import { API_BASE } from '../../config';
 
@@ -11,9 +11,14 @@ function EditProfile() {
   const navigate = useNavigate();
   const [showPhotoMenu, setShowPhotoMenu] = useState(false);
   const [showPhotoModal, setShowPhotoModal] = useState(false);
+  const normalizeNicknameBody = (value) =>
+    (value || '')
+      .trim()
+      .replace(/^@+/, '')
+      .replace(/[^a-zA-Z0-9_.-]/g, '');
 
-    const [avatarUrl, setAvatarUrl] = useState(Фото_профиль);
-    const [currentPhotoId, setCurrentPhotoId] = useState(null); // ID фото, которое сейчас в большом кружке
+    const [avatarUrl, setAvatarUrl] = useState(ProfilePhotoPlaceholder);
+    const [currentPhotoId, setCurrentPhotoId] = useState(null); // ID фото, которое сейчас в большом превью
     const [galleryPhotos, setGalleryPhotos] = useState([]); // Array of objects { id, url, isPrimary }
     const fileInputRef = useRef(null);
     const galleryInputRef = useRef(null);
@@ -51,8 +56,7 @@ function EditProfile() {
                     setFirstName(data.firstName || "");
                     setLastName(data.lastName || "");
                     
-                    let uname = data.username || data.nickname || "";
-                    if (uname.startsWith('@')) uname = uname.replace(/^@+/, '');
+                    const uname = normalizeNicknameBody(data.username || data.nickname || "");
                     setUsername(uname);
 
                     setEmail(data.email || "");
@@ -95,11 +99,16 @@ function EditProfile() {
 
     const handleSave = async () => {
         const token = localStorage.getItem('token');
+        const nicknameBody = normalizeNicknameBody(username);
+        if (!nicknameBody) {
+            alert('Никнейм обязателен');
+            return;
+        }
         const payload = {
             FirstName: firstName,
             LastName: lastName,
-            // Удаляем всё, что не разрешено, и префикс @
-            Nickname: username ? username.replace(/^@+/, '').replace(/[^a-zA-Z0-9_.\-]/g, '') : '',
+            // Гарантируем формат @nickname
+            Nickname: `@${nicknameBody}`,
             Bio: bio,
             JobTitle: profession,
             City: city,
@@ -131,7 +140,7 @@ function EditProfile() {
         if (!token) {
             localStorage.setItem('firstName', firstName);
             localStorage.setItem('lastName', lastName);
-            localStorage.setItem('username', username);
+            localStorage.setItem('username', nicknameBody);
             localStorage.setItem('email', email);
             localStorage.setItem('phoneNumber', phoneNumber);
             localStorage.setItem('city', city);
@@ -302,13 +311,13 @@ function EditProfile() {
                 });
                 if (resp.ok) {
                     setGalleryPhotos(prev => prev.filter(p => p.id !== currentPhotoId));
-                    if (avatarUrl === resolveAvatarUrl(Фото_профиль)) {
+                    if (avatarUrl === ProfilePhotoPlaceholder) {
                         // it was default?
                     } else {
                         // If it was primary, the backend might have promoted another.
                         // We need to refresh or guess.
                         // Let's just reset view to default or first available
-                         setAvatarUrl(Фото_профиль);
+                         setAvatarUrl(ProfilePhotoPlaceholder);
                          setCurrentPhotoId(null);
                     }
                     setShowPhotoMenu(false);
@@ -330,7 +339,7 @@ function EditProfile() {
                 if (data.avatarUrl) {
                     setAvatarUrl(resolveAvatarUrl(data.avatarUrl));
                 } else {
-                    setAvatarUrl(Фото_профиль);
+                    setAvatarUrl(ProfilePhotoPlaceholder);
                 }
                 // Refetch to sync gallery
                 setShowPhotoMenu(false);
@@ -355,7 +364,7 @@ function EditProfile() {
             if (resp.ok) {
                 setGalleryPhotos(prev => prev.filter(p => p.id !== photoId));
                 if (photoId === currentPhotoId) {
-                     setAvatarUrl(Фото_профиль);
+                     setAvatarUrl(ProfilePhotoPlaceholder);
                      setCurrentPhotoId(null);
                 }
             }
@@ -402,7 +411,7 @@ function EditProfile() {
   // Interests
   const interests = (onboarding && onboarding.flatMap) 
       ? onboarding.flatMap(q => q.selected?.map(s => s.text) || [])
-      : ['Хоббихорсинг', 'Фотография', 'Просмотр фильмов', 'Милые животные', 'Дайвинг', 'Музыка', 'Непринуждённая атмосфера', 'Встречи с друзьями', 'Ночная активность'];
+      : ['Хоббихорсинг', 'Фотография', 'Просмотр фильмов', 'Милые животные', 'Дайвинг', 'Музыка', 'Непринужденная атмосфера', 'Встречи с друзьями', 'Ночная активность'];
 
   return (
     <div className="bg-[#FFFBF5] min-h-screen flex flex-col font-tt-norms text-[#1A1A1A]">
@@ -430,7 +439,7 @@ function EditProfile() {
                           src={avatarUrl} 
                           alt="Avatar" 
                           className={`w-full h-full object-cover transition duration-300 ${showPhotoMenu ? 'brightness-75 blur-[2px]' : 'group-hover:brightness-90'}`}
-                          onError={(e) => { e.target.onerror = null; e.target.src = Фото_профиль; }} 
+                          onError={(e) => { e.target.onerror = null; e.target.src = ProfilePhotoPlaceholder; }} 
                        />
                        <div className={`absolute inset-0 flex items-center justify-center transition-opacity duration-300 ${showPhotoMenu ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`}>
                             <i className="bi bi-camera-fill text-white text-[80px] drop-shadow-lg"></i>

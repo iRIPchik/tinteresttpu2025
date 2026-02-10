@@ -160,7 +160,7 @@ function Log_in() {
               Никнейм
             </label>
             <div className="relative">
-              <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-[#1A1A1A80] pointer-events-none">
+              <span className="absolute inset-y-0 left-2.5 flex items-center text-[#1A1A1A80] pointer-events-none">
                 @
               </span>
               <input
@@ -172,7 +172,7 @@ function Log_in() {
                 placeholder="nickname"
                 value={formData.nickname}
                 onChange={handleChange}
-                className="block w-full h-[46px] border border-[#BDBDBD] rounded-md bg-white pl-8 pr-3 py-2 outline-none focus:outline-none
+                className="block w-full h-[46px] border border-[#BDBDBD] rounded-md bg-white pl-6 pr-3 py-2 outline-none focus:outline-none
                   placeholder:text-[#1A1A1A80] placeholder:text-[16px] placeholder:flex placeholder:items-center"
               />
             </div>

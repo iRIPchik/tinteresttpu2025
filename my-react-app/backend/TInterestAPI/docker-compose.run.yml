@@ -26,6 +26,8 @@ services:
       NotificationService__BaseUrl: http://notificationservice:7033
       NotificationService__InternalApiKey: ${INTERNAL_API_KEY}
       InternalAuth__ApiKey: ${INTERNAL_API_KEY}
+      SmtpSettings__Host: ${SMTP_HOST:-smtp.gmail.com}
+      SmtpSettings__Port: ${SMTP_PORT:-465}
       SmtpSettings__Username: ${SMTP_USERNAME}
       SmtpSettings__Password: ${SMTP_PASSWORD}
     ports:

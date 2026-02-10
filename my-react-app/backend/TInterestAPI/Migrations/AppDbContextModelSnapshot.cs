@@ -813,6 +813,16 @@ namespace TInterestAPI.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<double>("FocalPointX")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("double precision")
+                        .HasDefaultValue(0.5);
+
+                    b.Property<double>("FocalPointY")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("double precision")
+                        .HasDefaultValue(0.22);
+
                     b.Property<bool>("IsPrimary")
                         .HasColumnType("boolean");
 
@@ -828,7 +838,12 @@ namespace TInterestAPI.Migrations
 
                     b.HasIndex("UserId", "CreatedAt");
 
-                    b.ToTable("UserAvatars");
+                    b.ToTable("UserAvatars", t =>
+                        {
+                            t.HasCheckConstraint("CK_UserAvatars_FocalPointX_Range", "\"FocalPointX\" >= 0 AND \"FocalPointX\" <= 1");
+
+                            t.HasCheckConstraint("CK_UserAvatars_FocalPointY_Range", "\"FocalPointY\" >= 0 AND \"FocalPointY\" <= 1");
+                        });
                 });
 
             modelBuilder.Entity("TInterestAPI.Data.UserBlock", b =>
