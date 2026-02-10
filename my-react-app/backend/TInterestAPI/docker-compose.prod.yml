@@ -9,12 +9,14 @@ services:
       ASPNETCORE_URLS: http://0.0.0.0:7031
       ConnectionStrings__DefaultConnection: ${TINTEREST_DB_CONNECTION}
       Jwt__Key: ${JWT_KEY}
+      CORS_ORIGINS: ${CORS_ORIGINS}
       NotificationService__BaseUrl: ${NOTIFICATION_BASE_URL}
       NotificationService__InternalApiKey: ${INTERNAL_API_KEY}
       InternalAuth__ApiKey: ${INTERNAL_API_KEY}
       SmtpSettings__Username: ${SMTP_USERNAME}
       SmtpSettings__Password: ${SMTP_PASSWORD}
-    volumes: []
+    volumes:
+      - ${SELCLOUD_CA_PATH}:/certs/ca.pem:ro
 
   notificationservice:
     build:
@@ -26,8 +28,10 @@ services:
       ASPNETCORE_URLS: http://0.0.0.0:7033
       ConnectionStrings__DefaultConnection: ${TINTEREST_NOTIFICATIONS_DB_CONNECTION}
       Jwt__Key: ${JWT_KEY}
+      CORS_ORIGINS: ${CORS_ORIGINS}
       InternalAuth__ApiKey: ${INTERNAL_API_KEY}
-    volumes: []
+    volumes:
+      - ${SELCLOUD_CA_PATH}:/certs/ca.pem:ro
 
   messenger:
     build:
@@ -39,8 +43,10 @@ services:
       ASPNETCORE_URLS: http://0.0.0.0:7032
       ConnectionStrings__DefaultConnection: ${TINTEREST_MESSENGER_DB_CONNECTION}
       Jwt__Key: ${JWT_KEY}
+      CORS_ORIGINS: ${CORS_ORIGINS}
       NotificationService__BaseUrl: ${NOTIFICATION_BASE_URL}
       NotificationService__InternalApiKey: ${INTERNAL_API_KEY}
       TInterestApi__BaseUrl: ${TINTEREST_API_BASE_URL}
       TInterestApi__InternalApiKey: ${INTERNAL_API_KEY}
-    volumes: []
+    volumes:
+      - ${SELCLOUD_CA_PATH}:/certs/ca.pem:ro
