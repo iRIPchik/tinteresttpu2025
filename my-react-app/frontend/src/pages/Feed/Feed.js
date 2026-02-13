@@ -27,6 +27,36 @@ export default function Feed(){
   const [finished, setFinished] = useState(false);
   const [isAnimating, setIsAnimating] = useState(false);
   const [animDirection, setAnimDirection] = useState(null); // 'left' or 'right'
+  
+  // Touch state for swipe
+  const [touchStart, setTouchStart] = useState(null);
+  const [touchEnd, setTouchEnd] = useState(null);
+  const minSwipeDistance = 50;
+
+  const onTouchStart = (e) => {
+    setTouchEnd(null);
+    setTouchStart(e.targetTouches[0].clientX);
+  };
+
+  const onTouchMove = (e) => {
+    setTouchEnd(e.targetTouches[0].clientX);
+  };
+
+  const onTouchEnd = () => {
+    if (!touchStart || !touchEnd) return;
+    const distance = touchStart - touchEnd;
+    const isLeftSwipe = distance > minSwipeDistance;
+    const isRightSwipe = distance < -minSwipeDistance;
+    
+    if (isLeftSwipe) {
+       // Swipe Left -> Next card (conceptually "next" in carousel usually means moving current to left)
+       // navigate next
+       next();
+    } else if (isRightSwipe) {
+       // Swipe Right -> Prev
+       prev();
+    }
+  };
 
   useEffect(()=>{
     let active = true;
@@ -373,9 +403,9 @@ export default function Feed(){
   return (
     <div className="bg-[#FFF8F5] min-h-screen flex flex-col font-tt-norms text-[#1A1A1A] overflow-hidden">
       <Header_Feed/>
-      <main className="flex-grow w-full max-w-[82%] mx-auto">
+      <main className="flex-grow w-full px-4 md:px-0 md:max-w-[82%] mx-auto">
         <div className="max-w-[1100px] w-full relative">
-            <div className="">
+            <div className="py-2">
                 <button onClick={() => navigate(-1)} className="text-[#645D59] text-[16px] flex items-center gap-2 hover:text-[#FF6B35] transition w-fit bg-transparent border-none cursor-pointer p-0">
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" className="rotate-0">
                         <path d="M19 12H5M5 12L12 19M5 12L12 5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
@@ -392,12 +422,17 @@ export default function Feed(){
              </div>
           </div>
         ) : (
-          <div className="relative w-[1100px] h-auto flex items-center justify-center">
+          <div 
+            className="relative w-full md:w-[1100px] min-h-[60vh] md:h-auto flex items-center justify-center pb-8 md:pb-0 touch-pan-y"
+            onTouchStart={onTouchStart}
+            onTouchMove={onTouchMove}
+            onTouchEnd={onTouchEnd}
+          >
              
-             {/* Left Card (Blurred) */}
+             {/* Left Card (Hidden on Mobile) */}
              <div 
                 onClick={prev}
-                className={`absolute left-1/2 ml-[-275px] top-1/2 -translate-y-1/2 w-1/4  bg-white rounded-md shadow-2xl opacity-80 blur-[2px] transform scale-95 transition-all duration-300 cursor-pointer z-10 hover:opacity-100 hover:blur-[1px] hover:scale-100 ${(!leftCard || (itemsToShow.length <= 1) || index === 0) ? 'hidden' : ''}`}
+                className={`hidden md:block absolute left-1/2 ml-[-275px] top-1/2 -translate-y-1/2 w-1/4  bg-white rounded-md shadow-2xl opacity-80 blur-[2px] transform scale-95 transition-all duration-300 cursor-pointer z-10 hover:opacity-100 hover:blur-[1px] hover:scale-100 ${(!leftCard || (itemsToShow.length <= 1) || index === 0) ? 'hidden' : ''}`}
              >
                 {leftCard && (
                     <div className="flex flex-col items-center w-full  text-center">
@@ -469,10 +504,10 @@ export default function Feed(){
                 )}
              </div>
 
-             {/* Right Card (Blurred) */}
+             {/* Right Card (Hidden on Mobile) */}
              <div 
                 onClick={next}
-                className={`absolute left-1/2 ml-0 top-1/2 -translate-y-1/2 w-1/4  bg-white rounded-md shadow-2xl opacity-80 blur-[2px] transform scale-95 transition-all duration-300 cursor-pointer z-10 hover:opacity-100 hover:blur-[1px] hover:scale-100 ${!rightCard && itemsToShow.length <= 1 ? 'hidden' : ''}`}
+                className={`hidden md:block absolute left-1/2 ml-0 top-1/2 -translate-y-1/2 w-1/4  bg-white rounded-md shadow-2xl opacity-80 blur-[2px] transform scale-95 transition-all duration-300 cursor-pointer z-10 hover:opacity-100 hover:blur-[1px] hover:scale-100 ${!rightCard && itemsToShow.length <= 1 ? 'hidden' : ''}`}
              >
                 {rightCard && (
                     <div className="flex flex-col items-center w-full  text-center">
@@ -546,7 +581,7 @@ export default function Feed(){
 
              {/* Main Center Card */}
              {card && (
-                 <div className="relative z-20 w-1/4 bg-white rounded-md shadow-2xl text-center flex flex-col items-center transition-all ">
+                 <div className="relative z-20 w-full max-w-sm md:w-1/4 bg-white rounded-md shadow-2xl text-center flex flex-col items-center transition-all bg-opacity-100">
                     
                     {/* Top Image Section - U-shape */}
                     <div className=" w-full relative flex justify-center ">
@@ -633,7 +668,7 @@ export default function Feed(){
                 <button 
                     onClick={prev} 
                     disabled={isAnimating}
-                    className="absolute text-white left-[210px] top-1/2 -translate-y-1/2 w-[44px] h-[44px] bg-[#FF6B35] rounded-full text-white flex items-center justify-center shadow-lg hover:bg-[#e55a2b] transition z-50 cursor-pointer border-none"
+                    className="absolute text-white left-2 md:left-[210px] top-1/2 -translate-y-1/2 w-[44px] h-[44px] bg-[#FF6B35] rounded-full text-white flex items-center justify-center shadow-lg hover:bg-[#e55a2b] transition z-50 cursor-pointer border-none opacity-80 md:opacity-100"
                 >
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                         <path d="M19 12H5M5 12L12 19M5 12L12 5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
@@ -644,7 +679,7 @@ export default function Feed(){
              <button 
                 onClick={next} 
                 disabled={isAnimating}
-                className="absolute right-[210px] top-1/2 -translate-y-1/2 w-[44px] h-[44px] bg-[#FF6B35] rounded-full text-white flex items-center justify-center shadow-lg hover:bg-[#e55a2b] transition z-50 cursor-pointer border-none"
+                className="absolute right-2 md:right-[210px] top-1/2 -translate-y-1/2 w-[44px] h-[44px] bg-[#FF6B35] rounded-full text-white flex items-center justify-center shadow-lg hover:bg-[#e55a2b] transition z-50 cursor-pointer border-none opacity-80 md:opacity-100"
              >
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                     <path d="M5 12H19M19 12L12 5M19 12L12 19" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>

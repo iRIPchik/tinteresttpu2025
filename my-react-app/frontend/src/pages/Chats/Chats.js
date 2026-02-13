@@ -286,7 +286,14 @@ function Chats() {
 
         if (!isActive) return;
         setChatItems(chatsFromApi);
-        setSelectedChat(pendingChat || chatsFromApi[0] || null);
+        
+        if (pendingChat) {
+          setSelectedChat(pendingChat);
+        } else if (window.innerWidth >= 768) {
+          setSelectedChat(chatsFromApi[0] || null);
+        } else {
+          setSelectedChat(null);
+        }
       } catch (error) {
         console.error('Messenger load error:', error);
       }
@@ -788,10 +795,10 @@ function Chats() {
   return (
     <div className="bg-[#FFFBF5] min-h-screen flex flex-col font-['TT_Norms_Pro']">
       <Header_Chats hasUnreadMessages={hasUnreadMessages} />
-      <main className="flex-grow w-full max-w-[82%] mx-auto">
-        <div className="max-w-[1100px] w-full relative">
-            <div className="mb-3">
-                <button onClick={() => navigate(-1)} className="text-[#645D59] text-[16px] flex items-center gap-2 hover:text-[#FF6B35] transition w-fit bg-transparent border-none cursor-pointer p-0">
+      <main className="flex-grow w-full px-4 md:px-0 md:max-w-[82%] mx-auto pb-4 md:pb-0">
+        <div className="md:max-w-[1100px] w-full relative h-[calc(100vh-140px)] md:h-auto flex flex-col">
+            <div className="mb-3 flex-shrink-0">
+                <button onClick={() => navigate(-1)} className={`text-[#645D59] text-[16px] flex items-center gap-2 hover:text-[#FF6B35] transition w-fit bg-transparent border-none cursor-pointer p-0 ${selectedChat && window.innerWidth < 768 ? 'hidden' : ''}`}>
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" className="rotate-0">
                         <path d="M19 12H5M5 12L12 19M5 12L12 5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
                   </svg>
@@ -799,9 +806,9 @@ function Chats() {
             </button>
             </div>
 
-            <div className="flex h-[540px] gap-5">
+            <div className="flex h-full md:h-[540px] gap-5 overflow-hidden md:overflow-visible">
                 {/* Sidebar */}
-                <div className="w-[320px] flex flex-col bg-white rounded-2xl overflow-hidden shadow-sm border-2 border-[#D1D1D1]">
+                <div className={`w-full md:w-[320px] flex flex-col bg-white rounded-2xl overflow-hidden shadow-sm border-2 border-[#D1D1D1] ${selectedChat ? 'hidden md:flex' : 'flex'}`}>
                     <div className="p-3 flex items-center gap-2 border-mb border-[#E0E0E0]">
                         <button className="text-[#999] text-xl bg-transparent border-none cursor-pointer">
                             
@@ -849,10 +856,18 @@ function Chats() {
                 </div>
 
                 {/* Chat Area */}
-                <div className="flex-1 flex flex-col bg-white rounded-2xl overflow-hidden shadow-sm border-2 border-[#D1D1D1]">
+                <div className={`flex-1 flex flex-col bg-white rounded-2xl overflow-hidden shadow-sm border-2 border-[#D1D1D1] ${!selectedChat ? 'hidden md:flex' : 'flex'}`}>
                     {/* Chat Header */}
-                    <div className="h-[60px] border-mb border-[#E0E0E0] flex items-center justify-between px-5 bg-white">
+                    <div className="h-[60px] border-mb border-[#E0E0E0] flex items-center justify-between px-3 md:px-5 bg-white">
                         <div className="flex items-center gap-3">
+                            <button 
+                                onClick={() => setSelectedChat(null)} 
+                                className="md:hidden text-[#645D59] hover:text-[#FF6B35] bg-transparent border-none p-1 -ml-2"
+                            >
+                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                    <path d="M19 12H5M5 12L12 19M5 12L12 5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                                </svg>
+                            </button>
                             <img src={selectedAvatar} alt={selectedName} className="w-10 h-10 rounded-full object-cover" />
                             <div>
                                 <h3 className="text-sm font-bold text-[#2C2C2C]">{selectedName}</h3>

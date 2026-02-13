@@ -73,24 +73,24 @@ function Log_in() {
   };
 
   return (
-    <div className="log_in">
+    <div className="log_in min-h-screen flex flex-col">
       <Header_Log_in/>
-      <main className="main-content">
-        <div class="flex items-center justify-center pt-4">
-          <div class='flex items-center justify-center h-[48px] w-[20%] '>
-            <p className='content-center text-[#2A2422] text-[38px] font-tt-norms font-bold'>
+      <main className="main-content flex-grow">
+        <div className="flex items-center justify-center pt-8 md:pt-4">
+          <div className='flex items-center justify-center h-[48px] w-full md:w-[20%]'>
+            <p className='content-center text-[#2A2422] text-3xl md:text-[38px] font-tt-norms font-bold'>
               Вход
             </p>
           </div>
         </div>
 
-      <div className="flex min-h-full flex-col justify-center px-6 py-0 lg:px-8">
+      <div className="flex min-h-full flex-col justify-center px-4 md:px-6 py-0 lg:px-8">
 
-        <div className="mt-2 justify-center sm:mx-auto sm:w-full sm:max-w-sm">
-          <form onSubmit={handleLogin} className="space-y-3">
+        <div className="mt-4 md:mt-2 justify-center w-full mx-auto max-w-[400px] md:max-w-sm">
+          <form onSubmit={handleLogin} className="space-y-4 md:space-y-3">
 
              <div>
-              <label htmlFor="email" className="block text-[#1A1A1A] text-[16px] font-tt-norms font-medium">
+              <label htmlFor="email" className="block text-[#1A1A1A] text-[16px] font-tt-norms font-medium mb-2">
                 Email 
               </label>
               <div className=" ">
@@ -110,7 +110,7 @@ function Log_in() {
             </div> 
 
             <div>
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between mb-2">
                 <label htmlFor="password" className="block text-[#1A1A1A] text-[16px] font-tt-norms font-medium">
                   Пароль
                 </label>
@@ -173,15 +173,15 @@ function Log_in() {
        
           </form>
 
-        <div class="flex items-center justify-center gap-6  my-4">
-            <div class='w-[32px] h-[1px] bg-[#1A1A1A80]'></div>
-                <p class="text-center text-[#1A1A1A80] text-[18px] font-tt-norms font-normal whitespace-nowrap">
+       <div className="flex items-center justify-center gap-4 md:gap-6 my-6 md:my-4 w-full">
+            <div className='w-[32px] md:w-[60px] h-[1px] bg-[#1A1A1A80]'></div>
+                <p className="text-center text-[#1A1A1A80] text-sm md:text-[18px] font-tt-norms font-normal whitespace-nowrap">
                  Продолжить с помощью
                  </p>
-            <div class='w-[32px] h-[1px] bg-[#1A1A1A80]'></div>
+            <div className='w-[32px] md:w-[60px] h-[1px] bg-[#1A1A1A80]'></div>
         </div>
 
-       <div className='flex flex-row items-center justify-center gap-3 mt-2'>
+       <div className='flex flex-row items-center justify-center gap-3 mt-2 w-full'>
           <button type="button" className='flex items-center justify-center w-full h-[46px] bg-white border border-[#E0E0E0] rounded-xl hover:shadow-sm transition-all'>
              <img src={Google} className="w-[24px] h-[24px]" alt="Google" />
           </button>
@@ -195,9 +195,9 @@ function Log_in() {
              <img src={Vk} className="w-[24px] h-[24px]" alt="VK" />
           </button>
        </div>
-          <p className="mt-4 mb-4 text-center text-[18px] font-tt-norms font-normal text-[#9E9E9E]">
+          <p className="mt-8 mb-8 text-center text-sm md:text-[18px] font-tt-norms font-normal text-[#9E9E9E]">
             Ещё нет аккаунта?{' '}
-            <a href="/registrations" className=" text-[#FF6B35] text-[18px] font-tt-norms font-bold">
+            <a href="/registrations" className=" text-[#FF6B35] text-sm md:text-[18px] font-tt-norms font-bold">
               Зарегистрироваться
             </a>
           </p>
