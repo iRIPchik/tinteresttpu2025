@@ -244,9 +244,9 @@ function Search() {
     <div className="bg-[#FFFBF5] min-h-screen flex flex-col font-['TT_Norms_Pro']">
       <Header_Search />
 
-      <main className="flex-grow w-full max-w-[82%] mx-auto">
+      <main className="flex-grow w-full px-4 md:px-0 md:max-w-[82%] mx-auto">
         {/* Back Button */}
-        <div className="pb-2">
+        <div className="pb-2 mt-4 md:mt-0">
           <button onClick={() => navigate(-1)} className="text-[#645D59] text-[16px] flex items-center gap-2 hover:text-[#FF6B35] transition w-fit bg-transparent border-none cursor-pointer">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" className="rotate-0">
                       <path d="M19 12H5M5 12L12 19M5 12L12 5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
@@ -256,8 +256,8 @@ function Search() {
         </div>
 
         {/* Search Bar */}
-        <div className="w-full max-w-[1100px] mb-4 relative">
-          <div className="bg-white rounded-[12px] h-[60px] flex items-center px-4 shadow-sm border border-[#E5E5E5]">
+        <div className="w-full max-w-[1100px] mb-4 relative z-10">
+          <div className="bg-white rounded-[12px] h-[50px] md:h-[60px] flex items-center px-4 shadow-sm border border-[#E5E5E5]">
             <i className="bi bi-search text-[#808080] text-[16px] mr-4"></i>
             <input
               type="text"

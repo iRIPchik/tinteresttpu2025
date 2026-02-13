@@ -175,7 +175,7 @@ function Sympathies() {
 
       <main className="flex-grow w-full flex flex-col items-center ">
 
-        <div className="flex-grow w-full max-w-[82%] mx-auto">
+        <div className="w-full px-4 md:px-0 md:max-w-[82%] mx-auto">
           <button onClick={() => navigate(-1)} className="text-[#645D59] text-[16px] flex items-center gap-2 hover:text-[#FF6B35] transition w-fit bg-transparent border-none cursor-pointer p-0">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" className="rotate-0">
               <path d="M19 12H5M5 12L12 19M5 12L12 5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
@@ -230,7 +230,7 @@ function Sympathies() {
         )}
 
         {!loading && !error && items.length > 0 && (
-          <div className="flex h-[70%] w-full max-w-[82%] mx-auto grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-x-4 ">
+          <div className="w-full px-4 md:px-0 md:max-w-[82%] mx-auto grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 pb-8">
             {items.map((user) => {
               const fullNameForAlt = [user.firstName, user.lastName].filter(Boolean).join(' ') || user.nickname || 'Без имени';
               const username = user.nickname ? (user.nickname.startsWith('@') ? user.nickname : '@' + user.nickname) : '';
