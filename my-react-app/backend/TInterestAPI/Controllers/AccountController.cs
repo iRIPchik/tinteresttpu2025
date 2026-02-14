@@ -111,13 +111,15 @@ public class AccountController : ControllerBase
         }
         catch (SmtpException)
         {
-            await _userManager.DeleteAsync(user);
-            return BadRequest("Не удалось отправить письмо на этот адрес. Попробуйте другой email.");
+            // await _userManager.DeleteAsync(user);
+            // return BadRequest("Не удалось отправить письмо на этот адрес. Попробуйте другой email.");
+             return Ok(new { message = "Регистрация успешна! (Email не отправлен: заглушка)" });
         }
-        catch (Exception)
+        catch (Exception ex)
         {
-            await _userManager.DeleteAsync(user);
-            return StatusCode(500, "Внутренняя ошибка сервера. Попробуйте позже.");
+            // await _userManager.DeleteAsync(user);
+            // return StatusCode(500, "Внутренняя ошибка сервера. Попробуйте позже.");
+             return Ok(new { message = $"Регистрация успешна! (Ошибка email: {ex.Message})" });
         }
 
         return Ok(new { message = "Регистрация успешна! Проверьте почту и подтвердите email." });

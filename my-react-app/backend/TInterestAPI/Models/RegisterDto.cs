@@ -18,6 +18,7 @@ public class RegisterDto
     public string LastName { get; set; } = string.Empty;
 
     //Уникальный никнейм пользователя.
+    [System.ComponentModel.DataAnnotations.RegularExpression(@"^[@a-zA-Z0-9_.-]+$", ErrorMessage = "Никнейм может содержать только латиницу, цифры, символы _.- и @")]
     public string Nickname { get; set; } = string.Empty;
 }
 
