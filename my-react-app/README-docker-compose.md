@@ -31,6 +31,7 @@ To run the entire application (Frontend + Backend + Database), use Docker Compos
 - **Main API (direct)**: http://localhost:7031
 - **Messenger API (direct)**: http://localhost:7032
 - **Notification API (direct)**: http://localhost:7033
+- **MailHog (dev mailbox)**: http://localhost:8025
 - **Database**: Port 5433 (User: `postgres`, Pass: `postgres`, DB: `tinterest`)
 
 On server, frontend container proxies internal requests:

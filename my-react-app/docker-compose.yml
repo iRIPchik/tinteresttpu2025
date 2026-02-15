@@ -17,6 +17,14 @@ services:
       - ./backend/TInterestAPI/db-init:/docker-entrypoint-initdb.d
       - tinterest-db:/var/lib/postgresql/data
 
+  # Local SMTP catcher for dev. Open http://localhost:8025 to see outgoing emails.
+  mailhog:
+    image: mailhog/mailhog:v1.0.1
+    container_name: tinterest-mailhog
+    ports:
+      - "8025:8025"
+    # SMTP listens on 1025 inside the docker network (no need to expose it to host).
+
   api:
     build:
       context: ./backend/TInterestAPI
@@ -33,8 +41,9 @@ services:
       NotificationService__InternalApiKey: ${NOTIFICATION_INTERNAL_API_KEY:-dev-internal-api-key-change-me-please-0123456789abcdef0123456789}
       InternalAuth__ApiKey: ${NOTIFICATION_INTERNAL_API_KEY:-dev-internal-api-key-change-me-please-0123456789abcdef0123456789}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}
-      SmtpSettings__Host: ${SMTP_HOST:-smtp.gmail.com}
-      SmtpSettings__Port: ${SMTP_PORT:-465}
+      # Defaults for local dev: emails are captured by MailHog (http://localhost:8025).
+      SmtpSettings__Host: ${SMTP_HOST:-mailhog}
+      SmtpSettings__Port: ${SMTP_PORT:-1025}
       SmtpSettings__Username: ${SMTP_USERNAME:-}
       SmtpSettings__Password: ${SMTP_PASSWORD:-}
       DOTNET_WATCH_POLLING_FILE_WATCHER: "1"
@@ -43,6 +52,8 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      mailhog:
+        condition: service_started
     volumes:
       - ./backend/TInterestAPI:/src
 
@@ -93,6 +104,8 @@ services:
       db:
         condition: service_healthy
       notificationservice:
+        condition: service_started
+      mailhog:
         condition: service_started
     volumes:
       - ./backend/MessengerService:/src

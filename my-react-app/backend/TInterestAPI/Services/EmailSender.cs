@@ -33,7 +33,10 @@ public class EmailSender : ICustomEmailSender
         var message = new MimeMessage();
 
         // От кого письмо
-        message.From.Add(new MailboxAddress("T-Interest", _settings.Username));
+        var fromAddress = string.IsNullOrWhiteSpace(_settings.Username)
+            ? "no-reply@tinterest.local"
+            : _settings.Username;
+        message.From.Add(new MailboxAddress("T-Interest", fromAddress));
 
         // Кому письмо
         message.To.Add(MailboxAddress.Parse(email));
@@ -72,8 +75,17 @@ public class EmailSender : ICustomEmailSender
 
         // Отправка письма через SMTP
         using var client = new SmtpClient();
-        await client.ConnectAsync(_settings.Host, _settings.Port, SecureSocketOptions.SslOnConnect);
-        await client.AuthenticateAsync(_settings.Username, _settings.Password);
+        var socketOptions = _settings.Port == 465
+            ? SecureSocketOptions.SslOnConnect
+            : SecureSocketOptions.StartTlsWhenAvailable;
+
+        await client.ConnectAsync(_settings.Host, _settings.Port, socketOptions);
+
+        // Allow local SMTP catchers (MailHog/smtp4dev) with no auth.
+        if (!string.IsNullOrWhiteSpace(_settings.Username))
+        {
+            await client.AuthenticateAsync(_settings.Username, _settings.Password);
+        }
         await client.SendAsync(message);
         await client.DisconnectAsync(true);
     }
@@ -88,7 +100,10 @@ public class EmailSender : ICustomEmailSender
         var message = new MimeMessage();
 
         // От кого письмо
-        message.From.Add(new MailboxAddress("T-Interest", _settings.Username));
+        var fromAddress = string.IsNullOrWhiteSpace(_settings.Username)
+            ? "no-reply@tinterest.local"
+            : _settings.Username;
+        message.From.Add(new MailboxAddress("T-Interest", fromAddress));
 
         // Кому письмо
         message.To.Add(MailboxAddress.Parse(email));
@@ -126,8 +141,16 @@ public class EmailSender : ICustomEmailSender
 
         // Отправка письма через SMTP
         using var client = new SmtpClient();
-        await client.ConnectAsync(_settings.Host, _settings.Port, SecureSocketOptions.SslOnConnect);
-        await client.AuthenticateAsync(_settings.Username, _settings.Password);
+        var socketOptions = _settings.Port == 465
+            ? SecureSocketOptions.SslOnConnect
+            : SecureSocketOptions.StartTlsWhenAvailable;
+
+        await client.ConnectAsync(_settings.Host, _settings.Port, socketOptions);
+
+        if (!string.IsNullOrWhiteSpace(_settings.Username))
+        {
+            await client.AuthenticateAsync(_settings.Username, _settings.Password);
+        }
         await client.SendAsync(message);
         await client.DisconnectAsync(true);
     }
