@@ -12,3 +12,9 @@ logs/
 **/logs/
 *.env
 *.env.*
+
+# Large artifacts / local dumps (do not commit)
+db-dumps/
+TInterestAPI.zip
+tools/helm/helm.zip
+tools/helm/windows-amd64/helm.exe
