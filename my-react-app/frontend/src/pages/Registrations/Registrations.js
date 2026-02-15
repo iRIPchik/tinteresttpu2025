@@ -59,7 +59,6 @@ function Log_in() {
         return;
       }
 
-      const nickname = `@${nicknameBody}`;
       const response = await fetch(`${API_BASE}/api/Account/register`, {
         method: 'POST',
         headers: {
@@ -71,7 +70,8 @@ function Log_in() {
           confirmPassword: formData.confirmPassword,
           firstName: formData.firstName,
           lastName: formData.lastName,
-          nickname
+          // Send nickname without '@' (UI already shows it); backend normalizes to '@nickname'.
+          nickname: nicknameBody
         })
       });
 
