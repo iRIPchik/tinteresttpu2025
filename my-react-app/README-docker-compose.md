@@ -9,7 +9,7 @@ To run the entire application (Frontend + Backend + Database), use Docker Compos
 ## Running the App
 
 1. Open a terminal in `my-react-app`.
-2. Create `.env` file (example for server deploy):
+2. Optional: create `.env` file (recommended for real deployments). For local dev, `docker-compose.yml` has safe dev defaults so you can run without `.env`.
    ```env
    JWT_KEY=your-long-random-jwt-key
    NOTIFICATION_INTERNAL_API_KEY=your-internal-api-key
