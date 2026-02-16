@@ -94,6 +94,13 @@ builder.Services.AddHttpClient("NotificationService", client =>
     client.BaseAddress = new Uri(baseUrl);
 });
 
+// HTTP-клиент для вызовов сервиса сообщений.
+builder.Services.AddHttpClient("MessengerService", client =>
+{
+    var baseUrl = builder.Configuration["MessengerService:BaseUrl"] ?? "http://localhost:7032";
+    client.BaseAddress = new Uri(baseUrl);
+});
+
 // ──────────────────────────────────────────────────────────────
 // SWAGGER (упрощенная конфигурация)
 // ──────────────────────────────────────────────────────────────

@@ -82,8 +82,8 @@ function QuestionnaireStep6() {
                     />
                 </div>
 
-                <div className="flex flex-col md:flex-row items-center gap-4 md:gap-6 w-full md:w-auto">
-                    <span className={`${selectedHabits.length >= 1 ? 'font-tt-norms-pro text-[rgba(130, 130, 130, 0.8)]' : 'text-[rgba(130, 130, 130, 0.8)]'} font-medium text-center md:text-left text-sm md:text-base`}>
+                <div className="flex flex-row justify-end md:justify-start items-center gap-2 md:gap-6 w-full md:w-auto">
+                    <span className={`${selectedHabits.length >= 1 ? 'font-tt-norms-pro text-[rgba(130, 130, 130, 0.8)]' : 'text-[rgba(130, 130, 130, 0.8)]'} font-medium text-right md:text-left text-xs md:text-base`}>
                         Выберите от&nbsp;1 или более вариантов ответа
                     </span>
                     <button 
@@ -92,7 +92,7 @@ function QuestionnaireStep6() {
                           onboardingStorage.setAnswer(6, selectedHabits);
                           navigate('/questionnaire-step-7');
                         }} 
-                        className={`w-full md:w-auto px-10 py-3 rounded-lg text-lg font-bold transition-colors border-none cursor-pointer no-underline
+                        className={`w-auto px-6 py-2 md:px-10 md:py-3 rounded-lg text-sm md:text-lg font-bold transition-colors border-none cursor-pointer no-underline
                         ${selectedHabits.length === 0 
                             ? 'bg-gray-300 text-gray-500 cursor-not-allowed' 
                             : 'bg-[#FF6B35] text-[#FFFBF5] hover:bg-[#E55A2B]'

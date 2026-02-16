@@ -164,6 +164,8 @@ public class LikesController : ControllerBase
                     fromLastName = currentUser.LastName,
                     occurredAt = mutualAt
                 });
+
+            await CreateConversationAsync(currentUser.Id, targetId);
         }
 
         return Ok(new { liked = true, isMutual = isMutualNew });
@@ -278,6 +280,36 @@ public class LikesController : ControllerBase
         return Ok(new { blocked = true });
     }
 
+
+    [HttpPost("sync-conversations")]
+    public async Task<IActionResult> SyncConversations()
+    {
+        var currentUser = await _userManager.GetUserAsync(User);
+        if (currentUser == null) return Unauthorized();
+
+        // Find all mutual likes involving the current user
+        var myLikes = await _context.Likes
+            .Where(l => l.FromUserId == currentUser.Id && !l.IsDislike)
+            .Select(l => l.ToUserId)
+            .ToListAsync();
+
+        if (!myLikes.Any())
+            return Ok(new { synced = 0 });
+
+        var mutualUserIds = await _context.Likes
+            .Where(l => l.ToUserId == currentUser.Id && !l.IsDislike && myLikes.Contains(l.FromUserId))
+            .Select(l => l.FromUserId)
+            .ToListAsync();
+
+        int syncedCount = 0;
+        foreach (var otherId in mutualUserIds)
+        {
+            await CreateConversationAsync(currentUser.Id, otherId);
+            syncedCount++;
+        }
+
+        return Ok(new { synced = syncedCount });
+    }
 
     // ──────────────────────────────────────────────────────────────
     // Список пользователей, которых лайкнул текущий
@@ -1014,6 +1046,39 @@ public class LikesController : ControllerBase
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "Failed to send notification to NotificationService for user {UserId}", userId);
+        }
+    }
+
+    private async Task CreateConversationAsync(string userId1, string userId2)
+    {
+        var apiKey = _configuration["MessengerService:InternalApiKey"];
+        if (string.IsNullOrWhiteSpace(apiKey))
+        {
+            _logger.LogWarning("MessengerService:InternalApiKey not configured, skipping conversation creation.");
+            return;
+        }
+
+        var client = _httpClientFactory.CreateClient("MessengerService");
+
+        using var httpRequest = new HttpRequestMessage(HttpMethod.Post, "/api/internal/conversations/create")
+        {
+            Content = JsonContent.Create(new { userId1, userId2 })
+        };
+
+        httpRequest.Headers.Add("X-Internal-Api-Key", apiKey);
+
+        try
+        {
+            var response = await client.SendAsync(httpRequest);
+            if (!response.IsSuccessStatusCode)
+            {
+                _logger.LogWarning("MessengerService responded with {StatusCode} for users {UserId1}, {UserId2}",
+                    response.StatusCode, userId1, userId2);
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Failed to create conversation in MessengerService for users {UserId1}, {UserId2}", userId1, userId2);
         }
     }
 

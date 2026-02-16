@@ -31,8 +31,10 @@ function FAQSection() {
   return (
     <div className="w-full bg-[#FFFAF5] pt-14  ">
       <div className=" w-[82%] mx-auto px-0">
-        <h2 className="text-2xl md:text-3xl font-bold font-tt-norms text-[#2A2422] ">У тебя остались какие-либо вопросы?</h2>
-        <p className="text-[#2A2422]  font-tt-norms mb-6">Прочитай популярные ответы ниже</p>
+       <p className="flex text-[24px] justify-center text-center font-bold text-[#2A2422] font-tt-norms md:justify-start md:text-left md:text-3xl lg:text-4xl">
+  У тебя остались какие-либо вопросы?
+</p>
+        <p className="flex items-center text-[#2A2422] justify-center font-tt-norms mb-6 md:justify-start">Прочитай популярные ответы ниже</p>
         <div className="grid md:grid-cols-2 gap-6">
           {faqData.map((item, idx) => {
             const isOpen = openIndices.includes(idx);

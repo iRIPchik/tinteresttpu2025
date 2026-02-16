@@ -193,6 +193,16 @@ function Chats() {
   const [showBlockModal, setShowBlockModal] = useState(false);
   const [chatItems, setChatItems] = useState([]);
   const [selectedChat, setSelectedChat] = useState(null);
+  const [showChatPanel, setShowChatPanel] = useState(window.innerWidth >= 768);
+
+  useEffect(() => {
+    // when a chat is selected, ensure panel is visible (desktop and mobile behavior)
+    if (selectedChat) {
+      setShowChatPanel(true);
+    } else if (window.innerWidth < 768) {
+      setShowChatPanel(false);
+    }
+  }, [selectedChat]);
   const [messagesByChatId, setMessagesByChatId] = useState({});
   const [searchResultsByChatId, setSearchResultsByChatId] = useState({});
   const [blockedByChatId, setBlockedByChatId] = useState({});
@@ -224,6 +234,24 @@ function Chats() {
   const messageRows = buildMessageRows(displayMessages);
   const firstIncomingId = displayMessages.find((message) => !isOutgoingMessage(message, currentUserId))?.id;
   const isBlocked = selectedChat ? Boolean(blockedByChatId[selectedChat.id]) : false;
+
+   // NEW: Auto-sync conversations for any existing mutual likes
+   useEffect(() => {
+     const runSync = async () => {
+       const token = localStorage.getItem('token');
+       if (!token) return;
+       try {
+         // This endpoint ensures conversations exist for all mutual likes
+         await fetch(`${API_BASE}/api/Likes/sync-conversations`, {
+           method: 'POST',
+           headers: { 'Authorization': `Bearer ${token}` }
+         });
+       } catch (error) {
+         console.warn("Failed to sync conversations", error);
+       }
+     };
+     runSync();
+   }, []);
 
   useEffect(() => {
     let isActive = true;
@@ -796,7 +824,7 @@ function Chats() {
     <div className="bg-[#FFFBF5] min-h-screen flex flex-col font-['TT_Norms_Pro']">
       <Header_Chats hasUnreadMessages={hasUnreadMessages} />
       <main className="flex-grow w-full px-4 md:px-0 md:max-w-[82%] mx-auto pb-4 md:pb-0">
-        <div className="md:max-w-[1100px] w-full relative h-[calc(100vh-140px)] md:h-auto flex flex-col">
+        <div className="md:max-w-[1100px] w-full relative min-h-[90vh] md:min-h-0 md:h-auto flex flex-col pt-4 md:pt-0">
             <div className="mb-3 flex-shrink-0">
                 <button onClick={() => navigate(-1)} className={`text-[#645D59] text-[16px] flex items-center gap-2 hover:text-[#FF6B35] transition w-fit bg-transparent border-none cursor-pointer p-0 ${selectedChat && window.innerWidth < 768 ? 'hidden' : ''}`}>
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" className="rotate-0">
@@ -806,7 +834,7 @@ function Chats() {
             </button>
             </div>
 
-            <div className="flex h-full md:h-[540px] gap-5 overflow-hidden md:overflow-visible">
+            <div className={`flex md:h-[540px] gap-5 overflow-hidden md:overflow-visible ${selectedChat ? 'h-full flex-col' : 'h-[88vh]'}`}>
                 {/* Sidebar */}
                 <div className={`w-full md:w-[320px] flex flex-col bg-white rounded-2xl overflow-hidden shadow-sm border-2 border-[#D1D1D1] ${selectedChat ? 'hidden md:flex' : 'flex'}`}>
                     <div className="p-3 flex items-center gap-2 border-mb border-[#E0E0E0]">
@@ -823,17 +851,17 @@ function Chats() {
                         </div>
                     </div>
 
-                    <div className="flex-1 overflow-y-auto">
-                        {chatItems.map(chat => {
+                    <div className="flex-1 overflow-y-auto min-h-[600px] md:min-h-0">
+                      {chatItems.map(chat => {
                             const unreadCount = chat.isBackend
                               ? (unreadByConversation[chat.id] || 0)
                               : (chat.unread || 0);
-                            return (
-                            <div 
-                                key={chat.id} 
-                                onClick={() => setSelectedChat(chat)}
-                                className={`flex items-center gap-3 p-3 cursor-pointer transition-colors ${selectedChat?.id === chat.id ? 'bg-[#F1ECE8]': 'hover:bg-[#EFEFEF]'}`}
-                            >
+                        return (
+                        <div 
+                          key={chat.id} 
+                          onClick={() => { setSelectedChat(chat); setShowChatPanel(true); }}
+                          className={`flex items-center gap-3 p-3 cursor-pointer transition-colors ${selectedChat?.id === chat.id ? 'bg-[#F1ECE8]': 'hover:bg-[#EFEFEF]'}`}
+                        >
                                 <img src={chat.avatar} alt={chat.name} className="w-10 h-10 rounded-full object-cover" />
                                 <div className="flex-1 min-w-0">
                                     <div className="flex justify-between items-baseline mb-1">
@@ -856,7 +884,7 @@ function Chats() {
                 </div>
 
                 {/* Chat Area */}
-                <div className={`flex-1 flex flex-col bg-white rounded-2xl overflow-hidden shadow-sm border-2 border-[#D1D1D1] ${!selectedChat ? 'hidden md:flex' : 'flex'}`}>
+                <div className={`flex-1 flex flex-col bg-white rounded-2xl overflow-hidden shadow-sm border-2 border-[#D1D1D1] ${!showChatPanel ? 'hidden md:flex' : 'flex'}`}>
                     {/* Chat Header */}
                     <div className="h-[60px] border-mb border-[#E0E0E0] flex items-center justify-between px-3 md:px-5 bg-white">
                         <div className="flex items-center gap-3">
@@ -901,7 +929,7 @@ function Chats() {
                     <div 
                         ref={chatContainerRef}
                         onScroll={handleScroll}
-                        className="flex-1 bg-[#FF6B35B2] p-4 overflow-y-auto flex flex-col relative gap-4 [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-[#FF6B35] [&::-webkit-scrollbar-thumb]:rounded-full scrollbar-thin scrollbar-color-[#FF6B35_transparent]"
+                        className="flex-1 bg-[#FF6B35B2] p-4 overflow-y-auto flex flex-col relative gap-4 [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-[#FF6B35] [&::-webkit-scrollbar-thumb]:rounded-full scrollbar-thin scrollbar-color-[#FF6B35_transparent] min-h-[600px] md:min-h-0"
                     >
                         <div className="mt-auto flex flex-col gap-4">
                         {messageRows.map((row) => {

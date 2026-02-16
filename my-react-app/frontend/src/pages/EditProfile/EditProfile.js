@@ -417,16 +417,219 @@ function EditProfile() {
     <div className="bg-[#FFFBF5] min-h-screen flex flex-col font-tt-norms text-[#1A1A1A]">
       <Header_Prof />
       
-      <div className="flex-grow w-full max-w-[82%] mx-auto ">
+      <div className="flex-grow w-full max-w-[90%] md:max-w-[82%] mx-auto md:pb-0">
          {/* Back Button */}
-         <button onClick={() => navigate(-1)} className="text-[#645D59] text-[16px] flex items-center gap-2 hover:text-[#FF6B35] transition w-fit mb-6 bg-transparent border-none cursor-pointer">
+         <button onClick={() => navigate(-1)} className="hidden md:flex text-[#645D59] text-[16px] items-center gap-2 hover:text-[#FF6B35] transition w-fit  bg-transparent border-none cursor-pointer ">
            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                 <path d="M19 12H5M5 12L12 19M5 12L12 5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
            </svg>
            Назад
          </button>
 
-         <div className="flex flex-col lg:flex-row gap-8 items-start">
+         {/* Mobile View - Matches Profile Card Style */}
+         <div className="md:hidden flex flex-col items-center w-full pt-0 space-y-4">
+             <div className="bg-white rounded-[24px] p-4 shadow-sm w-full flex flex-col relative">
+                 
+                 <div className="flex gap-4">
+                    {/* Left: Avatar */}
+                    <div className="w-[124px] h-[124px] flex-shrink-0 rounded-[16px] overflow-hidden bg-gray-100 relative group cursor-pointer"
+                         onClick={() => setShowPhotoMenu(true)}>
+                         <img 
+                            src={avatarUrl} 
+                            alt="Avatar" 
+                            className="w-full h-full object-cover"
+                            onError={(e) => { e.target.onerror = null; e.target.src = ProfilePhotoPlaceholder; }} 
+                         />
+                         <div className="absolute inset-0 bg-black/20 flex items-center justify-center">
+                            <i className="bi bi-camera-fill text-white text-2xl drop-shadow-md"></i>
+                         </div>
+                         
+                           {/* Context Menu (Mobile) */}
+                           {showPhotoMenu && (
+                             <div 
+                                className="absolute top-full left-0 mt-2 w-[200px] bg-[#FFFBF5] rounded-2xl shadow-[0_10px_40px_-5px_rgba(0,0,0,0.3)] z-50 py-2 animate-in fade-in zoom-in-95 duration-200 border border-gray-100"
+                                onClick={(e) => e.stopPropagation()}
+                             >
+                                <button className="rounded-2xl w-full px-4 py-2 flex items-center gap-3 hover:bg-orange-50 transition-colors bg-transparent border-none cursor-pointer" onClick={(e) => { e.stopPropagation(); setShowPhotoModal(true); setShowPhotoMenu(false); }}>
+                                    <i className="bi bi-card-image text-[#FF6B35] text-[16px]"></i>
+                                    <span className="font-bold text-[#1A1A1A] text-[13px]">Открыть фото</span>
+                                </button>
+                                <div className="h-px bg-[#EAEAEA] mx-4 my-0.5"></div>
+                                
+                                <button className="w-full px-4 py-2 flex items-center gap-3 hover:bg-orange-50 transition-colors bg-transparent border-none cursor-pointer" onClick={(e) => { e.stopPropagation(); handleFileSelect(); setShowPhotoMenu(false); }}>
+                                    <i className="bi bi-pencil text-[#FF6B35] text-[16px]"></i>
+                                    <span className="font-bold text-[#1A1A1A] text-[13px]">Изменить фото</span>
+                                </button>
+                                <div className="h-px bg-[#EAEAEA] mx-4 my-0.5"></div>
+
+                                <button className="w-full px-4 py-2 flex items-center gap-3 hover:bg-orange-50 transition-colors bg-transparent border-none cursor-pointer" onClick={(e) => { e.stopPropagation(); handleGalleryFileSelect(); setShowPhotoMenu(false); }}>
+                                    <i className="bi bi-camera text-[#FF6B35] text-[16px]"></i>
+                                    <span className="font-bold text-[#1A1A1A] text-[13px]">Добавить фото</span>
+                                </button>
+                                <div className="h-px bg-[#EAEAEA] mx-4 my-0.5"></div>
+
+                                <button className=" rounded-2xl w-full px-4 py-2 flex items-center gap-3 hover:bg-red-50 transition-colors group/del bg-transparent border-none cursor-pointer" onClick={(e) => { e.stopPropagation(); handleDeleteAvatar(); setShowPhotoMenu(false); }}>
+                                    <i className="bi bi-trash3 text-[#FF4B4B] text-[16px] group-hover/del:text-[#FF2222]"></i>
+                                    <span className="font-bold text-[#FF4B4B] text-[13px] group-hover/del:text-[#FF2222]">Удалить фото</span>
+                                </button>
+                             </div>
+                           )}
+                    </div>
+
+                    {/* Right: Info + Fields */}
+                    <div className="flex-grow min-w-0 flex flex-col gap-1">
+                        
+                        {/* Name & Username */}
+                        <div>
+                            <input 
+                                type="text"
+                                value={firstName + ' ' + lastName} 
+                                onChange={(e) => {
+                                    const parts = e.target.value.split(' ');
+                                    setFirstName(parts[0] || '');
+                                    setLastName(parts.slice(1).join(' ') || '');
+                                }}
+                                className="text-[20px] font-bold text-[#1A1A1A] leading-tight break-words bg-transparent border-b border-dashed border-gray-300 w-full mb-1 outline-none placeholder-gray-400 p-0"
+                                placeholder="Имя Фамилия"
+                            />
+                            
+                            <div className="text-[#808080] text-[13px] font-medium truncate mb-2 flex items-center gap-1">
+                                <span>@</span>
+                                <input 
+                                    type="text"
+                                    value={username.replace(/^@/, '')}
+                                    onChange={(e) => setUsername(e.target.value)}
+                                    className="bg-transparent border-b border-dashed border-gray-300 w-full outline-none text-[#808080] p-0"
+                                    placeholder="username" 
+                                />
+                            </div>
+                        </div>
+
+                        {/* Fields Grid - Same as Profile but with Inputs */}
+                        <div className="grid grid-cols-[max-content_1fr] gap-x-3 gap-y-1 text-[12px] mt-1 items-center">
+                             
+                            {/* Email */}
+                            <span className="font-bold text-[#1A1A1A]">Почта<span className="text-[#FF6B35]">*</span></span>
+                            <div className="text-right">
+                                <input 
+                                    type="email"
+                                    value={email}
+                                    onChange={(e) => setEmail(e.target.value)}
+                                    className="text-[#645D59] text-right bg-transparent border-b border-dashed border-gray-200 w-full outline-none p-0 truncate font-tt-norms placeholder-[#D1D1D1]"
+                                    placeholder="email@example.com"
+                                />
+                            </div>
+
+                            {/* Birth Date */}
+                            <span className="font-bold text-[#1A1A1A]">Дата рождения</span>
+                            <div className="text-right">
+                                <input 
+                                    type="text"
+                                    value={birthDate}
+                                    onChange={(e) => setBirthDate(e.target.value)}
+                                    className="text-[#645D59] text-right bg-transparent border-b border-dashed border-gray-200 w-full outline-none p-0 truncate font-tt-norms placeholder-[#D1D1D1]"
+                                    placeholder="ДД.ММ.ГГГГ"
+                                />
+                            </div>
+
+                            {/* Profession */}
+                            <span className="font-bold text-[#1A1A1A]">Профессия<span className="text-[#FF6B35]">*</span></span>
+                            <div className="text-right">
+                                <input 
+                                    type="text"
+                                    value={profession}
+                                    onChange={(e) => setProfession(e.target.value)}
+                                    className="text-[#645D59] text-right bg-transparent border-b border-dashed border-gray-200 w-full outline-none p-0 truncate font-tt-norms placeholder-[#D1D1D1]"
+                                    placeholder="Ваша профессия"
+                                />
+                            </div>
+
+                            {/* City */}
+                            <span className="font-bold text-[#1A1A1A]">Город<span className="text-[#FF6B35]">*</span></span>
+                             <div className="text-right">
+                                <input 
+                                    type="text"
+                                    value={city}
+                                    onChange={(e) => setCity(e.target.value)}
+                                    className="text-[#645D59] text-right bg-transparent border-b border-dashed border-gray-200 w-full outline-none p-0 truncate font-tt-norms placeholder-[#D1D1D1]"
+                                    placeholder="Город"
+                                />
+                            </div>
+                        </div>
+
+                    </div>
+                 </div>
+             </div>
+
+             {/* Description Section */}
+             <div className="w-full flex flex-col gap-2 mb-6">
+                <h3 className="text-[20px] font-bold text-[#1A1A1A] m-0 flex items-center gap-1">
+                    Описание<span className="text-[#FF6B35]">*</span>
+                </h3>
+                <div className="relative w-full">
+                    <textarea 
+                        className="w-full min-h-[100px] text-[15px] text-[#413C3A] leading-relaxed bg-transparent border-none p-0 focus:outline-none resize-none font-tt-norms placeholder:text-gray-400"
+                        value={bio}
+                        onChange={(e) => e.target.value.length <= 1000 && setBio(e.target.value)}
+                        placeholder="Люблю кислые мармеладки и спать)))"
+                    ></textarea>
+                     <div className="font-tt-norms text-right text-[12px] text-[#63230E] mt-1 opacity-60">
+                        Не более 1000 символов
+                     </div>
+                </div>
+             </div>
+
+             {/* Edit Questionnaire Title */}
+             <Link to="/new-questionnaire" className="w-full flex items-center justify-start gap-2 text-[#FF6B35] font-bold text-[18px] mb-4 no-underline">
+                 <svg width="18" height="18" viewBox="0 0 23 22" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M17.4588 0.20197C17.5256 0.137948 17.6049 0.0871543 17.6922 0.0524969C17.7795 0.0178396 17.8731 0 17.9677 0C18.0622 0 18.1558 0.0178396 18.2431 0.0524969C18.3305 0.0871543 18.4098 0.137948 18.4765 0.20197L22.7888 4.32679C22.8558 4.39065 22.9089 4.46651 22.9451 4.55003C22.9813 4.63355 23 4.72309 23 4.81352C23 4.90394 22.9813 4.99348 22.9451 5.077C22.9089 5.16052 22.8558 5.23639 22.7888 5.30025L8.41448 19.0496C8.3455 19.1152 8.26335 19.1666 8.17299 19.2009L0.985803 21.9508C0.855192 22.0008 0.712109 22.013 0.574293 21.986C0.436477 21.9589 0.309988 21.8938 0.210508 21.7986C0.111028 21.7035 0.0429317 21.5825 0.0146609 21.4507C-0.0136098 21.3189 -0.000811566 21.182 0.051469 21.0571L2.92634 14.1824C2.96218 14.0959 3.01597 14.0173 3.08446 13.9514L17.4588 0.20197ZM16.1091 3.43858L19.4051 6.59132L21.2637 4.81352L17.9677 1.66078L16.1091 3.43858ZM18.3889 7.5634L15.0928 4.41066L5.74947 13.3478V13.7506H6.46819C6.6588 13.7506 6.84161 13.8231 6.9764 13.952C7.11118 14.0809 7.18691 14.2558 7.18691 14.4381V15.1256H7.90562C8.09624 15.1256 8.27905 15.198 8.41384 15.3269C8.54862 15.4558 8.62434 15.6307 8.62434 15.813V16.5005H9.04551L18.3889 7.5634ZM4.35803 14.6787L4.20566 14.8245L2.00926 20.0781L7.50171 17.9772L7.65407 17.8314C7.51697 17.7824 7.39877 17.6946 7.31529 17.5796C7.23181 17.4646 7.18702 17.328 7.18691 17.188V16.5005H6.46819C6.27757 16.5005 6.09476 16.4281 5.95998 16.2992C5.82519 16.1702 5.74947 15.9954 5.74947 15.813V15.1256H5.03075C4.88439 15.1255 4.74155 15.0826 4.62134 15.0028C4.50112 14.9229 4.40926 14.8099 4.35803 14.6787Z" fill="#FF6B35"/>
+                 </svg>
+                 <span>Редактировать анкету</span>
+             </Link>
+
+              {/* Interests Grid */}
+             <div className="w-full flex flex-wrap gap-1.5 mb-6">
+                {interests.map((tag, idx) => (
+                    <span key={idx} className="bg-white border text-[#1A1A1A] border-[#FFD8CC] px-2.5 py-1 rounded-[6px] text-[12px] font-bold shadow-sm leading-tight">
+                        {tag}
+                    </span>
+                ))}
+             </div>
+
+             {/* Photos Grid */}
+             <div className="w-full flex flex-col gap-3 mb-8">
+                <h3 className="text-[20px] font-bold text-[#1A1A1A] m-0">Фотографии</h3>
+                <div className="grid grid-cols-3 gap-2">
+                     {displayPhotos.slice(0, 3).map((photo, idx) => (
+                           <div 
+                               key={photo.id || `mobile-ph-${idx}`} 
+                               className={`aspect-square rounded-[12px] overflow-hidden relative shadow-sm ${photo.isPlaceholder ? 'bg-[#FFFBF5]' : 'bg-white'}`}
+                           >
+                               {photo.url && <img src={photo.url} alt="" className="w-full h-full object-cover" />}
+                               {/* Add/Remove Overlay for mobile if needed, or simple click to manage */}
+                               {photo.url && !photo.isPlaceholder && (
+                                   <div className="absolute top-1 right-1 bg-white/80 w-6 h-6 flex items-center justify-center rounded-full cursor-pointer shadow-sm hover:bg-white transition-colors" onClick={(e) => handleDeleteSpecificPhoto(photo.id, e)}>
+                                     <i className="bi bi-x text-[#FF4B4B] text-[20px] pb-0.5 pr-[0.5px]"></i>
+                                   </div>
+                               )}
+                           </div>
+                       ))}
+                       {/* Add Photo Button if less than max or just a + icon? Reference shows photos. */}
+                </div>
+             </div>
+             
+             {/* Save Button */}
+             <button 
+                 onClick={handleSave}
+                 className="bg-[#FF6B35] text-white text-[16px] font-bold py-3.5 w-full rounded-[16px] hover:bg-[#E55A2B] transition shadow-md"
+             >
+                 Сохранить
+             </button>
+
+         </div>
+
+
+         <div className="hidden md:flex flex-col lg:flex-row gap-8 items-start">
             {/* Left Column */}
             <div className="w-full lg:w-[340px] bg-white rounded-3xl p-8 flex flex-col gap-4 flex-shrink-0 relative shadow-sm">
                {/* Photo */}
@@ -618,7 +821,7 @@ function EditProfile() {
          </div>
 
          {/* Save Button */}
-         <div className="flex justify-center mt-8">
+         <div className="hidden md:flex justify-center mt-8">
              <button 
                  onClick={handleSave}
                  className="bg-[#FF6B35] text-white text-[16px] font-bold py-3 px-12 rounded-xl hover:bg-[#E55A2B] transition shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 active:translate-y-0"
@@ -641,6 +844,6 @@ function EditProfile() {
         </div>
       )}    </div>
   );
-}
+};
 
 export default EditProfile;

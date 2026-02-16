@@ -102,18 +102,11 @@ public class ConversationsController : ControllerBase
                 .First())
             .ToListAsync();
 
-        if (lastMessageRows.Count == 0)
-        {
-            return Ok(new List<ConversationDto>());
-        }
-
         var lastMessageByConversation = lastMessageRows
             .ToDictionary(m => m.ConversationId, m => m);
 
-        var conversationsWithMessages = lastMessageByConversation.Keys.ToList();
-
         var conversations = await _db.Conversations
-            .Where(c => conversationsWithMessages.Contains(c.Id))
+            .Where(c => conversationIds.Contains(c.Id))
             .Include(c => c.Members)
             .ToListAsync();
 

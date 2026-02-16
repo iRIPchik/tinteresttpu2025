@@ -244,9 +244,9 @@ function Search() {
     <div className="bg-[#FFFBF5] min-h-screen flex flex-col font-['TT_Norms_Pro']">
       <Header_Search />
 
-      <main className="flex-grow w-full px-4 md:px-0 md:max-w-[82%] mx-auto">
+      <main className="flex-grow w-full px-2 md:px-0 md:max-w-[82%] mx-auto">
         {/* Back Button */}
-        <div className="pb-2 mt-4 md:mt-0">
+        <div className="md:mt-0">
           <button onClick={() => navigate(-1)} className="text-[#645D59] text-[16px] flex items-center gap-2 hover:text-[#FF6B35] transition w-fit bg-transparent border-none cursor-pointer">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" className="rotate-0">
                       <path d="M19 12H5M5 12L12 19M5 12L12 5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
@@ -257,21 +257,21 @@ function Search() {
 
         {/* Search Bar */}
         <div className="w-full max-w-[1100px] mb-4 relative z-10">
-          <div className="bg-white rounded-[12px] h-[50px] md:h-[60px] flex items-center px-4 shadow-sm border border-[#E5E5E5]">
-            <i className="bi bi-search text-[#808080] text-[16px] mr-4"></i>
+          <div className="bg-white rounded-[12px] h-[50px] md:h-[60px] flex items-center px-2 md:px-4 shadow-sm border border-[#E5E5E5] w-full">
+            <i className="bi bi-search text-[#808080] text-[16px] mr-2 md:mr-4 ml-1 md:ml-0 flex-shrink-0"></i>
             <input
               type="text"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
               onKeyDown={handleKeyDown}
               placeholder={getPlaceholder()}
-              className="flex-grow h-full outline-none text-[#1A1A1A] text-[16px] font-tt-norms placeholder-[#808080]"
+              className="flex-grow h-full outline-none text-[#1A1A1A] text-[14px] md:text-[16px] font-tt-norms placeholder-[#808080] min-w-0"
             />
             
             {/* Filter Button */}
-            <div className="relative" ref={filterMenuRef}>
+            <div className="relative flex-shrink-0" ref={filterMenuRef}>
                 <button 
-                  className={`mr-4 w-[38px] h-[38px] rounded-full border-2 border-[#FF6B35] flex items-center justify-center hover:bg-orange-50 transition-colors ${showFilterMenu ? 'bg-orange-50' : 'bg-white'}`}
+                  className={`mr-1 md:mr-4 w-[38px] h-[38px] rounded-full border-2 border-[#FF6B35] flex items-center justify-center hover:bg-orange-50 transition-colors ${showFilterMenu ? 'bg-orange-50' : 'bg-white'}`}
                   onClick={() => setShowFilterMenu(!showFilterMenu)}
                 >
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -350,7 +350,7 @@ function Search() {
                 )}
             </div>
 
-            <button className="bg-[#FF6B35] text-white px-8 py-2 rounded-[8px] font-tt-norms font-medium hover:bg-[#e55a2b] transition-colors" onClick={handleSearch}>
+            <button className="bg-[#FF6B35] text-white px-2 md:px-8 py-2 rounded-[8px] font-tt-norms font-medium text-[13px] md:text-[16px] hover:bg-[#e55a2b] transition-colors flex-shrink-0 ml-1 md:ml-2" onClick={handleSearch}>
               Поиск
             </button>
           </div>
@@ -369,7 +369,7 @@ function Search() {
         )}
 
         {!loading && !error && items.length > 0 && (
-          <div className="w-full max-w-[1100px] grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-6 mb-20 ">
+          <div className="w-full max-w-[1100px] grid grid-cols-1 justify-items-center md:justify-items-stretch md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-3 md:gap-6 mb-20">
             {items.map(user => {
               const fullNameForAlt = [user.firstName, user.lastName].filter(Boolean).join(' ') || user.nickname || 'Без имени';
               const username = user.nickname ? (user.nickname.startsWith('@') ? user.nickname : '@' + user.nickname) : '';
@@ -381,9 +381,9 @@ function Search() {
               if (user.jobTitle) detailsParts.push(user.jobTitle);
               
               return (
-                <div key={user.id} className="bg-[#FAFAFA] rounded-[30px] overflow-hidden shadow-sm flex flex-col h-full group hover:shadow-md transition-shadow">
+                <div key={user.id} className="bg-[#FAFAFA] rounded-[20px] md:rounded-[30px] overflow-hidden shadow-sm flex flex-col h-full group hover:shadow-md transition-shadow w-full max-w-[240px] md:max-w-none">
                   {/* Photo */}
-                  <div className="w-full aspect-square overflow-hidden relative bg-[#EAEAEA] m-4 mx-auto rounded-md max-w-[calc(100%-32px)]">
+                  <div className="w-full aspect-square overflow-hidden relative bg-[#EAEAEA] m-4 md:m-4  rounded-md max-w-[calc(100%-16px)] md:max-w-[calc(100%-32px)]">
                     <img
                       src={resolveAvatarThumbUrl(user.avatarUrl, 512, 'cover')}
                       onError={withAvatarFallback()}
@@ -395,9 +395,9 @@ function Search() {
                     />
                   </div>
 
-                  <div className="px-5 pb-5 flex flex-col flex-grow items-start text-left">
+                  <div className="px-2 md:px-5 pb-2 md:pb-5 flex flex-col flex-grow items-start text-left">
                      {/* Name */}
-                     <div className="text-[#1A1A1A] text-[20px] font-tt-norms font-bold leading-tight w-full break-words">
+                     <div className="text-[#1A1A1A] text-[16px] md:text-[20px] font-tt-norms font-bold leading-tight w-full break-words">
                        {user.firstName && <div>{user.firstName}</div>}
                        {user.lastName && <div>{user.lastName}</div>}
                        {(!user.firstName && !user.lastName) && (user.nickname || 'Без имени')}

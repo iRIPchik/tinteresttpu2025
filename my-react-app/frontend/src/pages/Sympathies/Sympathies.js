@@ -183,10 +183,10 @@ function Sympathies() {
             Назад
           </button>
 
-          <div className="flex flex-wrap gap-4 my-4">
+          <div className=" flex overflow-x-auto gap-2 md:gap-4 my-4  md:pb-0 scrollbar-hide">
             <button
               onClick={() => setActiveTab('likes-me')}
-              className={`px-6 py-2.5 rounded-[8px] text-[15px] font-bold font-tt-norms transition-colors border ${
+              className={`flex-shrink-0 px-3 py-1.5 md:px-6 md:py-2.5 rounded-[8px] text-[12px] md:text-[15px] font-bold font-tt-norms transition-colors border whitespace-nowrap ${
                 activeTab === 'likes-me'
                   ? 'bg-[#FF6B35] text-white border-[#FF6B35]'
                   : 'bg-white text-[#1A1A1A] border-[#FF6B35] hover:bg-orange-50'
@@ -196,7 +196,7 @@ function Sympathies() {
             </button>
             <button
               onClick={() => setActiveTab('liked-by-me')}
-              className={`px-6 py-2.5 rounded-[8px] text-[15px] font-bold font-tt-norms transition-colors border ${
+              className={`flex-shrink-0 px-3 py-1.5 md:px-6 md:py-2.5 rounded-[8px] text-[12px] md:text-[15px] font-bold font-tt-norms transition-colors border whitespace-nowrap ${
                 activeTab === 'liked-by-me'
                   ? 'bg-[#FF6B35] text-white border-[#FF6B35]'
                   : 'bg-white text-[#1A1A1A] border-[#FF6B35] hover:bg-orange-50'
@@ -206,7 +206,7 @@ function Sympathies() {
             </button>
             <button
               onClick={() => setActiveTab('mutual')}
-              className={`px-6 py-2.5 rounded-[8px] text-[15px] font-bold font-tt-norms transition-colors border ${
+              className={`flex-shrink-0 px-3 py-1.5 md:px-6 md:py-2.5 rounded-[8px] text-[12px] md:text-[15px] font-bold font-tt-norms transition-colors border whitespace-nowrap ${
                 activeTab === 'mutual'
                   ? 'bg-[#FF6B35] text-white border-[#FF6B35]'
                   : 'bg-white text-[#1A1A1A] border-[#FF6B35] hover:bg-orange-50'

@@ -581,7 +581,7 @@ export default function Feed(){
 
              {/* Main Center Card */}
              {card && (
-                 <div className="relative z-20 w-full max-w-sm md:w-1/4 bg-white rounded-md shadow-2xl text-center flex flex-col items-center transition-all bg-opacity-100">
+                 <div className="relative z-20 w-[85%] max-w-[340px] md:w-1/4 bg-white rounded-[20px] shadow-2xl text-center flex flex-col items-center transition-all bg-opacity-100 min-h-[480px] pb-6">
                     
                     {/* Top Image Section - U-shape */}
                     <div className=" w-full relative flex justify-center ">
@@ -663,12 +663,12 @@ export default function Feed(){
                  </div>
              )}
 
-             {/* Navigation Arrows - Using absolute positioning relative to the container */}
+             {/* Navigation Arrows - Hidden on mobile, shown on desktop */}
              {itemsToShow.length > 1 && index > 0 && (
                 <button 
                     onClick={prev} 
                     disabled={isAnimating}
-                    className="absolute text-white left-2 md:left-[210px] top-1/2 -translate-y-1/2 w-[44px] h-[44px] bg-[#FF6B35] rounded-full text-white flex items-center justify-center shadow-lg hover:bg-[#e55a2b] transition z-50 cursor-pointer border-none opacity-80 md:opacity-100"
+                    className="hidden md:flex absolute text-white md:left-[100px] lg:left-[210px] top-1/2 -translate-y-1/2 w-[44px] h-[44px] bg-[#FF6B35] rounded-full text-white items-center justify-center shadow-lg hover:bg-[#e55a2b] transition z-50 cursor-pointer border-none opacity-80 md:opacity-100"
                 >
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                         <path d="M19 12H5M5 12L12 19M5 12L12 5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
@@ -679,7 +679,7 @@ export default function Feed(){
              <button 
                 onClick={next} 
                 disabled={isAnimating}
-                className="absolute right-2 md:right-[210px] top-1/2 -translate-y-1/2 w-[44px] h-[44px] bg-[#FF6B35] rounded-full text-white flex items-center justify-center shadow-lg hover:bg-[#e55a2b] transition z-50 cursor-pointer border-none opacity-80 md:opacity-100"
+                className="hidden md:flex absolute right-2 md:right-[100px] lg:right-[210px] top-1/2 -translate-y-1/2 w-[44px] h-[44px] bg-[#FF6B35] rounded-full text-white items-center justify-center shadow-lg hover:bg-[#e55a2b] transition z-50 cursor-pointer border-none opacity-80 md:opacity-100"
              >
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                     <path d="M5 12H19M19 12L12 5M19 12L12 19" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
