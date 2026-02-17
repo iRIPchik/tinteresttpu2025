@@ -13,9 +13,9 @@ param(
   [string]$Kubeconfig = "C:\Users\egor-\Downloads\tinterest-k8s_kubeconfig",
   # Optional: force cloudlogin location if it's not on PATH.
   [string]$CloudloginDir = "C:\Tools\cloudlogin",
-  # Raw kubectl argument string. Recommended when using flags like -n / -o.
+  # Back-compat: raw kubectl argument string. Prefer using cloudru-kubectl.cmd now.
   [string]$Cmd,
-  # Positional args for simple invocations without leading '-'.
+  # Positional args for simple invocations, or for cloudru-kubectl.cmd (via PowerShell stop-parsing).
   [Parameter(Position = 0, ValueFromRemainingArguments = $true)]
   [string[]]$CmdParts
 )
@@ -102,46 +102,95 @@ try {
     exit $LASTEXITCODE
   }
 
-  if ([string]::IsNullOrWhiteSpace($Cmd)) {
-    if ($CmdParts -and $CmdParts.Count -gt 0) {
-      $Cmd = ($CmdParts -join " ")
-    }
+  $kubectlPath = (Get-Command kubectl).Source
+
+  if ($CmdParts -and $CmdParts.Count -gt 0) {
+    # Fast path: already-tokenized args (safe, no extra parsing).
+    & $kubectlPath --kubeconfig $patchedKubeconfig @CmdParts
+    exit $LASTEXITCODE
   }
 
   if ([string]::IsNullOrWhiteSpace($Cmd)) {
     throw "No kubectl args supplied. Example: .\\cloudru-kubectl.ps1 get nodes"
   }
 
-  # Parse the command line string into argv (cmd.exe parsing) and call kubectl directly to avoid
-  # Windows interpreting redirections like 2>/dev/null inside the container command.
-  Add-Type -Namespace Win32 -Name CmdLine -MemberDefinition @"
-[System.Runtime.InteropServices.DllImport("shell32.dll", SetLastError = true)]
-public static extern System.IntPtr CommandLineToArgvW(
-    [System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.LPWStr)] string lpCmdLine,
-    out int pNumArgs);
+  function Split-WindowsCommandLine([string]$s) {
+    # Best-effort implementation of Windows-style argument splitting (handles quotes and backslashes).
+    # We want argv to pass to kubectl directly without cmd.exe interpreting pipes/redirections.
+    $args = New-Object System.Collections.Generic.List[string]
+    $len = $s.Length
+    $i = 0
 
-[System.Runtime.InteropServices.DllImport("kernel32.dll", SetLastError = true)]
-public static extern System.IntPtr LocalFree(System.IntPtr hMem);
-"@ -ErrorAction SilentlyContinue | Out-Null
+    while ($i -lt $len) {
+      while ($i -lt $len -and [char]::IsWhiteSpace($s[$i])) { $i++ }
+      if ($i -ge $len) { break }
 
-  function Split-CmdLine([string]$s) {
-    $argc = 0
-    $ptr = [Win32.CmdLine]::CommandLineToArgvW($s, [ref]$argc)
-    if ($ptr -eq [IntPtr]::Zero) { throw "CommandLineToArgvW failed" }
-    try {
-      $args = New-Object string[] $argc
-      for ($k = 0; $k -lt $argc; $k++) {
-        $args[$k] = [Runtime.InteropServices.Marshal]::PtrToStringUni([Runtime.InteropServices.Marshal]::ReadIntPtr($ptr, [IntPtr]::Size * $k))
+      $inQuotes = $false
+      $sb = New-Object System.Text.StringBuilder
+      $bsCount = 0
+
+      while ($i -lt $len) {
+        $c = $s[$i]
+
+        if ($c -eq '\') {
+          $bsCount++
+          $i++
+          continue
+        }
+
+        if ($c -eq '"') {
+          if (($bsCount % 2) -eq 0) {
+            # Even number of backslashes before quote: they are literal (half count), quote toggles.
+            if ($bsCount -gt 0) {
+              [void]$sb.Append('\', [int]($bsCount / 2))
+              $bsCount = 0
+            }
+
+            # Inside quotes, a doubled quote "" becomes a literal quote.
+            if ($inQuotes -and ($i + 1) -lt $len -and $s[$i + 1] -eq '"') {
+              [void]$sb.Append('"')
+              $i += 2
+              continue
+            }
+
+            $inQuotes = -not $inQuotes
+            $i++
+            continue
+          }
+
+          # Odd backslashes: escape the quote.
+          [void]$sb.Append('\', [int](($bsCount - 1) / 2))
+          [void]$sb.Append('"')
+          $bsCount = 0
+          $i++
+          continue
+        }
+
+        if ($bsCount -gt 0) {
+          [void]$sb.Append('\', $bsCount)
+          $bsCount = 0
+        }
+
+        if (-not $inQuotes -and [char]::IsWhiteSpace($c)) {
+          break
+        }
+
+        [void]$sb.Append($c)
+        $i++
       }
-      return $args
+
+      if ($bsCount -gt 0) {
+        [void]$sb.Append('\', $bsCount)
+      }
+
+      $args.Add($sb.ToString())
+      while ($i -lt $len -and [char]::IsWhiteSpace($s[$i])) { $i++ }
     }
-    finally {
-      [void][Win32.CmdLine]::LocalFree($ptr)
-    }
+
+    return ,$args.ToArray()
   }
 
-  $kubectlArgs = Split-CmdLine $Cmd
-  $kubectlPath = (Get-Command kubectl).Source
+  $kubectlArgs = Split-WindowsCommandLine $Cmd
   & $kubectlPath --kubeconfig $patchedKubeconfig @kubectlArgs
   exit $LASTEXITCODE
 }
