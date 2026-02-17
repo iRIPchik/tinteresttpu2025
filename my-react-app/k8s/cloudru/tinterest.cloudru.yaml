@@ -119,6 +119,8 @@ spec:
               value: Production
             - name: ASPNETCORE_URLS
               value: http://0.0.0.0:7031
+            - name: App__BaseUrl
+              value: https://tinterest.ru
             - name: APPLY_MIGRATIONS
               value: "true"
             - name: ConnectionStrings__DefaultConnection
@@ -158,22 +160,22 @@ spec:
             - name: SmtpSettings__Host
               valueFrom:
                 secretKeyRef:
-                  name: app-secrets
+                  name: smtp-secrets
                   key: SMTP_HOST
             - name: SmtpSettings__Port
               valueFrom:
                 secretKeyRef:
-                  name: app-secrets
+                  name: smtp-secrets
                   key: SMTP_PORT
             - name: SmtpSettings__Username
               valueFrom:
                 secretKeyRef:
-                  name: app-secrets
+                  name: smtp-secrets
                   key: SMTP_USERNAME
             - name: SmtpSettings__Password
               valueFrom:
                 secretKeyRef:
-                  name: app-secrets
+                  name: smtp-secrets
                   key: SMTP_PASSWORD
           resources:
             requests:
@@ -338,7 +340,7 @@ spec:
         - name: regcred
       containers:
         - name: frontend
-          image: tinterest.cr.cloud.ru/tinterest-frontend:20260217-053746
+          image: tinterest.cr.cloud.ru/tinterest-frontend:20260217-141305
           imagePullPolicy: Always
           ports:
             - containerPort: 80
@@ -391,14 +393,7 @@ kind: Service
 metadata:
   name: frontend
   namespace: tinterest
-  annotations:
-    loadbalancer.mk8s.cloud.ru/type: "external"
-    loadbalancer.mk8s.cloud.ru/health-check-timeout-seconds: "5"
-    loadbalancer.mk8s.cloud.ru/health-check-interval-seconds: "5"
-    loadbalancer.mk8s.cloud.ru/health-check-unhealthy-threshold-count: "4"
-    loadbalancer.mk8s.cloud.ru/health-check-healthy-threshold-count: "4"
 spec:
-  type: LoadBalancer
   selector:
     app: frontend
   ports:
