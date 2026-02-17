@@ -9,6 +9,7 @@ services:
       ASPNETCORE_URLS: http://0.0.0.0:7031
       ConnectionStrings__DefaultConnection: ${TINTEREST_DB_CONNECTION}
       Jwt__Key: ${JWT_KEY}
+      App__BaseUrl: ${APP_BASE_URL}
       CORS_ORIGINS: ${CORS_ORIGINS}
       NotificationService__BaseUrl: ${NOTIFICATION_BASE_URL}
       NotificationService__InternalApiKey: ${INTERNAL_API_KEY}

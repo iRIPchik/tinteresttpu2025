@@ -19,6 +19,8 @@ public class MatchingController : ControllerBase
     private readonly ILogger<MatchingController> _logger;
     private readonly IDistributedCache _cache;
     private const double MinMatchPercent = 40.0;
+    private const double MatchThresholdStepPercent = 5.0;
+    private const double AbsoluteMinMatchPercent = 0.0;
     private static readonly TimeSpan BatchSessionTtl = TimeSpan.FromMinutes(45);
 
     public MatchingController(
@@ -101,11 +103,10 @@ public class MatchingController : ControllerBase
         }
 
         // Результаты
-        var selected = new List<CandidateLite>(capacity: count);
-        var selectedScores = new Dictionary<string, double>(capacity: count);
-
-        int page = 0;
-        int maxPages = 15;
+        var selectedIds = new List<string>(capacity: count);
+        var selectedIdSet = new HashSet<string>(StringComparer.Ordinal);
+        var selectedScores = new Dictionary<string, double>(capacity: count, StringComparer.Ordinal);
+        var scoredPool = new Dictionary<string, double>(StringComparer.Ordinal);
 
         // Главный рычаг скорости: сколько кандидатов берём на страницу ранжирования
         int preselect = Math.Clamp(count * 12, 60, 200);
@@ -122,7 +123,7 @@ WITH my AS (
 cand_cluster AS (
     SELECT (uc.""UserId"")::text AS ""Id"",
            COUNT(*)::int AS ""OverlapCount"",
-           SUM(LEAST(uc.""Score"", my.""Score""))::real AS ""OverlapWeight"",
+           SUM(LEAST(uc.""Score"", my.""Score""))::double precision AS ""OverlapWeight"",
            BOOL_OR(my.""IsPrimary"") AS ""HitsPrimary""
     FROM ""UserClusters"" uc
     JOIN my ON my.""ClusterId"" = uc.""ClusterId""
@@ -131,12 +132,13 @@ cand_cluster AS (
 ),
 cand_rank AS (
     SELECT (u.""Id"")::text as ""Id"",
-           cc.""OverlapWeight"",
-           cc.""OverlapCount"",
-           cc.""HitsPrimary""
-    FROM cand_cluster cc
-    JOIN ""AspNetUsers"" u ON (u.""Id"")::text = cc.""Id""
+           COALESCE(cc.""OverlapWeight"", 0)::double precision AS ""OverlapWeight"",
+           COALESCE(cc.""OverlapCount"", 0)::int AS ""OverlapCount"",
+           COALESCE(cc.""HitsPrimary"", FALSE) AS ""HitsPrimary""
+    FROM ""AspNetUsers"" u
+    LEFT JOIN cand_cluster cc ON (u.""Id"")::text = cc.""Id""
     WHERE u.""IsOnboardingCompleted"" = TRUE
+      AND (u.""Id"")::text <> {currentUser.Id}
       AND NOT ((u.""Id"")::text = ANY ({excludeIds}))
       AND NOT EXISTS (
           SELECT 1 FROM ""ProfileViews"" p
@@ -171,11 +173,13 @@ FROM cand_rank
         if (candidateCount == 0)
             return Ok(Array.Empty<object>());
 
-        var maxOffset = Math.Max(0, candidateCount - preselect);
-        var baseOffset = maxOffset > 0 ? Random.Shared.Next(0, maxOffset + 1) : 0;
+        int page = 0;
+        int maxPages = Math.Max(1, (int)Math.Ceiling(candidateCount / (double)preselect));
+        const int baseOffset = 0;
+        double currentThreshold = MinMatchPercent;
 
-        LogDiag("Batch session: id={SessionId}, seen={Seen}, candCount={CandCount}, baseOffset={Offset}",
-            batchSessionId, seenIds.Count, candidateCount, baseOffset);
+        LogDiag("Batch session: id={SessionId}, seen={Seen}, candCount={CandCount}, maxPages={MaxPages}, threshold={Threshold}",
+            batchSessionId, seenIds.Count, candidateCount, maxPages, currentThreshold);
 
         // Диагностика исключений (опционально)
         var viewedExcluded = await _context.ProfileViews.AsNoTracking()
@@ -192,7 +196,25 @@ FROM cand_rank
 
         LogDiag("Excluded: viewedLast30d={ViewedCnt}, likedByMe={LikedCnt}", viewedExcluded, likedExcluded);
 
-        while (selected.Count < count && page < maxPages)
+        void AddFromScoredPool(double minScore)
+        {
+            foreach (var kv in scoredPool.OrderByDescending(x => x.Value).ThenBy(x => x.Key))
+            {
+                if (kv.Value < minScore)
+                    break;
+
+                if (!selectedIdSet.Add(kv.Key))
+                    continue;
+
+                selectedIds.Add(kv.Key);
+                selectedScores[kv.Key] = kv.Value;
+
+                if (selectedIds.Count >= count)
+                    return;
+            }
+        }
+
+        while (selectedIds.Count < count && page < maxPages)
         {
             if (baseOffset + page * preselect >= candidateCount)
                 break;
@@ -213,7 +235,7 @@ WITH my AS (
 cand_cluster AS (
     SELECT (uc.""UserId"")::text AS ""Id"",
            COUNT(*)::int AS ""OverlapCount"",
-           SUM(LEAST(uc.""Score"", my.""Score""))::real AS ""OverlapWeight"",
+           SUM(LEAST(uc.""Score"", my.""Score""))::double precision AS ""OverlapWeight"",
            BOOL_OR(my.""IsPrimary"") AS ""HitsPrimary""
     FROM ""UserClusters"" uc
     JOIN my ON my.""ClusterId"" = uc.""ClusterId""
@@ -222,12 +244,13 @@ cand_cluster AS (
 ),
 cand_rank AS (
     SELECT (u.""Id"")::text as ""Id"",
-           cc.""OverlapWeight"",
-           cc.""OverlapCount"",
-           cc.""HitsPrimary""
-    FROM cand_cluster cc
-    JOIN ""AspNetUsers"" u ON (u.""Id"")::text = cc.""Id""
+           COALESCE(cc.""OverlapWeight"", 0)::double precision AS ""OverlapWeight"",
+           COALESCE(cc.""OverlapCount"", 0)::int AS ""OverlapCount"",
+           COALESCE(cc.""HitsPrimary"", FALSE) AS ""HitsPrimary""
+    FROM ""AspNetUsers"" u
+    LEFT JOIN cand_cluster cc ON (u.""Id"")::text = cc.""Id""
     WHERE u.""IsOnboardingCompleted"" = TRUE
+      AND (u.""Id"")::text <> {currentUser.Id}
       AND NOT ((u.""Id"")::text = ANY ({excludeIds}))
       AND NOT EXISTS (
           SELECT 1 FROM ""ProfileViews"" p
@@ -276,24 +299,20 @@ LIMIT {preselect} OFFSET {baseOffset + page * preselect};
             if (ranked.Count == 0)
                 break;
 
-            // 2) Догружаем ответы только для topN ранжированных, потом скорим только их.
-            int answerLoadTopN = Math.Clamp(count * 4, 60, 140);
-
-            // !!! ФИКС: гарантированно string[]
+            // 2) Догружаем ответы для всех кандидатов текущей страницы и считаем точный score.
             var topIds = ranked
                 .Select(r => r.Id)
                 .Where(id => !string.IsNullOrWhiteSpace(id))
-                .Take(answerLoadTopN)
+                .Distinct(StringComparer.Ordinal)
                 .ToArray();
 
             var swLoadAnswers = Stopwatch.StartNew();
 
             var answers = await _context.OnboardingAnswers
-     .AsNoTracking()
-     .Where(o => topIds.Contains(o.UserId) && o.QuestionId >= 1 && o.QuestionId <= 7)
-     .Select(o => new { o.UserId, o.QuestionId, o.SelectedOptionIds })
-     .ToListAsync();
-
+                .AsNoTracking()
+                .Where(o => topIds.Contains(o.UserId) && o.QuestionId >= 1 && o.QuestionId <= 7)
+                .Select(o => new { o.UserId, o.QuestionId, o.SelectedOptionIds })
+                .ToListAsync();
 
             var answersByUser = answers
                 .GroupBy(a => a.UserId)
@@ -304,37 +323,29 @@ LIMIT {preselect} OFFSET {baseOffset + page * preselect};
 
             swLoadAnswers.Stop();
 
-            LogDiag("Answers loaded (topIds only): topN={TopN}, rows={Rows}, distinctUsers={Users}",
+            LogDiag("Answers loaded (ranked page): candidates={TopN}, rows={Rows}, distinctUsers={Users}",
                 topIds.Length, answers.Count, answersByUser.Count);
 
-            // 3) Match: точный скоринг только по topIds (по всем 7 вопросам)
+            // 3) Match: точный скоринг по всем вопросам.
             var swMatch = Stopwatch.StartNew();
 
             double scoreMax = double.MinValue;
             double scoreSum = 0;
             int scored = 0;
-
-            var passedIds = new List<string>(capacity: count);
-            var passedScores = new Dictionary<string, double>(capacity: count);
-            var topIdSet = topIds.ToHashSet();
+            int selectedBeforePage = selectedIds.Count;
 
             foreach (var r in ranked)
             {
-                // Мы загрузили ответы только для topIds (первых N).
-                // Как только пошли кандидаты вне topIds - выходим.
-                if (!topIdSet.Contains(r.Id))
-                    break;
                 // Уже был показан в рамках сессии
                 if (seenIds.Contains(r.Id))
                     continue;
-                // Уже добавлен ранее (на прошлых страницах)
-                if (selectedScores.ContainsKey(r.Id))
+                // Уже добавлен ранее
+                if (selectedIdSet.Contains(r.Id))
                     continue;
 
                 answersByUser.TryGetValue(r.Id, out var candAnswers);
                 candAnswers ??= new Dictionary<int, int[]>();
 
-                // Сравнение по всем вопросам
                 double scorePercent = CalculateMatchScore(
                         currentAnswers,
                         candAnswers,
@@ -346,18 +357,21 @@ LIMIT {preselect} OFFSET {baseOffset + page * preselect};
                 scoreSum += scorePercent;
                 if (scorePercent > scoreMax) scoreMax = scorePercent;
 
+                scoredPool[r.Id] = scorePercent;
+
                 if (scored <= 15)
                 {
                     LogDiag("Score sample: cand={Id}, score={Score}, w={W}, hitsPrimary={HP}",
                         r.Id, Math.Round(scorePercent, 1), r.OverlapWeight, r.HitsPrimary);
                 }
 
-                if (scorePercent > MinMatchPercent)
+                if (scorePercent >= currentThreshold)
                 {
-                    passedIds.Add(r.Id);
-                    passedScores[r.Id] = scorePercent;
+                    selectedIdSet.Add(r.Id);
+                    selectedIds.Add(r.Id);
+                    selectedScores[r.Id] = scorePercent;
 
-                    if (passedIds.Count + selected.Count >= count)
+                    if (selectedIds.Count >= count)
                         break;
                 }
             }
@@ -365,67 +379,95 @@ LIMIT {preselect} OFFSET {baseOffset + page * preselect};
             swMatch.Stop();
 
             var scoreAvg = scored == 0 ? 0 : scoreSum / scored;
+            var selectedAddedThisPage = selectedIds.Count - selectedBeforePage;
 
-            LogDiag("Scoring summary page={Page}: scored={Scored}, passedThisPage={Passed}, selectedTotalBeforeLoad={Selected}, max={Max}, avg={Avg}",
-                page, scored, passedIds.Count, selected.Count,
+            LogDiag("Scoring summary page={Page}: scored={Scored}, passedThisPage={Passed}, selectedTotal={Selected}, threshold={Threshold}, max={Max}, avg={Avg}",
+                page, scored, selectedAddedThisPage, selectedIds.Count, Math.Round(currentThreshold, 1),
                 scored == 0 ? 0 : Math.Round(scoreMax, 1),
                 Math.Round(scoreAvg, 1));
 
-            // 4) Load profiles: ТОЛЬКО для прошедших порог (и только сколько нужно)
-            var swProfiles = Stopwatch.StartNew();
-
-            if (passedIds.Count > 0)
+            if (selectedIds.Count < count &&
+                selectedAddedThisPage == 0 &&
+                currentThreshold > AbsoluteMinMatchPercent)
             {
-                int need = Math.Max(0, count - selected.Count);
-                var finalIds = passedIds.Take(need).ToArray();
-
-                var profiles = await _context.Users
-                    .AsNoTracking()
-                    .Where(u => finalIds.Contains(u.Id))
-                    .Select(u => new CandidateLite
-                    {
-                        Id = u.Id,
-                        FirstName = u.FirstName,
-                        Nickname = u.Nickname,
-                        Bio = u.Bio,
-                        City = u.City,
-                        JobTitle = u.JobTitle,
-                        AvatarUrl = u.AvatarUrl,
-                        Answers = new Dictionary<int, int[]>()
-                    })
-                    .ToListAsync();
-
-                foreach (var p in profiles)
-                {
-                    // ответы для выдачи на клиент
-                    if (answersByUser.TryGetValue(p.Id, out var ans))
-                        p.Answers = ans;
-
-                    // score фиксируем
-                    if (passedScores.TryGetValue(p.Id, out var sc) && !selectedScores.ContainsKey(p.Id))
-                        selectedScores[p.Id] = sc;
-                }
-
-                selected.AddRange(profiles);
+                var oldThreshold = currentThreshold;
+                currentThreshold = Math.Max(AbsoluteMinMatchPercent, currentThreshold - MatchThresholdStepPercent);
+                LogDiag("Lowering threshold (page fallback): from={From} to={To}", oldThreshold, currentThreshold);
+                AddFromScoredPool(currentThreshold);
             }
 
-            swProfiles.Stop();
             swTotal.Stop();
-
             _logger.LogInformation(
-                "GetBatch timings: total={TotalMs}ms, rank={RankMs}ms, loadAnswers={LoadMs}ms, match={MatchMs}ms, loadProfiles={ProfMs}ms, page={Page}, preselect={Preselect}, topN={TopN}, selectedTotal={SelectedTotal}",
+                "GetBatch timings: total={TotalMs}ms, rank={RankMs}ms, loadAnswers={LoadMs}ms, match={MatchMs}ms, page={Page}, preselect={Preselect}, ranked={Ranked}, selectedTotal={SelectedTotal}, threshold={Threshold}",
                 swTotal.ElapsedMilliseconds,
                 swRank.ElapsedMilliseconds,
                 swLoadAnswers.ElapsedMilliseconds,
                 swMatch.ElapsedMilliseconds,
-                swProfiles.ElapsedMilliseconds,
                 page,
                 preselect,
                 topIds.Length,
-                selected.Count
+                selectedIds.Count,
+                Math.Round(currentThreshold, 1)
             );
 
             page++;
+        }
+
+        while (selectedIds.Count < count && currentThreshold > AbsoluteMinMatchPercent)
+        {
+            var oldThreshold = currentThreshold;
+            currentThreshold = Math.Max(AbsoluteMinMatchPercent, currentThreshold - MatchThresholdStepPercent);
+            LogDiag("Lowering threshold (final fallback): from={From} to={To}", oldThreshold, currentThreshold);
+            AddFromScoredPool(currentThreshold);
+        }
+
+        var selected = new List<CandidateLite>(capacity: selectedIds.Count);
+
+        if (selectedIds.Count > 0)
+        {
+            var selectedIdsArray = selectedIds.ToArray();
+
+            var selectedAnswers = await _context.OnboardingAnswers
+                .AsNoTracking()
+                .Where(o => selectedIdsArray.Contains(o.UserId) && o.QuestionId >= 1 && o.QuestionId <= 7)
+                .Select(o => new { o.UserId, o.QuestionId, o.SelectedOptionIds })
+                .ToListAsync();
+
+            var selectedAnswersByUser = selectedAnswers
+                .GroupBy(a => a.UserId)
+                .ToDictionary(
+                    g => g.Key,
+                    g => g.ToDictionary(x => x.QuestionId, x => x.SelectedOptionIds ?? Array.Empty<int>())
+                );
+
+            var profiles = await _context.Users
+                .AsNoTracking()
+                .Where(u => selectedIdsArray.Contains(u.Id))
+                .Select(u => new CandidateLite
+                {
+                    Id = u.Id,
+                    FirstName = u.FirstName,
+                    Nickname = u.Nickname,
+                    Bio = u.Bio,
+                    City = u.City,
+                    JobTitle = u.JobTitle,
+                    AvatarUrl = u.AvatarUrl,
+                    Answers = new Dictionary<int, int[]>()
+                })
+                .ToListAsync();
+
+            var profilesById = profiles.ToDictionary(p => p.Id, StringComparer.Ordinal);
+
+            foreach (var id in selectedIds)
+            {
+                if (!profilesById.TryGetValue(id, out var profile))
+                    continue;
+
+                if (selectedAnswersByUser.TryGetValue(id, out var ans))
+                    profile.Answers = ans;
+
+                selected.Add(profile);
+            }
         }
 
         // 5) Лайки пачкой (только по выбранным)
@@ -974,8 +1016,7 @@ cand_filtered AS (
     FROM ""AspNetUsers"" u
     LEFT JOIN cand_cluster cc ON u.""Id"" = cc.""Id""
     CROSS JOIN params
-    WHERE u.""IsOnboardingCompleted"" = TRUE
-      AND u.""Id"" <> {currentUser.Id}
+    WHERE u.""Id"" <> {currentUser.Id}
       AND NOT EXISTS (
           SELECT 1 FROM ""UserBlocks"" b
           WHERE (b.""BlockerId"" = {currentUser.Id} AND b.""BlockedId"" = u.""Id"")
@@ -1101,8 +1142,7 @@ cand_filtered AS (
     FROM ""AspNetUsers"" u
     LEFT JOIN cand_cluster cc ON u.""Id"" = cc.""Id""
     CROSS JOIN params
-    WHERE u.""IsOnboardingCompleted"" = TRUE
-      AND u.""Id"" <> {currentUser.Id}
+    WHERE u.""Id"" <> {currentUser.Id}
       AND NOT EXISTS (
           SELECT 1 FROM ""UserBlocks"" b
           WHERE (b.""BlockerId"" = {currentUser.Id} AND b.""BlockedId"" = u.""Id"")

@@ -26,6 +26,7 @@ services:
       ASPNETCORE_URLS: http://0.0.0.0:7031
       ConnectionStrings__DefaultConnection: Host=db;Port=5432;Database=tinterest;Username=postgres;Password=postgres;Pooling=true;Minimum Pool Size=0;Maximum Pool Size=10;Command Timeout=60;Timeout=15
       Jwt__Key: ${JWT_KEY}
+      App__BaseUrl: ${APP_BASE_URL:-http://localhost:7031}
       NotificationService__BaseUrl: http://notificationservice:7033
       NotificationService__InternalApiKey: ${INTERNAL_API_KEY}
       InternalAuth__ApiKey: ${INTERNAL_API_KEY}

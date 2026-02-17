@@ -95,6 +95,42 @@ public class MessagesController : ControllerBase
         return Ok(result);
     }
 
+    [HttpPut("read")]
+    public async Task<IActionResult> MarkMessagesAsRead(Guid conversationId)
+    {
+        // Помечает входящие сообщения текущего пользователя как прочитанные.
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrWhiteSpace(userId))
+        {
+            return Unauthorized();
+        }
+
+        var isMember = await _db.ConversationMembers
+            .AnyAsync(m => m.ConversationId == conversationId && m.UserId == userId);
+
+        if (!isMember)
+        {
+            return Forbid();
+        }
+
+        var unreadMessages = await _db.Messages
+            .Where(m => m.ConversationId == conversationId && m.SenderId != userId && !m.IsRead)
+            .ToListAsync();
+
+        if (unreadMessages.Count == 0)
+        {
+            return NoContent();
+        }
+
+        foreach (var message in unreadMessages)
+        {
+            message.IsRead = true;
+        }
+
+        await _db.SaveChangesAsync();
+        return NoContent();
+    }
+
     [HttpPost]
     public async Task<ActionResult<MessageDto>> SendMessage(Guid conversationId, [FromBody] SendMessageRequest request)
     {

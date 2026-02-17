@@ -13,6 +13,7 @@ public record MessageDto(
     Guid ConversationId,
     string SenderId,
     string Text,
+    bool IsRead,
     DateTime CreatedAt,
     List<MessageAttachmentDto> Attachments
 );

@@ -43,6 +43,7 @@ services:
       MessengerService__BaseUrl: http://messenger:7032
       MessengerService__InternalApiKey: ${NOTIFICATION_INTERNAL_API_KEY:-dev-internal-api-key-change-me-please-0123456789abcdef0123456789}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}
+      App__BaseUrl: ${APP_BASE_URL:-http://localhost:3000}
       # Defaults for local dev: emails are captured by MailHog (http://localhost:8025).
       SmtpSettings__Host: ${SMTP_HOST:-mailhog}
       SmtpSettings__Port: ${SMTP_PORT:-1025}

@@ -28,10 +28,53 @@ const filterHidden = (items, hidden) => {
   return items.filter((item) => !hidden.includes(item.id));
 };
 
+const uniqueById = (items) => {
+  if (!Array.isArray(items) || items.length === 0) return [];
+  const seen = new Set();
+  const out = [];
+  for (const item of items) {
+    const id = item?.id;
+    if (!id || seen.has(id)) continue;
+    seen.add(id);
+    out.push(item);
+  }
+  return out;
+};
+
 const buildBatchUrl = (count, sessionId) => {
   const params = new URLSearchParams({ count: String(count) });
   if (sessionId) params.set('sessionId', sessionId);
   return `${API_BASE}/api/Matching/batch?${params.toString()}`;
+};
+
+const fetchBatchWithSessionFallback = async ({ count, sessionId, headers }) => {
+  const firstResp = await fetch(buildBatchUrl(count, sessionId), { headers });
+  const firstSessionId = firstResp.headers.get('X-Match-Session');
+  if (firstSessionId) setSessionId(firstSessionId);
+
+  if (!firstResp.ok) {
+    return { response: firstResp, items: null };
+  }
+
+  const firstData = await firstResp.json();
+  const firstItems = Array.isArray(firstData) ? firstData : [];
+
+  // Session can be exhausted (all ids already in seen list). Retry once with a fresh session.
+  if (firstItems.length === 0 && sessionId) {
+    setSessionId(null);
+    const retryResp = await fetch(buildBatchUrl(count, null), { headers });
+    const retrySessionId = retryResp.headers.get('X-Match-Session');
+    if (retrySessionId) setSessionId(retrySessionId);
+
+    if (!retryResp.ok) {
+      return { response: retryResp, items: null };
+    }
+
+    const retryData = await retryResp.json();
+    return { response: retryResp, items: Array.isArray(retryData) ? retryData : [] };
+  }
+
+  return { response: firstResp, items: firstItems };
 };
 
 const loadFeedData = async () => {
@@ -47,10 +90,11 @@ const loadFeedData = async () => {
   const sessionId = getSessionId();
 
   try {
-    const [feedResp, historyResp] = await Promise.all([
-      fetch(buildBatchUrl(FEED_INITIAL, sessionId), { headers }),
+    const [feedResult, historyResp] = await Promise.all([
+      fetchBatchWithSessionFallback({ count: FEED_INITIAL, sessionId, headers }),
       fetch(`${API_BASE}/api/Matching/history?limit=${HISTORY_INITIAL}&offset=0`, { headers })
     ]);
+    const feedResp = feedResult.response;
 
     if (feedResp.status === 401 || historyResp.status === 401) {
       localStorage.removeItem('token');
@@ -60,29 +104,29 @@ const loadFeedData = async () => {
       return null;
     }
 
-    const responseSessionId = feedResp.headers.get('X-Match-Session');
-    const activeSessionId = responseSessionId || sessionId;
-    if (responseSessionId) setSessionId(responseSessionId);
+    const activeSessionId = getSessionId();
 
     if (!feedResp.ok) throw new Error('batch fetch failed');
 
-    const feedData = await feedResp.json();
-    const feedInitial = filterHidden(feedData, hidden);
+    const feedInitial = uniqueById(filterHidden(feedResult.items, hidden));
 
     let historyItems = [];
     let historyOffset = 0;
 
     if (historyResp.ok) {
       const historyData = await historyResp.json();
-      historyItems = Array.isArray(historyData.items) ? historyData.items.slice().reverse() : [];
+      historyItems = Array.isArray(historyData.items) ? uniqueById(historyData.items.slice().reverse()) : [];
       historyOffset = historyData.nextOffset ?? historyItems.length;
     }
 
     let feedExtra = [];
     try {
-      const moreResp = await fetch(buildBatchUrl(FEED_PREFETCH, activeSessionId), { headers });
-      const moreSessionId = moreResp.headers.get('X-Match-Session');
-      if (moreSessionId) setSessionId(moreSessionId);
+      const moreResult = await fetchBatchWithSessionFallback({
+        count: FEED_PREFETCH,
+        sessionId: activeSessionId,
+        headers
+      });
+      const moreResp = moreResult.response;
       if (moreResp.status === 401) {
         localStorage.removeItem('token');
         setSessionId(null);
@@ -91,15 +135,18 @@ const loadFeedData = async () => {
         return null;
       }
       if (moreResp.ok) {
-        const moreData = await moreResp.json();
-        feedExtra = filterHidden(moreData, hidden);
+        feedExtra = uniqueById(filterHidden(moreResult.items, hidden));
       }
     } catch (e) {
       // ignore preload errors
     }
 
+    const historyIdSet = new Set(historyItems.map((x) => x.id));
+    const mergedFeed = uniqueById(feedInitial.concat(feedExtra))
+      .filter((item) => !historyIdSet.has(item.id));
+
     const data = {
-      feed: feedInitial.concat(feedExtra),
+      feed: mergedFeed,
       history: historyItems,
       historyOffset
     };

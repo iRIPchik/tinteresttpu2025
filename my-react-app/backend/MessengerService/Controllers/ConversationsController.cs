@@ -119,6 +119,8 @@ public class ConversationsController : ControllerBase
                     ? new ConversationLastMessageDto(lastMessage.Id, lastMessage.SenderId, lastMessage.Text, lastMessage.CreatedAt)
                     : null
             ))
+            .OrderByDescending(c => c.LastMessage?.CreatedAt ?? c.CreatedAt)
+            .ThenByDescending(c => c.CreatedAt)
             .ToList();
 
         return Ok(result);

@@ -8,6 +8,35 @@ import { useNavigate } from 'react-router-dom';
 import { resolveAvatarThumbUrl, withAvatarFallback } from '../../utils/avatar';
 import { API_BASE } from '../../config';
 
+const uniqueById = (items) => {
+  if (!Array.isArray(items) || items.length === 0) return [];
+  const seen = new Set();
+  const out = [];
+  for (const item of items) {
+    const id = item?.id;
+    if (!id || seen.has(id)) continue;
+    seen.add(id);
+    out.push(item);
+  }
+  return out;
+};
+
+const mergeUniqueById = (left, right, blockedIds = new Set()) => {
+  const out = [];
+  const seen = new Set();
+
+  const add = (item) => {
+    const id = item?.id;
+    if (!id || seen.has(id) || blockedIds.has(id)) return;
+    seen.add(id);
+    out.push(item);
+  };
+
+  (left || []).forEach(add);
+  (right || []).forEach(add);
+  return out;
+};
+
 
 export default function Feed(){
   const navigate = useNavigate();
@@ -76,15 +105,18 @@ export default function Feed(){
           }
           return;
         }
-        const nextFeed = Array.isArray(data.feed) ? data.feed : [];
-        const nextHistory = Array.isArray(data.history) ? data.history : [];
-        setFeed(nextFeed);
+        const nextFeed = Array.isArray(data.feed) ? uniqueById(data.feed) : [];
+        const nextHistory = Array.isArray(data.history) ? uniqueById(data.history) : [];
+        const historyIdSet = new Set(nextHistory.map((x) => x.id));
+        const filteredFeed = nextFeed.filter((x) => !historyIdSet.has(x.id));
+
+        setFeed(filteredFeed);
         setHistory(nextHistory);
         // sync liked ids from server response with local storage
         try{
           const localLiked = new Set(JSON.parse(localStorage.getItem('liked_candidates') || '[]'));
           const serverLiked = new Set();
-          nextFeed.forEach(i => { if (i && i.isLikedByMe) serverLiked.add(i.id); });
+          filteredFeed.forEach(i => { if (i && i.isLikedByMe) serverLiked.add(i.id); });
           nextHistory.forEach(i => { if (i && i.isLikedByMe) serverLiked.add(i.id); });
           const merged = new Set([...localLiked, ...serverLiked]);
           setLikedSet(merged);
@@ -180,16 +212,30 @@ export default function Feed(){
         setIsFetching(true);
         (async () => {
           try{
-            const sessionId = getMatchSessionId();
-            const params = new URLSearchParams({ count: String(FEED_FETCH) });
-            if (sessionId) params.set('sessionId', sessionId);
-            const resp = await fetch(`${API_BASE}/api/Matching/batch?${params.toString()}`, { headers: { 'Authorization': `Bearer ${token}` } });
-            const respSessionId = resp.headers.get('X-Match-Session');
-            if (respSessionId) setMatchSessionId(respSessionId);
-            if (resp.ok){
-              const data = await resp.json();
+            const headers = { 'Authorization': `Bearer ${token}` };
+            const fetchBatch = async (sessionId) => {
+              const params = new URLSearchParams({ count: String(FEED_FETCH) });
+              if (sessionId) params.set('sessionId', sessionId);
+              const resp = await fetch(`${API_BASE}/api/Matching/batch?${params.toString()}`, { headers });
+              const respSessionId = resp.headers.get('X-Match-Session');
+              if (respSessionId) setMatchSessionId(respSessionId);
+              if (!resp.ok) return { ok: false, items: [] };
+              const payload = await resp.json();
+              return { ok: true, items: Array.isArray(payload) ? payload : [] };
+            };
+
+            const currentSessionId = getMatchSessionId();
+            let result = await fetchBatch(currentSessionId);
+
+            // Session may be exhausted; reset and retry once.
+            if (result.ok && result.items.length === 0 && currentSessionId) {
+              setMatchSessionId(null);
+              result = await fetchBatch(null);
+            }
+
+            if (result.ok){
               const hidden = JSON.parse(localStorage.getItem('hidden_candidates') || '[]');
-              const filtered = Array.isArray(data) ? data.filter(d => !hidden.includes(d.id)) : [];
+              const filtered = uniqueById(result.items.filter(d => !hidden.includes(d.id)));
               setFeed(f => {
                 try{
                   const serverLiked = new Set();
@@ -203,7 +249,8 @@ export default function Feed(){
                     });
                   }
                 }catch(e){}
-                return f.concat(filtered);
+                const historyIdSet = new Set(history.map((x) => x.id));
+                return mergeUniqueById(f, filtered, historyIdSet);
               });
             }
           }catch(e){ console.warn('fetch more batch failed', e); }
@@ -245,8 +292,8 @@ export default function Feed(){
               const data = await resp.json();
               const hItems = Array.isArray(data.items) ? data.items : [];
               if (hItems.length > 0){
-                const ordered = hItems.slice().reverse();
-                setHistory(h => ordered.concat(h));
+                const ordered = uniqueById(hItems.slice().reverse());
+                setHistory(h => mergeUniqueById(ordered, h));
                 setHistoryOffset(data.nextOffset ?? (historyOffset + hItems.length));
                 // shift index so user stays on same card (which is now pushed forward)
                 // However, we just moved to prevIndex (end of list?). 

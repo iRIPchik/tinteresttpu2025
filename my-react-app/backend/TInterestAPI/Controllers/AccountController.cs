@@ -88,12 +88,8 @@ public class AccountController : ControllerBase
         // Генерация токена подтверждения email
         var token = await _userManager.GenerateEmailConfirmationTokenAsync(user);
         var encoded = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(token));
-        var callbackUrl = Url.Link("ConfirmEmailRoute", new { userId = user.Id, token = encoded });
-        if (string.IsNullOrWhiteSpace(callbackUrl))
-        {
-            var baseUrl = _config["App:BaseUrl"] ?? "http://localhost:7031";
-            callbackUrl = $"{baseUrl.TrimEnd('/')}/api/account/confirm-email?userId={Uri.EscapeDataString(user.Id)}&token={Uri.EscapeDataString(encoded)}";
-        }
+        var baseUrl = ResolvePublicBaseUrl();
+        var callbackUrl = $"{baseUrl}/api/account/confirm-email?userId={Uri.EscapeDataString(user.Id)}&token={Uri.EscapeDataString(encoded)}";
 
         // Отправка письма с подтверждением
         try
@@ -205,12 +201,8 @@ public class AccountController : ControllerBase
         var token = await _userManager.GeneratePasswordResetTokenAsync(user);
         var encoded = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(token));
 
-        var callbackUrl = Url.Link("ResetPasswordPageRoute", new { userId = user.Id, token = encoded });
-        if (string.IsNullOrWhiteSpace(callbackUrl))
-        {
-            var baseUrl = _config["App:BaseUrl"] ?? "http://localhost:7031";
-            callbackUrl = $"{baseUrl.TrimEnd('/')}/api/account/reset-password?userId={Uri.EscapeDataString(user.Id)}&token={Uri.EscapeDataString(encoded)}";
-        }
+        var baseUrl = ResolvePublicBaseUrl();
+        var callbackUrl = $"{baseUrl}/api/account/reset-password?userId={Uri.EscapeDataString(user.Id)}&token={Uri.EscapeDataString(encoded)}";
 
         try
         {
@@ -505,6 +497,33 @@ public class AccountController : ControllerBase
         """;
 
         return Content(html, "text/html", Encoding.UTF8);
+    }
+
+    private string ResolvePublicBaseUrl()
+    {
+        var configured = _config["App:BaseUrl"]?.Trim();
+        if (!string.IsNullOrWhiteSpace(configured))
+            return configured.TrimEnd('/');
+
+        // For browser-originated requests behind reverse proxy (frontend -> /api),
+        // Origin usually carries the correct public host+port (e.g. http://localhost:3000).
+        var origin = Request.Headers["Origin"].FirstOrDefault()?.Trim();
+        if (Uri.TryCreate(origin, UriKind.Absolute, out var originUri))
+            return $"{originUri.Scheme}://{originUri.Authority}";
+
+        var forwardedProto = Request.Headers["X-Forwarded-Proto"].FirstOrDefault()?.Trim();
+        var forwardedHostRaw = Request.Headers["X-Forwarded-Host"].FirstOrDefault()?.Trim();
+        var forwardedHost = forwardedHostRaw?.Split(',').FirstOrDefault()?.Trim();
+        if (!string.IsNullOrWhiteSpace(forwardedHost))
+        {
+            var proto = string.IsNullOrWhiteSpace(forwardedProto) ? Request.Scheme : forwardedProto;
+            return $"{proto}://{forwardedHost}";
+        }
+
+        if (Request.Host.HasValue)
+            return $"{Request.Scheme}://{Request.Host.Value}";
+
+        return "http://localhost:7031";
     }
 
     //

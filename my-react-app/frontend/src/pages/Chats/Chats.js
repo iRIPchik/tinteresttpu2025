@@ -120,6 +120,7 @@ const buildChatItem = ({ profile, otherUserId, conversationId, createdAt, lastMe
     name,
     message,
     time: timeSource ? formatChatTime(timeSource) : '',
+    activityAt: timeSource || null,
     unread: 0,
     avatar: profile?.avatarUrl ? resolveAvatarUrl(profile.avatarUrl) : FRONT_DEFAULT_AVATAR,
     type: 'direct',
@@ -162,6 +163,21 @@ const isOutgoingMessage = (message, currentUserId) => {
 };
 
 const normalizeQuery = (value) => value.trim().toLowerCase();
+
+const toActivityEpoch = (value) => {
+  if (!value) return 0;
+  const date = new Date(value);
+  const epoch = date.getTime();
+  return Number.isNaN(epoch) ? 0 : epoch;
+};
+
+const sortChatsByActivity = (items) => (
+  [...items].sort((a, b) => {
+    const diff = toActivityEpoch(b.activityAt) - toActivityEpoch(a.activityAt);
+    if (diff !== 0) return diff;
+    return String(a.id).localeCompare(String(b.id));
+  })
+);
 
 const buildMessageRows = (messages) => {
   const rows = [];
@@ -312,15 +328,15 @@ function Chats() {
           }
         }
 
+        const sortedChats = sortChatsByActivity(chatsFromApi);
+
         if (!isActive) return;
-        setChatItems(chatsFromApi);
+        setChatItems(sortedChats);
         
         if (pendingChat) {
           setSelectedChat(pendingChat);
-        } else if (window.innerWidth >= 768) {
-          setSelectedChat(chatsFromApi[0] || null);
         } else {
-          setSelectedChat(null);
+          setSelectedChat(sortedChats[0] || null);
         }
       } catch (error) {
         console.error('Messenger load error:', error);
@@ -419,11 +435,16 @@ function Chats() {
 
         if (mapped.length > 0) {
           const lastMessage = mapped[mapped.length - 1];
-          setChatItems((prev) => prev.map((chat) => (
+          setChatItems((prev) => sortChatsByActivity(prev.map((chat) => (
             chat.id === conversationId
-              ? { ...chat, message: buildMessagePreview(lastMessage.text, lastMessage.senderId, currentUserId, chat.name), time: formatChatTime(lastMessage.createdAt) }
+              ? {
+                  ...chat,
+                  message: buildMessagePreview(lastMessage.text, lastMessage.senderId, currentUserId, chat.name),
+                  time: formatChatTime(lastMessage.createdAt),
+                  activityAt: lastMessage.createdAt
+                }
               : chat
-          )));
+          ))));
         }
       } catch (error) {
         console.error('Messages load error:', error);
@@ -719,6 +740,7 @@ function Chats() {
           isBackend: true,
           isPending: false,
           message: buildMessagePreview(mappedMessage.text, mappedMessage.senderId, currentUserId, selectedChat.name),
+          activityAt: mappedMessage.createdAt,
           time: formatChatTime(mappedMessage.createdAt),
           unread: 0
         };
@@ -732,7 +754,7 @@ function Chats() {
           const next = prev.filter((chat) => (
             chat.id !== selectedChat.id && chat.otherUserId !== selectedChat.otherUserId
           ));
-          return [newChat, ...next];
+          return sortChatsByActivity([newChat, ...next]);
         });
 
         setSelectedChat(newChat);
@@ -761,6 +783,7 @@ function Chats() {
         id: message.id,
         senderId: message.senderId,
         text: message.text,
+        isRead: message.isRead,
         createdAt: message.createdAt
       };
 
@@ -772,11 +795,16 @@ function Chats() {
         };
       });
 
-      setChatItems((prev) => prev.map((chat) => (
+      setChatItems((prev) => sortChatsByActivity(prev.map((chat) => (
         chat.id === selectedChat.id
-          ? { ...chat, message: buildMessagePreview(mappedMessage.text, mappedMessage.senderId, currentUserId, selectedChat.name), time: formatChatTime(mappedMessage.createdAt) }
+          ? {
+              ...chat,
+              message: buildMessagePreview(mappedMessage.text, mappedMessage.senderId, currentUserId, selectedChat.name),
+              time: formatChatTime(mappedMessage.createdAt),
+              activityAt: mappedMessage.createdAt
+            }
           : chat
-      )));
+      ))));
 
       setMessageText('');
     } catch (error) {
@@ -834,7 +862,7 @@ function Chats() {
             </button>
             </div>
 
-            <div className={`flex md:h-[540px] gap-5 overflow-hidden md:overflow-visible ${selectedChat ? 'h-full flex-col' : 'h-[88vh]'}`}>
+            <div className={`flex flex-col md:flex-row md:h-[540px] gap-5 overflow-hidden md:overflow-visible ${selectedChat ? 'h-full' : 'h-[88vh]'}`}>
                 {/* Sidebar */}
                 <div className={`w-full md:w-[320px] flex flex-col bg-white rounded-2xl overflow-hidden shadow-sm border-2 border-[#D1D1D1] ${selectedChat ? 'hidden md:flex' : 'flex'}`}>
                     <div className="p-3 flex items-center gap-2 border-mb border-[#E0E0E0]">
