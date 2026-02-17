@@ -37,6 +37,47 @@ public class AccountController : ControllerBase
         _config = config;
     }
 
+    private IReadOnlyList<string> ToUserFriendlyErrors(IEnumerable<IdentityError> errors)
+    {
+        // Keep response contract: array of strings (frontend already consumes this).
+        // Translate common Identity codes to clear Russian messages.
+        var minLen = _userManager.Options.Password.RequiredLength;
+        var uniqueChars = _userManager.Options.Password.RequiredUniqueChars;
+
+        static string Fallback(IdentityError e) =>
+            string.IsNullOrWhiteSpace(e.Description) ? "Ошибка валидации." : e.Description;
+
+        var list = new List<string>();
+        foreach (var e in errors ?? Enumerable.Empty<IdentityError>())
+        {
+            var msg = e.Code switch
+            {
+                nameof(IdentityErrorDescriber.DuplicateEmail) => "Этот email уже зарегистрирован.",
+                nameof(IdentityErrorDescriber.InvalidEmail) => "Некорректный email.",
+                nameof(IdentityErrorDescriber.DuplicateUserName) => "Пользователь с таким логином уже существует.",
+                nameof(IdentityErrorDescriber.InvalidUserName) => "Некорректное имя пользователя.",
+
+                nameof(IdentityErrorDescriber.PasswordTooShort) => $"Пароль должен быть не короче {minLen} символов.",
+                nameof(IdentityErrorDescriber.PasswordRequiresDigit) => "Пароль должен содержать хотя бы одну цифру (0-9).",
+                nameof(IdentityErrorDescriber.PasswordRequiresUpper) => "Пароль должен содержать хотя бы одну заглавную букву (A-Z).",
+                nameof(IdentityErrorDescriber.PasswordRequiresLower) => "Пароль должен содержать хотя бы одну строчную букву (a-z).",
+                nameof(IdentityErrorDescriber.PasswordRequiresNonAlphanumeric) => "Пароль должен содержать хотя бы один специальный символ (например, !@#$%).",
+                nameof(IdentityErrorDescriber.PasswordRequiresUniqueChars) => $"Пароль должен содержать минимум {uniqueChars} уникальных символов.",
+
+                nameof(IdentityErrorDescriber.PasswordMismatch) => "Неверный пароль.",
+                nameof(IdentityErrorDescriber.InvalidToken) => "Неверный или просроченный токен.",
+
+                _ => Fallback(e)
+            };
+
+            if (!string.IsNullOrWhiteSpace(msg))
+                list.Add(msg);
+        }
+
+        // De-duplicate while preserving order.
+        return list.Distinct(StringComparer.Ordinal).ToArray();
+    }
+
     //
     // Регистрация нового пользователя.
     // 
@@ -83,7 +124,7 @@ public class AccountController : ControllerBase
 
         var result = await _userManager.CreateAsync(user, model.Password);
         if (!result.Succeeded)
-            return BadRequest(result.Errors.Select(e => e.Description));
+            return BadRequest(ToUserFriendlyErrors(result.Errors));
 
         // Генерация токена подтверждения email
         var token = await _userManager.GenerateEmailConfirmationTokenAsync(user);
@@ -409,7 +450,7 @@ public class AccountController : ControllerBase
 
         var result = await _userManager.ResetPasswordAsync(user, decodedToken, model.NewPassword);
         if (!result.Succeeded)
-            return (false, "Не удалось обновить пароль.", result.Errors.Select(e => e.Description).ToArray());
+            return (false, "Не удалось обновить пароль.", ToUserFriendlyErrors(result.Errors).ToArray());
 
         return (true, "Пароль успешно обновлен.", null);
     }

@@ -1,0 +1,1917 @@
+﻿{
+    "apiVersion": "v1",
+    "items": [
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-02-17T09:45:16Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{api}",
+                "kind": "Pod",
+                "name": "api-5d74d44cc-xjcw5",
+                "namespace": "tinterest",
+                "resourceVersion": "118235",
+                "uid": "a4c7d388-86c9-49be-84b6-12e301ad3cd9"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-02-17T09:45:16Z",
+            "message": "Stopping container api",
+            "metadata": {
+                "creationTimestamp": "2026-02-17T09:45:16Z",
+                "name": "api-5d74d44cc-xjcw5.1894ff88cf8e2d12",
+                "namespace": "tinterest",
+                "resourceVersion": "159052",
+                "uid": "c8ad54d3-4320-4829-a763-90b4ea28723e"
+            },
+            "reason": "Killing",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "vm-8afa30d7-deec-412a-84a0-1a0e185e9bf5",
+            "source": {
+                "component": "kubelet",
+                "host": "vm-8afa30d7-deec-412a-84a0-1a0e185e9bf5"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-02-17T09:45:16Z",
+            "involvedObject": {
+                "apiVersion": "apps/v1",
+                "kind": "ReplicaSet",
+                "name": "api-5d74d44cc",
+                "namespace": "tinterest",
+                "resourceVersion": "159046",
+                "uid": "3fa04650-bea0-4baf-b16a-8998893cfe6d"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-02-17T09:45:16Z",
+            "message": "Deleted pod: api-5d74d44cc-xjcw5",
+            "metadata": {
+                "creationTimestamp": "2026-02-17T09:45:16Z",
+                "name": "api-5d74d44cc.1894ff88cf76173c",
+                "namespace": "tinterest",
+                "resourceVersion": "159050",
+                "uid": "5545dc7e-d474-4159-86cf-886a89b3aee0"
+            },
+            "reason": "SuccessfulDelete",
+            "reportingComponent": "replicaset-controller",
+            "reportingInstance": "",
+            "source": {
+                "component": "replicaset-controller"
+            },
+            "type": "Normal"
+        },
+        {
+            "action": "Binding",
+            "apiVersion": "v1",
+            "eventTime": "2026-02-17T09:47:42.687331Z",
+            "firstTimestamp": null,
+            "involvedObject": {
+                "apiVersion": "v1",
+                "kind": "Pod",
+                "name": "api-6f4446f676-zwlsg",
+                "namespace": "tinterest",
+                "resourceVersion": "159676",
+                "uid": "84d5bb4c-07e0-4d73-9aa8-21ea6cf14f52"
+            },
+            "kind": "Event",
+            "lastTimestamp": null,
+            "message": "Successfully assigned tinterest/api-6f4446f676-zwlsg to vm-8afa30d7-deec-412a-84a0-1a0e185e9bf5",
+            "metadata": {
+                "creationTimestamp": "2026-02-17T09:47:42Z",
+                "name": "api-6f4446f676-zwlsg.1894ffaad76ecee4",
+                "namespace": "tinterest",
+                "resourceVersion": "159682",
+                "uid": "9514d133-a558-4448-88cd-f03797f05979"
+            },
+            "reason": "Scheduled",
+            "reportingComponent": "default-scheduler",
+            "reportingInstance": "default-scheduler-vm-b5a0454c-26fe-4653-a031-70b99f828d8f",
+            "source": {},
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-02-17T09:47:43Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{api}",
+                "kind": "Pod",
+                "name": "api-6f4446f676-zwlsg",
+                "namespace": "tinterest",
+                "resourceVersion": "159678",
+                "uid": "84d5bb4c-07e0-4d73-9aa8-21ea6cf14f52"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-02-17T09:47:43Z",
+            "message": "Pulling image \"tinterest.cr.cloud.ru/tinterest-api:20260217-053746\"",
+            "metadata": {
+                "creationTimestamp": "2026-02-17T09:47:43Z",
+                "name": "api-6f4446f676-zwlsg.1894ffaaf375a3c1",
+                "namespace": "tinterest",
+                "resourceVersion": "159688",
+                "uid": "d0e41dbf-f180-4ebe-8cc3-c57a4f5e7077"
+            },
+            "reason": "Pulling",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "vm-8afa30d7-deec-412a-84a0-1a0e185e9bf5",
+            "source": {
+                "component": "kubelet",
+                "host": "vm-8afa30d7-deec-412a-84a0-1a0e185e9bf5"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-02-17T09:47:43Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{api}",
+                "kind": "Pod",
+                "name": "api-6f4446f676-zwlsg",
+                "namespace": "tinterest",
+                "resourceVersion": "159678",
+                "uid": "84d5bb4c-07e0-4d73-9aa8-21ea6cf14f52"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-02-17T09:47:43Z",
+            "message": "Successfully pulled image \"tinterest.cr.cloud.ru/tinterest-api:20260217-053746\" in 182ms (182ms including waiting). Image size: 123200395 bytes.",
+            "metadata": {
+                "creationTimestamp": "2026-02-17T09:47:43Z",
+                "name": "api-6f4446f676-zwlsg.1894ffaafe590237",
+                "namespace": "tinterest",
+                "resourceVersion": "159690",
+                "uid": "a1c6a55b-179f-45f7-94af-61b62a6eac60"
+            },
+            "reason": "Pulled",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "vm-8afa30d7-deec-412a-84a0-1a0e185e9bf5",
+            "source": {
+                "component": "kubelet",
+                "host": "vm-8afa30d7-deec-412a-84a0-1a0e185e9bf5"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-02-17T09:47:43Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{api}",
+                "kind": "Pod",
+                "name": "api-6f4446f676-zwlsg",
+                "namespace": "tinterest",
+                "resourceVersion": "159678",
+                "uid": "84d5bb4c-07e0-4d73-9aa8-21ea6cf14f52"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-02-17T09:47:43Z",
+            "message": "Created container: api",
+            "metadata": {
+                "creationTimestamp": "2026-02-17T09:47:43Z",
+                "name": "api-6f4446f676-zwlsg.1894ffaaff77c10b",
+                "namespace": "tinterest",
+                "resourceVersion": "159691",
+                "uid": "c6b4d69b-7de9-4290-829f-95d80562c662"
+            },
+            "reason": "Created",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "vm-8afa30d7-deec-412a-84a0-1a0e185e9bf5",
+            "source": {
+                "component": "kubelet",
+                "host": "vm-8afa30d7-deec-412a-84a0-1a0e185e9bf5"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-02-17T09:47:43Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{api}",
+                "kind": "Pod",
+                "name": "api-6f4446f676-zwlsg",
+                "namespace": "tinterest",
+                "resourceVersion": "159678",
+                "uid": "84d5bb4c-07e0-4d73-9aa8-21ea6cf14f52"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-02-17T09:47:43Z",
+            "message": "Started container api",
+            "metadata": {
+                "creationTimestamp": "2026-02-17T09:47:43Z",
+                "name": "api-6f4446f676-zwlsg.1894ffab01c03299",
+                "namespace": "tinterest",
+                "resourceVersion": "159692",
+                "uid": "6b557ab4-5e09-453e-9a2d-113c54c1c523"
+            },
+            "reason": "Started",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "vm-8afa30d7-deec-412a-84a0-1a0e185e9bf5",
+            "source": {
+                "component": "kubelet",
+                "host": "vm-8afa30d7-deec-412a-84a0-1a0e185e9bf5"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-02-17T09:47:42Z",
+            "involvedObject": {
+                "apiVersion": "apps/v1",
+                "kind": "ReplicaSet",
+                "name": "api-6f4446f676",
+                "namespace": "tinterest",
+                "resourceVersion": "159674",
+                "uid": "65dccdeb-05fd-4853-8ee9-e6c9ed4c2411"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-02-17T09:47:42Z",
+            "message": "Created pod: api-6f4446f676-zwlsg",
+            "metadata": {
+                "creationTimestamp": "2026-02-17T09:47:42Z",
+                "name": "api-6f4446f676.1894ffaad719089f",
+                "namespace": "tinterest",
+                "resourceVersion": "159680",
+                "uid": "27722f31-9918-4529-af15-111092966201"
+            },
+            "reason": "SuccessfulCreate",
+            "reportingComponent": "replicaset-controller",
+            "reportingInstance": "",
+            "source": {
+                "component": "replicaset-controller"
+            },
+            "type": "Normal"
+        },
+        {
+            "action": "Binding",
+            "apiVersion": "v1",
+            "eventTime": "2026-02-17T09:45:14.899830Z",
+            "firstTimestamp": null,
+            "involvedObject": {
+                "apiVersion": "v1",
+                "kind": "Pod",
+                "name": "api-c88f4b699-hmnwz",
+                "namespace": "tinterest",
+                "resourceVersion": "159006",
+                "uid": "464528bf-0165-4cef-a43e-4d2cebf3a52d"
+            },
+            "kind": "Event",
+            "lastTimestamp": null,
+            "message": "Successfully assigned tinterest/api-c88f4b699-hmnwz to vm-8afa30d7-deec-412a-84a0-1a0e185e9bf5",
+            "metadata": {
+                "creationTimestamp": "2026-02-17T09:45:14Z",
+                "name": "api-c88f4b699-hmnwz.1894ff886e9c8963",
+                "namespace": "tinterest",
+                "resourceVersion": "159011",
+                "uid": "3cd21a0e-3318-4f47-8892-19025570d8cf"
+            },
+            "reason": "Scheduled",
+            "reportingComponent": "default-scheduler",
+            "reportingInstance": "default-scheduler-vm-b5a0454c-26fe-4653-a031-70b99f828d8f",
+            "source": {},
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-02-17T09:45:15Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{api}",
+                "kind": "Pod",
+                "name": "api-c88f4b699-hmnwz",
+                "namespace": "tinterest",
+                "resourceVersion": "159009",
+                "uid": "464528bf-0165-4cef-a43e-4d2cebf3a52d"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-02-17T09:45:15Z",
+            "message": "Pulling image \"tinterest.cr.cloud.ru/tinterest-api:20260217-053746\"",
+            "metadata": {
+                "creationTimestamp": "2026-02-17T09:45:15Z",
+                "name": "api-c88f4b699-hmnwz.1894ff888bb14ee7",
+                "namespace": "tinterest",
+                "resourceVersion": "159016",
+                "uid": "b2a6fc19-6a13-4114-a3b7-7222c94b7c71"
+            },
+            "reason": "Pulling",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "vm-8afa30d7-deec-412a-84a0-1a0e185e9bf5",
+            "source": {
+                "component": "kubelet",
+                "host": "vm-8afa30d7-deec-412a-84a0-1a0e185e9bf5"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-02-17T09:45:16Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{api}",
+                "kind": "Pod",
+                "name": "api-c88f4b699-hmnwz",
+                "namespace": "tinterest",
+                "resourceVersion": "159009",
+                "uid": "464528bf-0165-4cef-a43e-4d2cebf3a52d"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-02-17T09:45:16Z",
+            "message": "Successfully pulled image \"tinterest.cr.cloud.ru/tinterest-api:20260217-053746\" in 633ms (633ms including waiting). Image size: 123200395 bytes.",
+            "metadata": {
+                "creationTimestamp": "2026-02-17T09:45:16Z",
+                "name": "api-c88f4b699-hmnwz.1894ff88b1730b01",
+                "namespace": "tinterest",
+                "resourceVersion": "159025",
+                "uid": "49ee3d23-9d60-4ff1-94c8-0aa06667d6f8"
+            },
+            "reason": "Pulled",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "vm-8afa30d7-deec-412a-84a0-1a0e185e9bf5",
+            "source": {
+                "component": "kubelet",
+                "host": "vm-8afa30d7-deec-412a-84a0-1a0e185e9bf5"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-02-17T09:45:16Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{api}",
+                "kind": "Pod",
+                "name": "api-c88f4b699-hmnwz",
+                "namespace": "tinterest",
+                "resourceVersion": "159009",
+                "uid": "464528bf-0165-4cef-a43e-4d2cebf3a52d"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-02-17T09:45:16Z",
+            "message": "Created container: api",
+            "metadata": {
+                "creationTimestamp": "2026-02-17T09:45:16Z",
+                "name": "api-c88f4b699-hmnwz.1894ff88b4295ee3",
+                "namespace": "tinterest",
+                "resourceVersion": "159026",
+                "uid": "8b6b51d4-56dc-41ed-a62a-a3e693f1d5b8"
+            },
+            "reason": "Created",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "vm-8afa30d7-deec-412a-84a0-1a0e185e9bf5",
+            "source": {
+                "component": "kubelet",
+                "host": "vm-8afa30d7-deec-412a-84a0-1a0e185e9bf5"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-02-17T09:45:16Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{api}",
+                "kind": "Pod",
+                "name": "api-c88f4b699-hmnwz",
+                "namespace": "tinterest",
+                "resourceVersion": "159009",
+                "uid": "464528bf-0165-4cef-a43e-4d2cebf3a52d"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-02-17T09:45:16Z",
+            "message": "Started container api",
+            "metadata": {
+                "creationTimestamp": "2026-02-17T09:45:16Z",
+                "name": "api-c88f4b699-hmnwz.1894ff88b68944ee",
+                "namespace": "tinterest",
+                "resourceVersion": "159027",
+                "uid": "a0fd0941-cdd7-4da3-bcc1-ce82f8fc6f7f"
+            },
+            "reason": "Started",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "vm-8afa30d7-deec-412a-84a0-1a0e185e9bf5",
+            "source": {
+                "component": "kubelet",
+                "host": "vm-8afa30d7-deec-412a-84a0-1a0e185e9bf5"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-02-17T09:47:43Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{api}",
+                "kind": "Pod",
+                "name": "api-c88f4b699-hmnwz",
+                "namespace": "tinterest",
+                "resourceVersion": "159009",
+                "uid": "464528bf-0165-4cef-a43e-4d2cebf3a52d"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-02-17T09:47:43Z",
+            "message": "Stopping container api",
+            "metadata": {
+                "creationTimestamp": "2026-02-17T09:47:43Z",
+                "name": "api-c88f4b699-hmnwz.1894ffab1af312b6",
+                "namespace": "tinterest",
+                "resourceVersion": "159706",
+                "uid": "f50c8770-e133-4349-bac5-3e82b56b7e72"
+            },
+            "reason": "Killing",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "vm-8afa30d7-deec-412a-84a0-1a0e185e9bf5",
+            "source": {
+                "component": "kubelet",
+                "host": "vm-8afa30d7-deec-412a-84a0-1a0e185e9bf5"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-02-17T09:45:14Z",
+            "involvedObject": {
+                "apiVersion": "apps/v1",
+                "kind": "ReplicaSet",
+                "name": "api-c88f4b699",
+                "namespace": "tinterest",
+                "resourceVersion": "159003",
+                "uid": "23319645-9e06-4f4e-adb5-5cf364b426b8"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-02-17T09:45:14Z",
+            "message": "Created pod: api-c88f4b699-hmnwz",
+            "metadata": {
+                "creationTimestamp": "2026-02-17T09:45:14Z",
+                "name": "api-c88f4b699.1894ff886e4ccc3f",
+                "namespace": "tinterest",
+                "resourceVersion": "159008",
+                "uid": "0f3047ca-a6af-45bd-a687-dde0fd9b0c4e"
+            },
+            "reason": "SuccessfulCreate",
+            "reportingComponent": "replicaset-controller",
+            "reportingInstance": "",
+            "source": {
+                "component": "replicaset-controller"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-02-17T09:47:43Z",
+            "involvedObject": {
+                "apiVersion": "apps/v1",
+                "kind": "ReplicaSet",
+                "name": "api-c88f4b699",
+                "namespace": "tinterest",
+                "resourceVersion": "159698",
+                "uid": "23319645-9e06-4f4e-adb5-5cf364b426b8"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-02-17T09:47:43Z",
+            "message": "Deleted pod: api-c88f4b699-hmnwz",
+            "metadata": {
+                "creationTimestamp": "2026-02-17T09:47:43Z",
+                "name": "api-c88f4b699.1894ffab1ae66ed9",
+                "namespace": "tinterest",
+                "resourceVersion": "159705",
+                "uid": "e72bcf96-ba3a-425f-ac13-dbdeb45ccfb2"
+            },
+            "reason": "SuccessfulDelete",
+            "reportingComponent": "replicaset-controller",
+            "reportingInstance": "",
+            "source": {
+                "component": "replicaset-controller"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-02-17T09:45:14Z",
+            "involvedObject": {
+                "apiVersion": "apps/v1",
+                "kind": "Deployment",
+                "name": "api",
+                "namespace": "tinterest",
+                "resourceVersion": "159002",
+                "uid": "67803978-a5fe-48a8-b8af-c01e5afd43a1"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-02-17T09:45:14Z",
+            "message": "Scaled up replica set api-c88f4b699 from 0 to 1",
+            "metadata": {
+                "creationTimestamp": "2026-02-17T09:45:14Z",
+                "name": "api.1894ff886d5cf094",
+                "namespace": "tinterest",
+                "resourceVersion": "159004",
+                "uid": "07ea57d0-313e-433c-8c29-69c3fcf23aa4"
+            },
+            "reason": "ScalingReplicaSet",
+            "reportingComponent": "deployment-controller",
+            "reportingInstance": "",
+            "source": {
+                "component": "deployment-controller"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-02-17T09:45:16Z",
+            "involvedObject": {
+                "apiVersion": "apps/v1",
+                "kind": "Deployment",
+                "name": "api",
+                "namespace": "tinterest",
+                "resourceVersion": "159014",
+                "uid": "67803978-a5fe-48a8-b8af-c01e5afd43a1"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-02-17T09:45:16Z",
+            "message": "Scaled down replica set api-5d74d44cc from 1 to 0",
+            "metadata": {
+                "creationTimestamp": "2026-02-17T09:45:16Z",
+                "name": "api.1894ff88cf10442e",
+                "namespace": "tinterest",
+                "resourceVersion": "159047",
+                "uid": "56ca77b5-bf44-4e44-bfb3-a7513b5f12ae"
+            },
+            "reason": "ScalingReplicaSet",
+            "reportingComponent": "deployment-controller",
+            "reportingInstance": "",
+            "source": {
+                "component": "deployment-controller"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-02-17T09:47:42Z",
+            "involvedObject": {
+                "apiVersion": "apps/v1",
+                "kind": "Deployment",
+                "name": "api",
+                "namespace": "tinterest",
+                "resourceVersion": "159673",
+                "uid": "67803978-a5fe-48a8-b8af-c01e5afd43a1"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-02-17T09:47:42Z",
+            "message": "Scaled up replica set api-6f4446f676 from 0 to 1",
+            "metadata": {
+                "creationTimestamp": "2026-02-17T09:47:42Z",
+                "name": "api.1894ffaad695cd5d",
+                "namespace": "tinterest",
+                "resourceVersion": "159677",
+                "uid": "9a061302-07ed-4504-9481-22b88415610c"
+            },
+            "reason": "ScalingReplicaSet",
+            "reportingComponent": "deployment-controller",
+            "reportingInstance": "",
+            "source": {
+                "component": "deployment-controller"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-02-17T09:47:43Z",
+            "involvedObject": {
+                "apiVersion": "apps/v1",
+                "kind": "Deployment",
+                "name": "api",
+                "namespace": "tinterest",
+                "resourceVersion": "159685",
+                "uid": "67803978-a5fe-48a8-b8af-c01e5afd43a1"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-02-17T09:47:43Z",
+            "message": "Scaled down replica set api-c88f4b699 from 1 to 0",
+            "metadata": {
+                "creationTimestamp": "2026-02-17T09:47:43Z",
+                "name": "api.1894ffab1a9fa2f1",
+                "namespace": "tinterest",
+                "resourceVersion": "159701",
+                "uid": "b320a5ca-c17d-4b2d-943f-ce36a2c8ecf8"
+            },
+            "reason": "ScalingReplicaSet",
+            "reportingComponent": "deployment-controller",
+            "reportingInstance": "",
+            "source": {
+                "component": "deployment-controller"
+            },
+            "type": "Normal"
+        },
+        {
+            "action": "Binding",
+            "apiVersion": "v1",
+            "eventTime": "2026-02-17T09:47:44.136215Z",
+            "firstTimestamp": null,
+            "involvedObject": {
+                "apiVersion": "v1",
+                "kind": "Pod",
+                "name": "messenger-7b4d864d76-fp4r2",
+                "namespace": "tinterest",
+                "resourceVersion": "159717",
+                "uid": "1fce45e5-ebb8-4af5-9898-a8dfb1885849"
+            },
+            "kind": "Event",
+            "lastTimestamp": null,
+            "message": "Successfully assigned tinterest/messenger-7b4d864d76-fp4r2 to vm-8afa30d7-deec-412a-84a0-1a0e185e9bf5",
+            "metadata": {
+                "creationTimestamp": "2026-02-17T09:47:44Z",
+                "name": "messenger-7b4d864d76-fp4r2.1894ffab2dcb0a26",
+                "namespace": "tinterest",
+                "resourceVersion": "159722",
+                "uid": "48b42460-ac6b-4cee-bad3-aa4943b7ebfa"
+            },
+            "reason": "Scheduled",
+            "reportingComponent": "default-scheduler",
+            "reportingInstance": "default-scheduler-vm-b5a0454c-26fe-4653-a031-70b99f828d8f",
+            "source": {},
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-02-17T09:47:44Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{messenger}",
+                "kind": "Pod",
+                "name": "messenger-7b4d864d76-fp4r2",
+                "namespace": "tinterest",
+                "resourceVersion": "159719",
+                "uid": "1fce45e5-ebb8-4af5-9898-a8dfb1885849"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-02-17T09:47:44Z",
+            "message": "Pulling image \"tinterest.cr.cloud.ru/tinterest-messenger:20260217-053746\"",
+            "metadata": {
+                "creationTimestamp": "2026-02-17T09:47:44Z",
+                "name": "messenger-7b4d864d76-fp4r2.1894ffab4a79b796",
+                "namespace": "tinterest",
+                "resourceVersion": "159732",
+                "uid": "8072841a-9d1a-48ca-82a9-e09e2443a38a"
+            },
+            "reason": "Pulling",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "vm-8afa30d7-deec-412a-84a0-1a0e185e9bf5",
+            "source": {
+                "component": "kubelet",
+                "host": "vm-8afa30d7-deec-412a-84a0-1a0e185e9bf5"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-02-17T09:47:44Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{messenger}",
+                "kind": "Pod",
+                "name": "messenger-7b4d864d76-fp4r2",
+                "namespace": "tinterest",
+                "resourceVersion": "159719",
+                "uid": "1fce45e5-ebb8-4af5-9898-a8dfb1885849"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-02-17T09:47:44Z",
+            "message": "Successfully pulled image \"tinterest.cr.cloud.ru/tinterest-messenger:20260217-053746\" in 168ms (168ms including waiting). Image size: 96485898 bytes.",
+            "metadata": {
+                "creationTimestamp": "2026-02-17T09:47:44Z",
+                "name": "messenger-7b4d864d76-fp4r2.1894ffab54839d59",
+                "namespace": "tinterest",
+                "resourceVersion": "159733",
+                "uid": "b134852b-dcfd-423a-a9a3-63fc4343aa66"
+            },
+            "reason": "Pulled",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "vm-8afa30d7-deec-412a-84a0-1a0e185e9bf5",
+            "source": {
+                "component": "kubelet",
+                "host": "vm-8afa30d7-deec-412a-84a0-1a0e185e9bf5"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-02-17T09:47:44Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{messenger}",
+                "kind": "Pod",
+                "name": "messenger-7b4d864d76-fp4r2",
+                "namespace": "tinterest",
+                "resourceVersion": "159719",
+                "uid": "1fce45e5-ebb8-4af5-9898-a8dfb1885849"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-02-17T09:47:44Z",
+            "message": "Created container: messenger",
+            "metadata": {
+                "creationTimestamp": "2026-02-17T09:47:44Z",
+                "name": "messenger-7b4d864d76-fp4r2.1894ffab55f896d8",
+                "namespace": "tinterest",
+                "resourceVersion": "159734",
+                "uid": "4beda128-badc-4779-8ab3-38046b528c06"
+            },
+            "reason": "Created",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "vm-8afa30d7-deec-412a-84a0-1a0e185e9bf5",
+            "source": {
+                "component": "kubelet",
+                "host": "vm-8afa30d7-deec-412a-84a0-1a0e185e9bf5"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-02-17T09:47:44Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{messenger}",
+                "kind": "Pod",
+                "name": "messenger-7b4d864d76-fp4r2",
+                "namespace": "tinterest",
+                "resourceVersion": "159719",
+                "uid": "1fce45e5-ebb8-4af5-9898-a8dfb1885849"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-02-17T09:47:44Z",
+            "message": "Started container messenger",
+            "metadata": {
+                "creationTimestamp": "2026-02-17T09:47:44Z",
+                "name": "messenger-7b4d864d76-fp4r2.1894ffab586cf0bc",
+                "namespace": "tinterest",
+                "resourceVersion": "159738",
+                "uid": "b922ef79-7123-4c9e-b164-360b0da9a88e"
+            },
+            "reason": "Started",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "vm-8afa30d7-deec-412a-84a0-1a0e185e9bf5",
+            "source": {
+                "component": "kubelet",
+                "host": "vm-8afa30d7-deec-412a-84a0-1a0e185e9bf5"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-02-17T09:47:44Z",
+            "involvedObject": {
+                "apiVersion": "apps/v1",
+                "kind": "ReplicaSet",
+                "name": "messenger-7b4d864d76",
+                "namespace": "tinterest",
+                "resourceVersion": "159715",
+                "uid": "68d5fdaf-8196-48ad-b0ef-db2145b12a33"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-02-17T09:47:44Z",
+            "message": "Created pod: messenger-7b4d864d76-fp4r2",
+            "metadata": {
+                "creationTimestamp": "2026-02-17T09:47:44Z",
+                "name": "messenger-7b4d864d76.1894ffab2d81ba35",
+                "namespace": "tinterest",
+                "resourceVersion": "159720",
+                "uid": "95ad4f40-c2fa-47d5-b9f1-d6b4bbafff0d"
+            },
+            "reason": "SuccessfulCreate",
+            "reportingComponent": "replicaset-controller",
+            "reportingInstance": "",
+            "source": {
+                "component": "replicaset-controller"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-02-17T09:45:17Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{messenger}",
+                "kind": "Pod",
+                "name": "messenger-85657877c6-zthn7",
+                "namespace": "tinterest",
+                "resourceVersion": "75356",
+                "uid": "5b305098-701b-4681-b0c4-effb89b52b08"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-02-17T09:45:17Z",
+            "message": "Stopping container messenger",
+            "metadata": {
+                "creationTimestamp": "2026-02-17T09:45:17Z",
+                "name": "messenger-85657877c6-zthn7.1894ff890b7b7763",
+                "namespace": "tinterest",
+                "resourceVersion": "159078",
+                "uid": "24926fd7-242e-4589-ba39-d688a05d67ca"
+            },
+            "reason": "Killing",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "vm-8afa30d7-deec-412a-84a0-1a0e185e9bf5",
+            "source": {
+                "component": "kubelet",
+                "host": "vm-8afa30d7-deec-412a-84a0-1a0e185e9bf5"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-02-17T09:45:17Z",
+            "involvedObject": {
+                "apiVersion": "apps/v1",
+                "kind": "ReplicaSet",
+                "name": "messenger-85657877c6",
+                "namespace": "tinterest",
+                "resourceVersion": "159073",
+                "uid": "fc6f1137-c99a-4fd7-b440-bb777ee637a4"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-02-17T09:45:17Z",
+            "message": "Deleted pod: messenger-85657877c6-zthn7",
+            "metadata": {
+                "creationTimestamp": "2026-02-17T09:45:17Z",
+                "name": "messenger-85657877c6.1894ff890b620569",
+                "namespace": "tinterest",
+                "resourceVersion": "159081",
+                "uid": "9d070d92-cf28-48c2-a093-a18d083032bb"
+            },
+            "reason": "SuccessfulDelete",
+            "reportingComponent": "replicaset-controller",
+            "reportingInstance": "",
+            "source": {
+                "component": "replicaset-controller"
+            },
+            "type": "Normal"
+        },
+        {
+            "action": "Binding",
+            "apiVersion": "v1",
+            "eventTime": "2026-02-17T09:45:16.319635Z",
+            "firstTimestamp": null,
+            "involvedObject": {
+                "apiVersion": "v1",
+                "kind": "Pod",
+                "name": "messenger-f5cccf9d5-tr4mt",
+                "namespace": "tinterest",
+                "resourceVersion": "159030",
+                "uid": "f0718e05-7f31-44eb-8ee2-be38a9fe20c1"
+            },
+            "kind": "Event",
+            "lastTimestamp": null,
+            "message": "Successfully assigned tinterest/messenger-f5cccf9d5-tr4mt to vm-8afa30d7-deec-412a-84a0-1a0e185e9bf5",
+            "metadata": {
+                "creationTimestamp": "2026-02-17T09:45:16Z",
+                "name": "messenger-f5cccf9d5-tr4mt.1894ff88c33d0d3f",
+                "namespace": "tinterest",
+                "resourceVersion": "159036",
+                "uid": "d757d6a5-e547-409a-b0b4-71634412ab91"
+            },
+            "reason": "Scheduled",
+            "reportingComponent": "default-scheduler",
+            "reportingInstance": "default-scheduler-vm-b5a0454c-26fe-4653-a031-70b99f828d8f",
+            "source": {},
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-02-17T09:45:16Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{messenger}",
+                "kind": "Pod",
+                "name": "messenger-f5cccf9d5-tr4mt",
+                "namespace": "tinterest",
+                "resourceVersion": "159033",
+                "uid": "f0718e05-7f31-44eb-8ee2-be38a9fe20c1"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-02-17T09:45:16Z",
+            "message": "Pulling image \"tinterest.cr.cloud.ru/tinterest-messenger:20260217-053746\"",
+            "metadata": {
+                "creationTimestamp": "2026-02-17T09:45:16Z",
+                "name": "messenger-f5cccf9d5-tr4mt.1894ff88e5e56ac8",
+                "namespace": "tinterest",
+                "resourceVersion": "159063",
+                "uid": "60e874fc-1974-4391-9b17-fa3528f5563a"
+            },
+            "reason": "Pulling",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "vm-8afa30d7-deec-412a-84a0-1a0e185e9bf5",
+            "source": {
+                "component": "kubelet",
+                "host": "vm-8afa30d7-deec-412a-84a0-1a0e185e9bf5"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-02-17T09:45:17Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{messenger}",
+                "kind": "Pod",
+                "name": "messenger-f5cccf9d5-tr4mt",
+                "namespace": "tinterest",
+                "resourceVersion": "159033",
+                "uid": "f0718e05-7f31-44eb-8ee2-be38a9fe20c1"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-02-17T09:45:17Z",
+            "message": "Successfully pulled image \"tinterest.cr.cloud.ru/tinterest-messenger:20260217-053746\" in 435ms (435ms including waiting). Image size: 96485898 bytes.",
+            "metadata": {
+                "creationTimestamp": "2026-02-17T09:45:17Z",
+                "name": "messenger-f5cccf9d5-tr4mt.1894ff88ffd6130b",
+                "namespace": "tinterest",
+                "resourceVersion": "159064",
+                "uid": "da557acd-bbda-459a-9ce8-5d96eae4cf78"
+            },
+            "reason": "Pulled",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "vm-8afa30d7-deec-412a-84a0-1a0e185e9bf5",
+            "source": {
+                "component": "kubelet",
+                "host": "vm-8afa30d7-deec-412a-84a0-1a0e185e9bf5"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-02-17T09:45:17Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{messenger}",
+                "kind": "Pod",
+                "name": "messenger-f5cccf9d5-tr4mt",
+                "namespace": "tinterest",
+                "resourceVersion": "159033",
+                "uid": "f0718e05-7f31-44eb-8ee2-be38a9fe20c1"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-02-17T09:45:17Z",
+            "message": "Created container: messenger",
+            "metadata": {
+                "creationTimestamp": "2026-02-17T09:45:17Z",
+                "name": "messenger-f5cccf9d5-tr4mt.1894ff89013bcd13",
+                "namespace": "tinterest",
+                "resourceVersion": "159065",
+                "uid": "3558e85b-6e39-4e11-a378-5a5a763f39ee"
+            },
+            "reason": "Created",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "vm-8afa30d7-deec-412a-84a0-1a0e185e9bf5",
+            "source": {
+                "component": "kubelet",
+                "host": "vm-8afa30d7-deec-412a-84a0-1a0e185e9bf5"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-02-17T09:45:17Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{messenger}",
+                "kind": "Pod",
+                "name": "messenger-f5cccf9d5-tr4mt",
+                "namespace": "tinterest",
+                "resourceVersion": "159033",
+                "uid": "f0718e05-7f31-44eb-8ee2-be38a9fe20c1"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-02-17T09:45:17Z",
+            "message": "Started container messenger",
+            "metadata": {
+                "creationTimestamp": "2026-02-17T09:45:17Z",
+                "name": "messenger-f5cccf9d5-tr4mt.1894ff89039d63a9",
+                "namespace": "tinterest",
+                "resourceVersion": "159066",
+                "uid": "a7e59e16-dd26-417c-b0c9-5b5d921dde84"
+            },
+            "reason": "Started",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "vm-8afa30d7-deec-412a-84a0-1a0e185e9bf5",
+            "source": {
+                "component": "kubelet",
+                "host": "vm-8afa30d7-deec-412a-84a0-1a0e185e9bf5"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-02-17T09:47:45Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{messenger}",
+                "kind": "Pod",
+                "name": "messenger-f5cccf9d5-tr4mt",
+                "namespace": "tinterest",
+                "resourceVersion": "159033",
+                "uid": "f0718e05-7f31-44eb-8ee2-be38a9fe20c1"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-02-17T09:47:45Z",
+            "message": "Stopping container messenger",
+            "metadata": {
+                "creationTimestamp": "2026-02-17T09:47:45Z",
+                "name": "messenger-f5cccf9d5-tr4mt.1894ffab92f7dcde",
+                "namespace": "tinterest",
+                "resourceVersion": "159764",
+                "uid": "32f3e14b-f088-451c-a7a5-2bcf25bc3644"
+            },
+            "reason": "Killing",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "vm-8afa30d7-deec-412a-84a0-1a0e185e9bf5",
+            "source": {
+                "component": "kubelet",
+                "host": "vm-8afa30d7-deec-412a-84a0-1a0e185e9bf5"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-02-17T09:45:16Z",
+            "involvedObject": {
+                "apiVersion": "apps/v1",
+                "kind": "ReplicaSet",
+                "name": "messenger-f5cccf9d5",
+                "namespace": "tinterest",
+                "resourceVersion": "159029",
+                "uid": "07006497-d665-4fe5-a5e2-abb86306ac27"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-02-17T09:45:16Z",
+            "message": "Created pod: messenger-f5cccf9d5-tr4mt",
+            "metadata": {
+                "creationTimestamp": "2026-02-17T09:45:16Z",
+                "name": "messenger-f5cccf9d5.1894ff88c2d3eff9",
+                "namespace": "tinterest",
+                "resourceVersion": "159034",
+                "uid": "b489817f-ee8d-478a-8abe-9981ddd6a851"
+            },
+            "reason": "SuccessfulCreate",
+            "reportingComponent": "replicaset-controller",
+            "reportingInstance": "",
+            "source": {
+                "component": "replicaset-controller"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-02-17T09:47:45Z",
+            "involvedObject": {
+                "apiVersion": "apps/v1",
+                "kind": "ReplicaSet",
+                "name": "messenger-f5cccf9d5",
+                "namespace": "tinterest",
+                "resourceVersion": "159757",
+                "uid": "07006497-d665-4fe5-a5e2-abb86306ac27"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-02-17T09:47:45Z",
+            "message": "Deleted pod: messenger-f5cccf9d5-tr4mt",
+            "metadata": {
+                "creationTimestamp": "2026-02-17T09:47:45Z",
+                "name": "messenger-f5cccf9d5.1894ffab92e2b8f0",
+                "namespace": "tinterest",
+                "resourceVersion": "159761",
+                "uid": "56e0e484-475d-4353-9b90-29a05bcb5375"
+            },
+            "reason": "SuccessfulDelete",
+            "reportingComponent": "replicaset-controller",
+            "reportingInstance": "",
+            "source": {
+                "component": "replicaset-controller"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-02-17T09:45:16Z",
+            "involvedObject": {
+                "apiVersion": "apps/v1",
+                "kind": "Deployment",
+                "name": "messenger",
+                "namespace": "tinterest",
+                "resourceVersion": "159028",
+                "uid": "1af66bb3-6ed8-4154-a9b0-6e8eaebece44"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-02-17T09:45:16Z",
+            "message": "Scaled up replica set messenger-f5cccf9d5 from 0 to 1",
+            "metadata": {
+                "creationTimestamp": "2026-02-17T09:45:16Z",
+                "name": "messenger.1894ff88c27af2ca",
+                "namespace": "tinterest",
+                "resourceVersion": "159031",
+                "uid": "5f50630a-47d9-4c1d-9f2f-546380369182"
+            },
+            "reason": "ScalingReplicaSet",
+            "reportingComponent": "deployment-controller",
+            "reportingInstance": "",
+            "source": {
+                "component": "deployment-controller"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-02-17T09:45:17Z",
+            "involvedObject": {
+                "apiVersion": "apps/v1",
+                "kind": "Deployment",
+                "name": "messenger",
+                "namespace": "tinterest",
+                "resourceVersion": "159040",
+                "uid": "1af66bb3-6ed8-4154-a9b0-6e8eaebece44"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-02-17T09:45:17Z",
+            "message": "Scaled down replica set messenger-85657877c6 from 1 to 0",
+            "metadata": {
+                "creationTimestamp": "2026-02-17T09:45:17Z",
+                "name": "messenger.1894ff890ade2be2",
+                "namespace": "tinterest",
+                "resourceVersion": "159075",
+                "uid": "107c2af7-02af-41ad-96dd-0281868ef7c9"
+            },
+            "reason": "ScalingReplicaSet",
+            "reportingComponent": "deployment-controller",
+            "reportingInstance": "",
+            "source": {
+                "component": "deployment-controller"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-02-17T09:47:44Z",
+            "involvedObject": {
+                "apiVersion": "apps/v1",
+                "kind": "Deployment",
+                "name": "messenger",
+                "namespace": "tinterest",
+                "resourceVersion": "159714",
+                "uid": "1af66bb3-6ed8-4154-a9b0-6e8eaebece44"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-02-17T09:47:44Z",
+            "message": "Scaled up replica set messenger-7b4d864d76 from 0 to 1",
+            "metadata": {
+                "creationTimestamp": "2026-02-17T09:47:44Z",
+                "name": "messenger.1894ffab2d2fa7dd",
+                "namespace": "tinterest",
+                "resourceVersion": "159716",
+                "uid": "61b9aa6f-7bcf-4814-96a1-7ac866ae220c"
+            },
+            "reason": "ScalingReplicaSet",
+            "reportingComponent": "deployment-controller",
+            "reportingInstance": "",
+            "source": {
+                "component": "deployment-controller"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-02-17T09:47:45Z",
+            "involvedObject": {
+                "apiVersion": "apps/v1",
+                "kind": "Deployment",
+                "name": "messenger",
+                "namespace": "tinterest",
+                "resourceVersion": "159726",
+                "uid": "1af66bb3-6ed8-4154-a9b0-6e8eaebece44"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-02-17T09:47:45Z",
+            "message": "Scaled down replica set messenger-f5cccf9d5 from 1 to 0",
+            "metadata": {
+                "creationTimestamp": "2026-02-17T09:47:45Z",
+                "name": "messenger.1894ffab92a9cd65",
+                "namespace": "tinterest",
+                "resourceVersion": "159759",
+                "uid": "8ee54cdc-a5f7-4e33-b6a6-1aac969bddef"
+            },
+            "reason": "ScalingReplicaSet",
+            "reportingComponent": "deployment-controller",
+            "reportingInstance": "",
+            "source": {
+                "component": "deployment-controller"
+            },
+            "type": "Normal"
+        },
+        {
+            "action": "Binding",
+            "apiVersion": "v1",
+            "eventTime": "2026-02-17T09:47:45.531208Z",
+            "firstTimestamp": null,
+            "involvedObject": {
+                "apiVersion": "v1",
+                "kind": "Pod",
+                "name": "notificationservice-54667558f8-f8rvf",
+                "namespace": "tinterest",
+                "resourceVersion": "159742",
+                "uid": "933e7e18-8534-4cb1-83dc-018006afffe9"
+            },
+            "kind": "Event",
+            "lastTimestamp": null,
+            "message": "Successfully assigned tinterest/notificationservice-54667558f8-f8rvf to vm-8afa30d7-deec-412a-84a0-1a0e185e9bf5",
+            "metadata": {
+                "creationTimestamp": "2026-02-17T09:47:45Z",
+                "name": "notificationservice-54667558f8-f8rvf.1894ffab80f0f2b1",
+                "namespace": "tinterest",
+                "resourceVersion": "159747",
+                "uid": "2deae1c7-5dca-4bf5-b334-ba19fb6a5156"
+            },
+            "reason": "Scheduled",
+            "reportingComponent": "default-scheduler",
+            "reportingInstance": "default-scheduler-vm-b5a0454c-26fe-4653-a031-70b99f828d8f",
+            "source": {},
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-02-17T09:47:46Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{notificationservice}",
+                "kind": "Pod",
+                "name": "notificationservice-54667558f8-f8rvf",
+                "namespace": "tinterest",
+                "resourceVersion": "159744",
+                "uid": "933e7e18-8534-4cb1-83dc-018006afffe9"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-02-17T09:47:46Z",
+            "message": "Pulling image \"tinterest.cr.cloud.ru/tinterest-notification:20260217-053746\"",
+            "metadata": {
+                "creationTimestamp": "2026-02-17T09:47:46Z",
+                "name": "notificationservice-54667558f8-f8rvf.1894ffaba2506302",
+                "namespace": "tinterest",
+                "resourceVersion": "159774",
+                "uid": "1e96fae5-5397-4132-9fe8-00f8b0e28c29"
+            },
+            "reason": "Pulling",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "vm-8afa30d7-deec-412a-84a0-1a0e185e9bf5",
+            "source": {
+                "component": "kubelet",
+                "host": "vm-8afa30d7-deec-412a-84a0-1a0e185e9bf5"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-02-17T09:47:46Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{notificationservice}",
+                "kind": "Pod",
+                "name": "notificationservice-54667558f8-f8rvf",
+                "namespace": "tinterest",
+                "resourceVersion": "159744",
+                "uid": "933e7e18-8534-4cb1-83dc-018006afffe9"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-02-17T09:47:46Z",
+            "message": "Successfully pulled image \"tinterest.cr.cloud.ru/tinterest-notification:20260217-053746\" in 208ms (208ms including waiting). Image size: 96450864 bytes.",
+            "metadata": {
+                "creationTimestamp": "2026-02-17T09:47:46Z",
+                "name": "notificationservice-54667558f8-f8rvf.1894ffabaebb4805",
+                "namespace": "tinterest",
+                "resourceVersion": "159781",
+                "uid": "f568d8ab-3b8e-47f8-9fb4-13e4e0f3d536"
+            },
+            "reason": "Pulled",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "vm-8afa30d7-deec-412a-84a0-1a0e185e9bf5",
+            "source": {
+                "component": "kubelet",
+                "host": "vm-8afa30d7-deec-412a-84a0-1a0e185e9bf5"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-02-17T09:47:46Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{notificationservice}",
+                "kind": "Pod",
+                "name": "notificationservice-54667558f8-f8rvf",
+                "namespace": "tinterest",
+                "resourceVersion": "159744",
+                "uid": "933e7e18-8534-4cb1-83dc-018006afffe9"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-02-17T09:47:46Z",
+            "message": "Created container: notificationservice",
+            "metadata": {
+                "creationTimestamp": "2026-02-17T09:47:46Z",
+                "name": "notificationservice-54667558f8-f8rvf.1894ffabb0249dd2",
+                "namespace": "tinterest",
+                "resourceVersion": "159782",
+                "uid": "13a2d0f0-ac97-4482-b754-6bd511245d56"
+            },
+            "reason": "Created",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "vm-8afa30d7-deec-412a-84a0-1a0e185e9bf5",
+            "source": {
+                "component": "kubelet",
+                "host": "vm-8afa30d7-deec-412a-84a0-1a0e185e9bf5"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-02-17T09:47:46Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{notificationservice}",
+                "kind": "Pod",
+                "name": "notificationservice-54667558f8-f8rvf",
+                "namespace": "tinterest",
+                "resourceVersion": "159744",
+                "uid": "933e7e18-8534-4cb1-83dc-018006afffe9"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-02-17T09:47:46Z",
+            "message": "Started container notificationservice",
+            "metadata": {
+                "creationTimestamp": "2026-02-17T09:47:46Z",
+                "name": "notificationservice-54667558f8-f8rvf.1894ffabb2bd7486",
+                "namespace": "tinterest",
+                "resourceVersion": "159783",
+                "uid": "f8f27078-2877-45e7-970a-adc1bab8adee"
+            },
+            "reason": "Started",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "vm-8afa30d7-deec-412a-84a0-1a0e185e9bf5",
+            "source": {
+                "component": "kubelet",
+                "host": "vm-8afa30d7-deec-412a-84a0-1a0e185e9bf5"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-02-17T09:47:45Z",
+            "involvedObject": {
+                "apiVersion": "apps/v1",
+                "kind": "ReplicaSet",
+                "name": "notificationservice-54667558f8",
+                "namespace": "tinterest",
+                "resourceVersion": "159740",
+                "uid": "e1620b36-339a-4fab-92bd-17460167a046"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-02-17T09:47:45Z",
+            "message": "Created pod: notificationservice-54667558f8-f8rvf",
+            "metadata": {
+                "creationTimestamp": "2026-02-17T09:47:45Z",
+                "name": "notificationservice-54667558f8.1894ffab80a8c3ed",
+                "namespace": "tinterest",
+                "resourceVersion": "159746",
+                "uid": "c6d98c0c-d097-45fe-b6a0-dbab84da7592"
+            },
+            "reason": "SuccessfulCreate",
+            "reportingComponent": "replicaset-controller",
+            "reportingInstance": "",
+            "source": {
+                "component": "replicaset-controller"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-02-17T09:45:19Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{notificationservice}",
+                "kind": "Pod",
+                "name": "notificationservice-5665859b9c-gpczd",
+                "namespace": "tinterest",
+                "resourceVersion": "75371",
+                "uid": "7b22fbc1-1b9e-4c8e-9315-4e7d5bb5bd14"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-02-17T09:45:19Z",
+            "message": "Stopping container notificationservice",
+            "metadata": {
+                "creationTimestamp": "2026-02-17T09:45:19Z",
+                "name": "notificationservice-5665859b9c-gpczd.1894ff8982a9b603",
+                "namespace": "tinterest",
+                "resourceVersion": "159124",
+                "uid": "3f60a4c8-00f4-4ad4-8476-40e4244fd310"
+            },
+            "reason": "Killing",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "vm-8afa30d7-deec-412a-84a0-1a0e185e9bf5",
+            "source": {
+                "component": "kubelet",
+                "host": "vm-8afa30d7-deec-412a-84a0-1a0e185e9bf5"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-02-17T09:45:19Z",
+            "involvedObject": {
+                "apiVersion": "apps/v1",
+                "kind": "ReplicaSet",
+                "name": "notificationservice-5665859b9c",
+                "namespace": "tinterest",
+                "resourceVersion": "159119",
+                "uid": "5849619f-79e8-4972-b704-8ccc17dea35e"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-02-17T09:45:19Z",
+            "message": "Deleted pod: notificationservice-5665859b9c-gpczd",
+            "metadata": {
+                "creationTimestamp": "2026-02-17T09:45:19Z",
+                "name": "notificationservice-5665859b9c.1894ff8982a5610a",
+                "namespace": "tinterest",
+                "resourceVersion": "159126",
+                "uid": "08f3bb85-bf97-4238-ae66-839837f428cd"
+            },
+            "reason": "SuccessfulDelete",
+            "reportingComponent": "replicaset-controller",
+            "reportingInstance": "",
+            "source": {
+                "component": "replicaset-controller"
+            },
+            "type": "Normal"
+        },
+        {
+            "action": "Binding",
+            "apiVersion": "v1",
+            "eventTime": "2026-02-17T09:45:17.746233Z",
+            "firstTimestamp": null,
+            "involvedObject": {
+                "apiVersion": "v1",
+                "kind": "Pod",
+                "name": "notificationservice-6fb4c9bd5-dwng4",
+                "namespace": "tinterest",
+                "resourceVersion": "159092",
+                "uid": "a3228eff-7c16-462a-aa26-ddf142e1ea5a"
+            },
+            "kind": "Event",
+            "lastTimestamp": null,
+            "message": "Successfully assigned tinterest/notificationservice-6fb4c9bd5-dwng4 to vm-8afa30d7-deec-412a-84a0-1a0e185e9bf5",
+            "metadata": {
+                "creationTimestamp": "2026-02-17T09:45:17Z",
+                "name": "notificationservice-6fb4c9bd5-dwng4.1894ff89184531c4",
+                "namespace": "tinterest",
+                "resourceVersion": "159097",
+                "uid": "53625a8a-80d4-4dbc-a4ee-1a2b5f9c51bb"
+            },
+            "reason": "Scheduled",
+            "reportingComponent": "default-scheduler",
+            "reportingInstance": "default-scheduler-vm-b5a0454c-26fe-4653-a031-70b99f828d8f",
+            "source": {},
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-02-17T09:45:18Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{notificationservice}",
+                "kind": "Pod",
+                "name": "notificationservice-6fb4c9bd5-dwng4",
+                "namespace": "tinterest",
+                "resourceVersion": "159094",
+                "uid": "a3228eff-7c16-462a-aa26-ddf142e1ea5a"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-02-17T09:45:18Z",
+            "message": "Pulling image \"tinterest.cr.cloud.ru/tinterest-notification:20260217-053746\"",
+            "metadata": {
+                "creationTimestamp": "2026-02-17T09:45:18Z",
+                "name": "notificationservice-6fb4c9bd5-dwng4.1894ff89368f2d3a",
+                "namespace": "tinterest",
+                "resourceVersion": "159108",
+                "uid": "c30e771b-1393-476b-b159-07210c6bbeaf"
+            },
+            "reason": "Pulling",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "vm-8afa30d7-deec-412a-84a0-1a0e185e9bf5",
+            "source": {
+                "component": "kubelet",
+                "host": "vm-8afa30d7-deec-412a-84a0-1a0e185e9bf5"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-02-17T09:45:18Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{notificationservice}",
+                "kind": "Pod",
+                "name": "notificationservice-6fb4c9bd5-dwng4",
+                "namespace": "tinterest",
+                "resourceVersion": "159094",
+                "uid": "a3228eff-7c16-462a-aa26-ddf142e1ea5a"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-02-17T09:45:18Z",
+            "message": "Successfully pulled image \"tinterest.cr.cloud.ru/tinterest-notification:20260217-053746\" in 418ms (418ms including waiting). Image size: 96450864 bytes.",
+            "metadata": {
+                "creationTimestamp": "2026-02-17T09:45:18Z",
+                "name": "notificationservice-6fb4c9bd5-dwng4.1894ff894f7e6a74",
+                "namespace": "tinterest",
+                "resourceVersion": "159112",
+                "uid": "173bf705-40b7-4034-aec8-b7d16d283567"
+            },
+            "reason": "Pulled",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "vm-8afa30d7-deec-412a-84a0-1a0e185e9bf5",
+            "source": {
+                "component": "kubelet",
+                "host": "vm-8afa30d7-deec-412a-84a0-1a0e185e9bf5"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-02-17T09:45:18Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{notificationservice}",
+                "kind": "Pod",
+                "name": "notificationservice-6fb4c9bd5-dwng4",
+                "namespace": "tinterest",
+                "resourceVersion": "159094",
+                "uid": "a3228eff-7c16-462a-aa26-ddf142e1ea5a"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-02-17T09:45:18Z",
+            "message": "Created container: notificationservice",
+            "metadata": {
+                "creationTimestamp": "2026-02-17T09:45:18Z",
+                "name": "notificationservice-6fb4c9bd5-dwng4.1894ff8950c27ca5",
+                "namespace": "tinterest",
+                "resourceVersion": "159113",
+                "uid": "e0761fab-c269-4c45-a522-4f8340da79c2"
+            },
+            "reason": "Created",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "vm-8afa30d7-deec-412a-84a0-1a0e185e9bf5",
+            "source": {
+                "component": "kubelet",
+                "host": "vm-8afa30d7-deec-412a-84a0-1a0e185e9bf5"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-02-17T09:45:18Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{notificationservice}",
+                "kind": "Pod",
+                "name": "notificationservice-6fb4c9bd5-dwng4",
+                "namespace": "tinterest",
+                "resourceVersion": "159094",
+                "uid": "a3228eff-7c16-462a-aa26-ddf142e1ea5a"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-02-17T09:45:18Z",
+            "message": "Started container notificationservice",
+            "metadata": {
+                "creationTimestamp": "2026-02-17T09:45:18Z",
+                "name": "notificationservice-6fb4c9bd5-dwng4.1894ff895300f75f",
+                "namespace": "tinterest",
+                "resourceVersion": "159114",
+                "uid": "47b9098e-402f-4e55-b443-7e0a8741f45c"
+            },
+            "reason": "Started",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "vm-8afa30d7-deec-412a-84a0-1a0e185e9bf5",
+            "source": {
+                "component": "kubelet",
+                "host": "vm-8afa30d7-deec-412a-84a0-1a0e185e9bf5"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-02-17T09:47:46Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{notificationservice}",
+                "kind": "Pod",
+                "name": "notificationservice-6fb4c9bd5-dwng4",
+                "namespace": "tinterest",
+                "resourceVersion": "159094",
+                "uid": "a3228eff-7c16-462a-aa26-ddf142e1ea5a"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-02-17T09:47:46Z",
+            "message": "Stopping container notificationservice",
+            "metadata": {
+                "creationTimestamp": "2026-02-17T09:47:46Z",
+                "name": "notificationservice-6fb4c9bd5-dwng4.1894ffabcf3d275f",
+                "namespace": "tinterest",
+                "resourceVersion": "159797",
+                "uid": "0dd19362-8422-4187-b3a9-592b937a3dd9"
+            },
+            "reason": "Killing",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "vm-8afa30d7-deec-412a-84a0-1a0e185e9bf5",
+            "source": {
+                "component": "kubelet",
+                "host": "vm-8afa30d7-deec-412a-84a0-1a0e185e9bf5"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-02-17T09:45:17Z",
+            "involvedObject": {
+                "apiVersion": "apps/v1",
+                "kind": "ReplicaSet",
+                "name": "notificationservice-6fb4c9bd5",
+                "namespace": "tinterest",
+                "resourceVersion": "159090",
+                "uid": "1597b618-b662-4f49-bf0c-b66e1713afaa"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-02-17T09:45:17Z",
+            "message": "Created pod: notificationservice-6fb4c9bd5-dwng4",
+            "metadata": {
+                "creationTimestamp": "2026-02-17T09:45:17Z",
+                "name": "notificationservice-6fb4c9bd5.1894ff8917e493d8",
+                "namespace": "tinterest",
+                "resourceVersion": "159095",
+                "uid": "7cc7e80e-d19d-42a5-a305-1446415b3661"
+            },
+            "reason": "SuccessfulCreate",
+            "reportingComponent": "replicaset-controller",
+            "reportingInstance": "",
+            "source": {
+                "component": "replicaset-controller"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-02-17T09:47:46Z",
+            "involvedObject": {
+                "apiVersion": "apps/v1",
+                "kind": "ReplicaSet",
+                "name": "notificationservice-6fb4c9bd5",
+                "namespace": "tinterest",
+                "resourceVersion": "159789",
+                "uid": "1597b618-b662-4f49-bf0c-b66e1713afaa"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-02-17T09:47:46Z",
+            "message": "Deleted pod: notificationservice-6fb4c9bd5-dwng4",
+            "metadata": {
+                "creationTimestamp": "2026-02-17T09:47:46Z",
+                "name": "notificationservice-6fb4c9bd5.1894ffabcf2ee2fc",
+                "namespace": "tinterest",
+                "resourceVersion": "159796",
+                "uid": "87a0cdb5-771c-4dc6-9194-47157e3b6ca5"
+            },
+            "reason": "SuccessfulDelete",
+            "reportingComponent": "replicaset-controller",
+            "reportingInstance": "",
+            "source": {
+                "component": "replicaset-controller"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-02-17T09:45:17Z",
+            "involvedObject": {
+                "apiVersion": "apps/v1",
+                "kind": "Deployment",
+                "name": "notificationservice",
+                "namespace": "tinterest",
+                "resourceVersion": "159088",
+                "uid": "d268a2ae-5942-4a03-873a-e4899a7e5b35"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-02-17T09:45:17Z",
+            "message": "Scaled up replica set notificationservice-6fb4c9bd5 from 0 to 1",
+            "metadata": {
+                "creationTimestamp": "2026-02-17T09:45:17Z",
+                "name": "notificationservice.1894ff891779c610",
+                "namespace": "tinterest",
+                "resourceVersion": "159091",
+                "uid": "67672de3-df32-4bff-9f37-2f668346845c"
+            },
+            "reason": "ScalingReplicaSet",
+            "reportingComponent": "deployment-controller",
+            "reportingInstance": "",
+            "source": {
+                "component": "deployment-controller"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-02-17T09:45:19Z",
+            "involvedObject": {
+                "apiVersion": "apps/v1",
+                "kind": "Deployment",
+                "name": "notificationservice",
+                "namespace": "tinterest",
+                "resourceVersion": "159101",
+                "uid": "d268a2ae-5942-4a03-873a-e4899a7e5b35"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-02-17T09:45:19Z",
+            "message": "Scaled down replica set notificationservice-5665859b9c from 1 to 0",
+            "metadata": {
+                "creationTimestamp": "2026-02-17T09:45:19Z",
+                "name": "notificationservice.1894ff89824afa09",
+                "namespace": "tinterest",
+                "resourceVersion": "159120",
+                "uid": "ee2f9272-7b39-4964-a148-62f1ab20a730"
+            },
+            "reason": "ScalingReplicaSet",
+            "reportingComponent": "deployment-controller",
+            "reportingInstance": "",
+            "source": {
+                "component": "deployment-controller"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-02-17T09:47:45Z",
+            "involvedObject": {
+                "apiVersion": "apps/v1",
+                "kind": "Deployment",
+                "name": "notificationservice",
+                "namespace": "tinterest",
+                "resourceVersion": "159739",
+                "uid": "d268a2ae-5942-4a03-873a-e4899a7e5b35"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-02-17T09:47:45Z",
+            "message": "Scaled up replica set notificationservice-54667558f8 from 0 to 1",
+            "metadata": {
+                "creationTimestamp": "2026-02-17T09:47:45Z",
+                "name": "notificationservice.1894ffab80480187",
+                "namespace": "tinterest",
+                "resourceVersion": "159741",
+                "uid": "d8136c2c-2236-4f07-8fbd-e5bf3d01c17d"
+            },
+            "reason": "ScalingReplicaSet",
+            "reportingComponent": "deployment-controller",
+            "reportingInstance": "",
+            "source": {
+                "component": "deployment-controller"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-02-17T09:47:46Z",
+            "involvedObject": {
+                "apiVersion": "apps/v1",
+                "kind": "Deployment",
+                "name": "notificationservice",
+                "namespace": "tinterest",
+                "resourceVersion": "159750",
+                "uid": "d268a2ae-5942-4a03-873a-e4899a7e5b35"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-02-17T09:47:46Z",
+            "message": "Scaled down replica set notificationservice-6fb4c9bd5 from 1 to 0",
+            "metadata": {
+                "creationTimestamp": "2026-02-17T09:47:46Z",
+                "name": "notificationservice.1894ffabcea432b9",
+                "namespace": "tinterest",
+                "resourceVersion": "159791",
+                "uid": "cfd6440d-7b5c-48c7-8445-d85bcb79d8c6"
+            },
+            "reason": "ScalingReplicaSet",
+            "reportingComponent": "deployment-controller",
+            "reportingInstance": "",
+            "source": {
+                "component": "deployment-controller"
+            },
+            "type": "Normal"
+        }
+    ],
+    "kind": "List",
+    "metadata": {
+        "resourceVersion": ""
+    }
+}

@@ -1,0 +1,12 @@
+﻿NAME                                         CREATED AT
+ciliumcidrgroups.cilium.io                   2026-02-16T22:10:31Z
+ciliumclusterwidenetworkpolicies.cilium.io   2026-02-16T22:10:32Z
+ciliumendpoints.cilium.io                    2026-02-16T22:10:31Z
+ciliumexternalworkloads.cilium.io            2026-02-16T22:10:31Z
+ciliumidentities.cilium.io                   2026-02-16T22:10:31Z
+ciliuml2announcementpolicies.cilium.io       2026-02-16T22:10:31Z
+ciliumloadbalancerippools.cilium.io          2026-02-16T22:10:31Z
+ciliumnetworkpolicies.cilium.io              2026-02-16T22:10:32Z
+ciliumnodeconfigs.cilium.io                  2026-02-16T22:10:31Z
+ciliumnodes.cilium.io                        2026-02-16T22:10:31Z
+ciliumpodippools.cilium.io                   2026-02-16T22:10:31Z

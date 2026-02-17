@@ -1,0 +1,5 @@
+spec:
+  # Remove Cloudflare-only allowlist and return to normal direct access.
+  externalTrafficPolicy: Cluster
+  loadBalancerSourceRanges: null
+
