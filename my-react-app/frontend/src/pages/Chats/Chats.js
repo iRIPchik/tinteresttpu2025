@@ -202,6 +202,12 @@ const buildMessageRows = (messages) => {
 function Chats() {
   const navigate = useNavigate();
   const location = useLocation();
+  useEffect(() => {
+    const token = localStorage.getItem('token');
+    if (!token) {
+      navigate('/log_in');
+    }
+  }, [navigate]);
   const chatContainerRef = useRef(null);
   const prevScrollHeightRef = useRef(null);
   const [isLoadingHistory, setIsLoadingHistory] = useState(false);
@@ -927,7 +933,7 @@ function Chats() {
                             <img src={selectedAvatar} alt={selectedName} className="w-10 h-10 rounded-full object-cover" />
                             <div>
                                 <h3 className="text-sm font-bold text-[#2C2C2C]">{selectedName}</h3>
-                                <p className="text-xs text-[#999]">был в сети 5 минут назад</p>
+                                {/* <p className="text-xs text-[#999]">был в сети 5 минут назад</p> */}
                             </div>
                         </div>
                         <div className="flex gap-4 text-[#999] text-lg">

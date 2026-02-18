@@ -42,16 +42,16 @@ function Header_Log_in() {
 
           {/* Login Button */}
           <div className='flex justify-center items-center w-[22%] h-[38px] md:w-[24%] md:h-[50px] bg-[#FFE9D7] rounded-md mx-2'>
-            <div className='flex items-center justify-center space-x-1 mx-2 w-full text-[#2A2422]'>
-              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" className="bi bi-person hidden md:block" viewBox="0 0 16 16">
+            <a href="/Log_in" className='inline-flex items-center justify-center space-x-1 ml-2 mr-3 w-full text-[#2A2422]'>
+              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" className="bi bi-person hidden md:block h-5 w-5 align-middle flex-shrink-0" viewBox="0 0 16 16">
                 <path d="M8 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6m2-3a2 2 0 1 1-4 0 2 2 0 0 1 4 0m4 8c0 1-1 1-1 1H3s-1 0-1-1 1-4 6-4 6 3 6 4m-1-.004c-.001-.246-.154-.986-.832-1.664C11.516 10.68 10.289 10 8 10s-3.516.68-4.168 1.332c-.678.678-.83 1.418-.832 1.664z"/>
               </svg>
               {/* Mobile Login Icon */}
-               <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" className="bi bi-person md:hidden " viewBox="0 0 16 16">
+               <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" className="bi bi-person md:hidden h-5 w-5 align-middle flex-shrink-0" viewBox="0 0 16 16">
                 <path d="M8 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6m2-3a2 2 0 1 1-4 0 2 2 0 0 1 4 0m4 8c0 1-1 1-1 1H3s-1 0-1-1 1-4 6-4 6 3 6 4m-1-.004c-.001-.246-.154-.986-.832-1.664C11.516 10.68 10.289 10 8 10s-3.516.68-4.168 1.332c-.678.678-.83 1.418-.832 1.664z"/>
               </svg>
-              <a className='text-[#2A2422] text-[14px] font-tt-norms font-medium' href="/Log_in">Вход</a>
-            </div>
+              <span className='text-[#2A2422] text-[14px] font-tt-norms font-medium leading-none'>Вход</span>
+            </a>
           </div>
 
         </div>
