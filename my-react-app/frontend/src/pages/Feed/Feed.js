@@ -92,7 +92,7 @@ export default function Feed(){
     const load = async ()=>{
       const token = localStorage.getItem('token');
       if (!token){
-        setLoading(false);
+        navigate('/log_in');
         return;
       }
       try{
@@ -100,7 +100,7 @@ export default function Feed(){
         if (!active) return;
         if (!data){
           if (!localStorage.getItem('token')){
-            window.location.href = '/log_in';
+            navigate('/log_in');
             return;
           }
           return;

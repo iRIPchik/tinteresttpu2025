@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
 
 function Header_Chats({ hasUnreadMessages }) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const isAuthenticated = Boolean(localStorage.getItem('token'));
 
   return (
     <header className="App-Header_Sympathies relative z-50">
@@ -21,33 +23,33 @@ function Header_Chats({ hasUnreadMessages }) {
             </div>
 
             {/* Logo */}
-            <a href="/" className='flex items-center'>
+            <Link to="/" className='flex items-center'>
               <p className='text-[#FF6B35] text-[18px] font-tt-norms font-bold'>
                 Т
               </p>
               <p className='text-[#2A2422] text-[18px] font-tt-norms font-bold'>
                 -Interest
               </p>
-            </a>
+            </Link>
 
             {/* Desktop Navigation Links */}
             <nav className='hidden md:flex items-center gap-[50px]'>
-                <a className='text-[#2A2422] text-[14px] font-tt-norms font-medium' href="/"  >Главная</a>
-                <div className="relative flex items-center">
-                    <a className='text-[#FF6B35] text-[14px] font-tt-norms font-bold' href="/chats">Чаты</a>
-                    {hasUnreadMessages && (
-                    <span className="absolute -top-1 -right-2 w-2 h-2 bg-[#FF6B35] rounded-full"></span>
-                    )}
-                </div>
-                <a className='text-[#2A2422] text-[14px] font-tt-norms font-medium'href="/feed">Лента</a>
-                <a className='text-[#2A2422] text-[14px] font-tt-norms font-medium' href="/sympathies">Симпатии</a>
-                <a className='text-[#2A2422] text-[14px] font-tt-norms font-medium' href="/search">Поиск</a>
+              <Link className='text-[#2A2422] text-[14px] font-tt-norms font-medium' to="/">Главная</Link>
+              <div className="relative flex items-center">
+                <Link className='text-[#FF6B35] text-[14px] font-tt-norms font-bold' to="/chats">Чаты</Link>
+                {hasUnreadMessages && (
+                <span className="absolute -top-1 -right-2 w-2 h-2 bg-[#FF6B35] rounded-full"></span>
+                )}
+              </div>
+              <Link className='text-[#2A2422] text-[14px] font-tt-norms font-medium' to="/feed">Лента</Link>
+              <Link className='text-[#2A2422] text-[14px] font-tt-norms font-medium' to="/sympathies">Симпатии</Link>
+              <Link className='text-[#2A2422] text-[14px] font-tt-norms font-medium' to="/search">Поиск</Link>
             </nav>
           </div>
 
           {/* Profile Button */}
           <div className='flex justify-center items-center w-[24%] h-[38px] md:w-[24%] md:h-[50px] bg-[#FFE9D7] rounded-md mx-2'>
-            <a href="/profile" className='flex items-center justify-center space-x-1 mx-2 w-full text-[#2A2422]'>
+            <Link to={isAuthenticated ? "/profile" : "/log_in"} className='flex items-center justify-center space-x-1 mx-2 w-full text-[#2A2422]'>
             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" className="text-[#2A2422] mr-1 bi bi-person-circle hidden md:block" viewBox="0 0 16 16">
   <path d="M11 6a3 3 0 1 1-6 0 3 3 0 0 1 6 0"/>
   <path fillRule="evenodd" d="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8m8-7a7 7 0 0 0-5.468 11.37C3.242 11.226 4.805 10 8 10s4.757 1.225 5.468 2.37A7 7 0 0 0 8 1"/>
@@ -56,8 +58,8 @@ function Header_Chats({ hasUnreadMessages }) {
   <path d="M11 6a3 3 0 1 1-6 0 3 3 0 0 1 6 0"/>
   <path fillRule="evenodd" d="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8m8-7a7 7 0 0 0-5.468 11.37C3.242 11.226 4.805 10 8 10s4.757 1.225 5.468 2.37A7 7 0 0 0 8 1"/>
 </svg>
-              <span className='text-[#2A2422] text-[14px] font-tt-norms font-medium hidden md:block'>Личный кабинет</span>
-            </a>
+              <span className='text-[#2A2422] text-[14px] font-tt-norms font-medium hidden md:block'>{isAuthenticated ? 'Личный кабинет' : 'Вход'}</span>
+            </Link>
           </div>
 
         </div>
@@ -67,14 +69,14 @@ function Header_Chats({ hasUnreadMessages }) {
       {isMenuOpen && (
         <div className="absolute top-[80px] left-0 w-full bg-[#FFFAF5] shadow-md py-4 px-6 flex flex-col gap-4 z-50">
             <div className="relative flex items-center md:hidden w-fit">
-                <a className='text-[#FF6B35] text-lg font-tt-norms font-bold py-2' href="/chats">Чаты</a>
+                <Link className='text-[#FF6B35] text-lg font-tt-norms font-bold py-2' to="/chats">Чаты</Link>
                  {hasUnreadMessages && (
                   <span className="absolute top-2 -right-3 w-2 h-2 bg-[#FF6B35] rounded-full"></span>
                 )}
             </div>
-            <a className='text-[#2A2422] text-lg font-tt-norms font-medium py-2' href="/feed">Лента</a>
-            <a className='text-[#2A2422] text-lg font-tt-norms font-medium py-2' href="/sympathies">Симпатии</a>
-            <a className='text-[#2A2422] text-lg font-tt-norms font-medium py-2' href="/search">Поиск</a>
+            <Link className='text-[#2A2422] text-lg font-tt-norms font-medium py-2' to="/feed">Лента</Link>
+            <Link className='text-[#2A2422] text-lg font-tt-norms font-medium py-2' to="/sympathies">Симпатии</Link>
+            <Link className='text-[#2A2422] text-lg font-tt-norms font-medium py-2' to="/search">Поиск</Link>
         </div>
       )}
     </header>
