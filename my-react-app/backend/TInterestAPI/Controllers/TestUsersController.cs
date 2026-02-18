@@ -291,6 +291,81 @@ public class TestUsersController : ControllerBase
         });
     }
 
+    // DELETE api/testusers/delete?email=... OR ?userId=... OR ?nickname=...
+    // Internal-only: hard delete user and related rows (likes/blocks) that have FK NoAction.
+    [HttpDelete("delete")]
+    public async Task<IActionResult> DeleteUser([FromQuery] string? email, [FromQuery] string? userId, [FromQuery] string? nickname)
+    {
+        if (!IsInternalRequestAuthorized())
+            return Unauthorized();
+
+        ApplicationUser? user = null;
+        if (!string.IsNullOrWhiteSpace(userId))
+            user = await _userManager.FindByIdAsync(userId);
+        else if (!string.IsNullOrWhiteSpace(email))
+            user = await _userManager.FindByEmailAsync(email);
+        else if (!string.IsNullOrWhiteSpace(nickname))
+        {
+            var n = nickname.Trim();
+            if (n.Length == 0)
+                return BadRequest("Укажите nickname.");
+
+            if (!n.StartsWith('@'))
+                n = "@" + n;
+
+            user = await _userManager.Users.FirstOrDefaultAsync(u => u.Nickname == n);
+        }
+        else
+            return BadRequest("Укажите email, userId или nickname.");
+
+        if (user == null)
+            return NotFound("Пользователь не найден.");
+
+        var uid = user.Id;
+
+        await using var tx = await _context.Database.BeginTransactionAsync();
+        try
+        {
+            // Must delete rows that reference AspNetUsers with OnDelete(NoAction) first.
+            await _context.Likes
+                .Where(x => x.FromUserId == uid || x.ToUserId == uid)
+                .ExecuteDeleteAsync();
+
+            await _context.UserBlocks
+                .Where(x => x.BlockerId == uid || x.BlockedId == uid)
+                .ExecuteDeleteAsync();
+
+            // No FK constraints here, but we clean them up too.
+            await _context.Friendships
+                .Where(x => x.UserId1 == uid || x.UserId2 == uid)
+                .ExecuteDeleteAsync();
+
+            await _context.ProfileViews
+                .Where(x => x.ViewerId == uid || x.ViewedId == uid)
+                .ExecuteDeleteAsync();
+
+            // Covered by cascade, but removing explicitly avoids surprises.
+            await _context.OnboardingAnswers.Where(x => x.UserId == uid).ExecuteDeleteAsync();
+            await _context.UserAvatars.Where(x => x.UserId == uid).ExecuteDeleteAsync();
+            await _context.UserClusters.Where(x => x.UserId == uid).ExecuteDeleteAsync();
+
+            var res = await _userManager.DeleteAsync(user);
+            if (!res.Succeeded)
+            {
+                await tx.RollbackAsync();
+                return StatusCode(500, res.Errors.Select(e => e.Description));
+            }
+
+            await tx.CommitAsync();
+            return Ok(new { message = "Пользователь удалён.", userId = uid, email = user.Email });
+        }
+        catch
+        {
+            await tx.RollbackAsync();
+            throw;
+        }
+    }
+
     private async Task RecalculateAndUpsertUserClustersAsync(string userId)
     {
         // 1) собрать все выбранные optionIds пользователя
