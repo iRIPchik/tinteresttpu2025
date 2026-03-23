@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import Header from '../../components/Header';
 import Footer from '../../components/Footer';
 import 'bootstrap-icons/font/bootstrap-icons.css';
-import Фото_профиль from './Фото_профиль.jpg'
+import defaultAvatar from '../Profile/Фото_профиль.jpeg';
 import { resolveAvatarUrl, withAvatarFallback } from '../../utils/avatar';
 import { API_BASE } from '../../config';
 
@@ -20,7 +20,7 @@ function Profile() {
       const token = localStorage.getItem('token');
 
       if (!token) {
-        // no token — try to show localStorage fallback and stop loading
+        // no token вЂ” try to show localStorage fallback and stop loading
         setLoading(false);
         return;
       }
@@ -86,18 +86,18 @@ function Profile() {
     navigate('/log_in');
   };
 
-  if (loading) return <div className="flex justify-center items-center min-h-screen">Загрузка...</div>;
+  if (loading) return <div className="flex justify-center items-center min-h-screen">Р—Р°РіСЂСѓР·РєР°...</div>;
 
   // If server data is available use it; otherwise fallback to localStorage
-  const firstName = userData?.firstName || localStorage.getItem('firstName') || "Имя";
-  const lastName = userData?.lastName || localStorage.getItem('lastName') || "Фамилия";
+  const firstName = userData?.firstName || localStorage.getItem('firstName') || "РРјСЏ";
+  const lastName = userData?.lastName || localStorage.getItem('lastName') || "Р¤Р°РјРёР»РёСЏ";
   const username = userData?.nickname || localStorage.getItem('username') || "nickname";
   const email = userData?.email || localStorage.getItem('email') || "email@example.com";
-  const city = (userData?.city && userData.city.toString().trim()) ? userData.city : "Город";
-  const profession = (userData?.jobTitle && userData.jobTitle.toString().trim()) ? userData.jobTitle : "Профессия";
-  const birthDate = (userData?.birthDate && userData.birthDate.toString().trim()) ? userData.birthDate : "Дата рождения";
-  const bio = (userData?.bio && userData.bio.toString().trim()) ? userData.bio : "Описание";
-  const avatarUrl = userData?.avatarUrl ? resolveAvatarUrl(userData.avatarUrl) : Фото_профиль;
+  const city = (userData?.city && userData.city.toString().trim()) ? userData.city : "Р“РѕСЂРѕРґ";
+  const profession = (userData?.jobTitle && userData.jobTitle.toString().trim()) ? userData.jobTitle : "РџСЂРѕС„РµСЃСЃРёСЏ";
+  const birthDate = (userData?.birthDate && userData.birthDate.toString().trim()) ? userData.birthDate : "Р”Р°С‚Р° СЂРѕР¶РґРµРЅРёСЏ";
+  const bio = (userData?.bio && userData.bio.toString().trim()) ? userData.bio : "РћРїРёСЃР°РЅРёРµ";
+  const avatarUrl = userData?.avatarUrl ? resolveAvatarUrl(userData.avatarUrl) : defaultAvatar;
 
   // Build interest tags from server onboarding if present
   const interestTags = (() => {
@@ -116,21 +116,21 @@ function Profile() {
     <div className="bg-[#FFFBF5] min-h-screen flex flex-col font-['TT_Norms_Pro']">
       <Header/>
       <main className="flex-1 flex flex-col items-center py-10 px-4">
-        <h1 className="text-[40px] font-bold text-[#2C2C2C] mb-12">Личный кабинет</h1>
+        <h1 className="text-[40px] font-bold text-[#2C2C2C] mb-12">Р›РёС‡РЅС‹Р№ РєР°Р±РёРЅРµС‚</h1>
         
         <div className="flex gap-20 max-w-[1200px] w-full items-start justify-center">
             <div className="w-auto shrink-0 pt-[68px] relative">
                 {/* Main Image */}
                 <div className="ml-12 relative z-10 w-[339px] h-[322px] rounded-xl overflow-hidden shadow-xl border-4 border-white bg-white">
                     <img src={avatarUrl} alt="Profile" className="w-full h-full object-cover" 
-                         onError={withAvatarFallback(Фото_профиль)} />
+                         onError={withAvatarFallback(defaultAvatar)} />
                 </div>
             </div>
 
             <div className="flex-1">
                 <div className="flex justify-between items-center mb-6">
                   <Link to="/edit-profile" className="bg-transparent border-none text-lg font-bold cursor-pointer flex items-center gap-2 text-[#2C2C2C] no-underline hover:text-[#FF7A50] transition-colors">
-                    <i className="bi bi-pencil"></i> Редактировать профиль
+                    <i className="bi bi-pencil"></i> Р РµРґР°РєС‚РёСЂРѕРІР°С‚СЊ РїСЂРѕС„РёР»СЊ
                   </Link>
                   <div className="relative">
                     <div className="flex items-center gap-4">
@@ -138,21 +138,21 @@ function Profile() {
                         onClick={() => setShowLogoutModal(!showLogoutModal)}
                         className="bg-transparent border-none text-lg font-bold cursor-pointer flex items-center gap-2 text-[#C84630] hover:text-[#A03020] transition-colors"
                       >
-                        <i className="bi bi-box-arrow-right"></i> Выйти из профиля
+                        <i className="bi bi-box-arrow-right"></i> Р’С‹Р№С‚Рё РёР· РїСЂРѕС„РёР»СЏ
                       </button>
                     </div>
                     {showLogoutModal && (
                       <div className="absolute right-0 top-full mt-2 w-[300px] bg-white border border-[#E0E0E0] rounded-xl shadow-lg p-4 z-20">
-                        <p className="text-center текст-xs font-bold text-[#2C2C2C] mb-3">Действительно хочешь выйти из профиля?</p>
+                        <p className="text-center С‚РµРєСЃС‚-xs font-bold text-[#2C2C2C] mb-3">Р”РµР№СЃС‚РІРёС‚РµР»СЊРЅРѕ С…РѕС‡РµС€СЊ РІС‹Р№С‚Рё РёР· РїСЂРѕС„РёР»СЏ?</p>
                         <div className="flex justify-center gap-14">
                           <Link to="/" className="px-2 py-1.5 border border-[#C84630] text-[#C84630] rounded-md text-xs font-bold no-underline hover:bg-red-50">
-                            Да
+                            Р”Р°
                           </Link>
                           <button 
                             onClick={() => setShowLogoutModal(false)} 
                             className="px-3 py-1.5 bg-[#9B2602] text-white rounded-md text-xs font-bold border-none cursor-pointer hover:bg-[#7a1e01]"
                           >
-                            Нет, остаться
+                            РќРµС‚, РѕСЃС‚Р°С‚СЊСЃСЏ
                           </button>
                         </div>
                       </div>
@@ -161,7 +161,7 @@ function Profile() {
                       <div className="absolute right-0 top-full mt-2 w-[360px] bg-white border border-[#E0E0E0] rounded-xl shadow-lg p-4 z-30">
                       <div className="flex justify-between items-center mb-2">
                         <strong>localStorage</strong>
-                        <button onClick={() => setShowStorage(false)} className="text-sm text-[#666]">Закрыть</button>
+                        <button onClick={() => setShowStorage(false)} className="text-sm text-[#666]">Р—Р°РєСЂС‹С‚СЊ</button>
                       </div>
                       <pre className="text-xs max-h-[240px] overflow-auto">{JSON.stringify({
                         firstName: localStorage.getItem('firstName'),
@@ -191,7 +191,7 @@ function Profile() {
                   </div>
                   <div className="flex gap-4">
                     <input type="text" value={birthDate} readOnly className="flex-1 p-3 border border-[#E0E0E0] rounded-xl bg-[#FFF5F2] text-lg text-[#333] outline-none" />
-                    <input type="text" value={friendsCount !== null ? `${friendsCount} друзей` : '—'} readOnly className="flex-1 p-3 border border-[#E0E0E0] rounded-xl bg-[#FFF5F2] text-lg text-[#333] outline-none" />
+                    <input type="text" value={friendsCount !== null ? `${friendsCount} РґСЂСѓР·РµР№` : 'вЂ”'} readOnly className="flex-1 p-3 border border-[#E0E0E0] rounded-xl bg-[#FFF5F2] text-lg text-[#333] outline-none" />
                   </div>
                   <div className="w-full">
                     <textarea readOnly className="w-full p-3 border border-[#E0E0E0] rounded-xl bg-[#FFF5F2] text-lg text-[#333] resize-none min-h-[80px] font-inherit" value={bio}></textarea>
@@ -216,3 +216,4 @@ function Profile() {
 }
 
 export default Profile;
+

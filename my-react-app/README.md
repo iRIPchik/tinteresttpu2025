@@ -1,85 +1,158 @@
-# tinteresttpu2025
-ИШИТР+ 
+﻿# TInterest TPU 2025
 
-## Backend
+Единая документация проекта (frontend + backend + deploy).
 
-### Запуск приложения:
-**Вариант 1: БЫСТРЫЙ ЗАПУСК**
-1. Готовая сборка лежит на гугл диске: https://drive.google.com/drive/folders/1eAUUbp7PyWA0mUqwwVhX-n5LgsuMpe6l?usp=sharing
-2. publish → TInterestAPI.exe
-3. После запуска открой в браузере: http://localhost:7031/swagger
+## 1. Состав проекта
 
-**Вариант 2: Если нужно править код**
-1. TInterestAPI → TInterestAPI.slnx или TInterestAPI → TInterestAPI.csproj (Нужно пробовать и то и то, но лучше открывать через visual studio TInterestAPI.slnx)
-2. Дозагрузить необходимые пакеты
-3. Запустить проект
-4. Если само не открылось, открой в браузере: http://localhost:7031/swagger
+- `frontend` - React-клиент
+- `backend/TInterestAPI` - основной API
+- `backend/MessengerService` - сервис сообщений
+- `backend/NotificationService` - сервис уведомлений
+- `docker-compose.yml` - локальный запуск всего стека
+- `update-yc.ps1` - обновление образов и rollout в Yandex Cloud
 
-**База данных находится на следующем сайте:**
-https://supabase.com
-Данные для авторизации:
-- TinterestOfficial@gmail.com
-- fbJ-DME-8U5-tiZ
-(В теории можно изменять данные и создавать пользователей через таблицы, но позже сделаю специальную функцию в самом проекте)
+## 2. Возможности
 
----
+### 2.1 Клиент
 
+- Регистрация и вход
+- Онбординг профиля
+- Лента профилей
+- Лайки и мэтчи
+- Чаты
+- Профиль и аватар
 
+### 2.2 Сервер
 
-# Frontend (React)
+- JWT-аутентификация
+- API профиля, лайков, мэтчей и медиа
+- Отдельный MessengerService (conversations/messages)
+- Отдельный NotificationService
+- Swagger для всех backend-сервисов
+- PostgreSQL + EF Core migrations
 
-## Запуск frontend-приложения
+## 3. Доступы и секреты (текущие)
 
-1. Перейдите в папку my-react-app:
-	```
-	cd my-react-app
-	```
-2. Установите зависимости:
-	```
-	npm install
-	```
-3. Запустите приложение в режиме разработки:
-	```
-	npm start
-	```
-	Приложение будет доступно по адресу http://localhost:3000
+Хранить приватно. Не публиковать в открытых репозиториях.
 
-## Доступные команды
+### 3.1 База данных
 
-В директории проекта можно выполнить:
+- Admin: `CksngU6Avcvb`
 
-### `npm start`
-Запускает приложение в режиме разработки. Страница автоматически перезагрузится при изменениях в коде. Ошибки линтинга будут отображаться в консоли.
+### 3.2 Почта
 
-### `npm test`
-Запускает тесты в интерактивном режиме. Подробнее о тестировании: https://facebook.github.io/create-react-app/docs/running-tests
+- Логин: `TinterestOfficial@gmail.com`
+- Пароль: `49T-J5N-WEs-Bxi`
+- App password: `wzlz rhah mxor ilni`
 
-### `npm run build`
-Создаёт production-сборку приложения в папке `build`. Файлы минифицированы, имена содержат хэши. Приложение готово к деплою.
+## 4. Быстрый локальный запуск (Docker)
 
-### `npm run eject`
-**Внимание: это необратимая операция!** После выполнения этой команды нельзя будет вернуться назад. Все конфигурационные файлы и зависимости будут скопированы в проект для полного контроля.
+Из корня `my-react-app`:
 
-## Подробнее
+```powershell
+cd my-react-app
+docker compose build
+docker compose up -d
+```
 
-Документация по Create React App: https://facebook.github.io/create-react-app/docs/getting-started
+Полный сброс БД volume и пересоздание:
 
-Документация по React: https://reactjs.org/
+```powershell
+docker compose -f .\docker-compose.yml down -v
+docker compose -f .\docker-compose.yml up -d
+```
 
-### Разделение кода
-Подробнее: https://facebook.github.io/create-react-app/docs/code-splitting
+Пример абсолютного пути (как в рабочем окружении команды):
 
-### Анализ размера сборки
-Подробнее: https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size
+```powershell
+cd C:\Users\egor-\tinteresttpu2025
+docker compose build
+docker compose up -d
+```
 
-### Создание Progressive Web App
-Подробнее: https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app
+## 5. Адреса сервисов
 
-### Расширенная конфигурация
-Подробнее: https://facebook.github.io/create-react-app/docs/advanced-configuration
+- Frontend: `http://localhost:3000`
+- Main API: `http://localhost:7031`
+- Main API Swagger: `http://localhost:7031/swagger`
+- Messenger API: `http://localhost:7032`
+- Messenger Swagger: `http://localhost:7032/swagger`
+- Notification API: `http://localhost:7033`
+- Notification Swagger: `http://localhost:7033/swagger`
+- MailHog: `http://localhost:8025`
+- Postgres: `localhost:5433` (`postgres/postgres`)
 
-### Деплой
-Подробнее: https://facebook.github.io/create-react-app/docs/deployment
+## 6. Как обновлять после изменений кода (Yandex Cloud)
 
-### Ошибка минификации при сборке
-Подробнее: https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify
+Базовая команда:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File C:\Users\egor-\tinteresttpu2025\my-react-app\update-yc.ps1 -PrePullDockerHubBases
+```
+
+Если в кластере `ImagePullBackOff` или `unauthorized`:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File C:\Users\egor-\tinteresttpu2025\my-react-app\update-yc.ps1 -RefreshRegcred
+```
+
+Если `yc` не находится автоматически:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File C:\Users\egor-\tinteresttpu2025\my-react-app\update-yc.ps1 -YcPath "C:\Users\egor-\yandex-cloud\bin\yc.exe"
+```
+
+Примечание: параметры `-PrePullDockerHubBases`, `-RefreshRegcred`, `-YcPath` подтверждены в текущем `update-yc.ps1`.
+
+## 7. Заполнение тестовых пользователей
+
+Данные тестового пользователя:
+- Email: `seed_1@test.ru`
+- Пароль: `Qwerty123!`
+
+```powershell
+cd C:\Users\safron\Documents\GitHub\tinteresttpu2025\my-react-app\backend\TInterestAPI
+
+$key = docker exec tinterest-api printenv InternalAuth__ApiKey
+
+powershell -NoProfile -ExecutionPolicy Bypass -File .\seed-test-users.ps1 `
+  -Count 300 -StartIndex 1 -BaseUrl "http://localhost:7031" `
+  -InternalApiKey $key `
+  -LikesMin 4 -LikesMax 20 -MutualLikesPercent 40 `
+  -MaleAvatarRoot ".\wwwroot\avatars\male" -FemaleAvatarRoot ".\wwwroot\avatars\female" `
+  -SecondaryAvatarRoot ".\wwwroot\avatars\secondary" -SecondaryMin 1 -SecondaryMax 10
+```
+
+## 8. Удаление пользователя по никнейму (prod)
+
+```powershell
+# 1) Забрать INTERNAL_API_KEY из секрета app-secrets в переменную окружения
+$b64 = .\cloudru-kubectl.cmd -n tinterest get secret app-secrets -o jsonpath="{.data.INTERNAL_API_KEY}"
+$env:INTERNAL_API_KEY = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($b64))
+
+# 2) Удалить пользователя по никнейму
+Invoke-RestMethod -Method Delete `
+  -Uri "https://tinterest.ru/api/testusers/delete?nickname=@hesgorir" `
+  -Headers @{ "X-Internal-Api-Key" = $env:INTERNAL_API_KEY }
+```
+
+## 9. Диагностика
+
+- Проверить контейнеры: `docker compose ps`
+- Логи: `docker compose logs -f`
+- Если есть I/O/500 ошибки, перезапустить Docker Desktop
+
+## 10. PowerShell и npm
+
+Если в PowerShell ошибка `npm.ps1 cannot be loaded`:
+
+```powershell
+npm.cmd install
+npm.cmd start
+```
+
+Или временно:
+
+```powershell
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+```
