@@ -1,6 +1,6 @@
 ﻿# TInterest TPU 2025
 
-Единая документация проекта (frontend + backend + deploy).
+Единая документация проекта для локальной разработки (без деплоя).
 
 ## 1. Состав проекта
 
@@ -9,7 +9,6 @@
 - `backend/MessengerService` - сервис сообщений
 - `backend/NotificationService` - сервис уведомлений
 - `docker-compose.yml` - локальный запуск всего стека
-- `update-yc.ps1` - обновление образов и rollout в Yandex Cloud
 
 ## 2. Возможности
 
@@ -31,7 +30,7 @@
 - Swagger для всех backend-сервисов
 - PostgreSQL + EF Core migrations
 
-## 3. Доступы и секреты (текущие)
+## 3. Доступы и секреты (локально)
 
 Хранить приватно. Не публиковать в открытых репозиториях.
 
@@ -62,14 +61,6 @@ docker compose -f .\docker-compose.yml down -v
 docker compose -f .\docker-compose.yml up -d
 ```
 
-Пример абсолютного пути (как в рабочем окружении команды):
-
-```powershell
-cd C:\Users\egor-\tinteresttpu2025
-docker compose build
-docker compose up -d
-```
-
 ## 5. Адреса сервисов
 
 - Frontend: `http://localhost:3000`
@@ -82,27 +73,35 @@ docker compose up -d
 - MailHog: `http://localhost:8025`
 - Postgres: `localhost:5433` (`postgres/postgres`)
 
-## 6. Как обновлять после изменений кода (Yandex Cloud)
+## 6. Локальная разработка без Docker
 
-Базовая команда:
-
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File C:\Users\egor-\tinteresttpu2025\my-react-app\update-yc.ps1 -PrePullDockerHubBases
-```
-
-Если в кластере `ImagePullBackOff` или `unauthorized`:
+### 6.1 Frontend
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File C:\Users\egor-\tinteresttpu2025\my-react-app\update-yc.ps1 -RefreshRegcred
+cd my-react-app\frontend
+npm.cmd install
+npm.cmd start
 ```
 
-Если `yc` не находится автоматически:
+### 6.2 Backend
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File C:\Users\egor-\tinteresttpu2025\my-react-app\update-yc.ps1 -YcPath "C:\Users\egor-\yandex-cloud\bin\yc.exe"
+cd my-react-app\backend\TInterestAPI
+dotnet restore
+dotnet run
 ```
 
-Примечание: параметры `-PrePullDockerHubBases`, `-RefreshRegcred`, `-YcPath` подтверждены в текущем `update-yc.ps1`.
+```powershell
+cd my-react-app\backend\MessengerService
+dotnet restore
+dotnet run
+```
+
+```powershell
+cd my-react-app\backend\NotificationService
+dotnet restore
+dotnet run
+```
 
 ## 7. Заполнение тестовых пользователей
 
@@ -111,7 +110,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File C:\Users\egor-\tinteresttpu2
 - Пароль: `Qwerty123!`
 
 ```powershell
-cd C:\Users\safron\Documents\GitHub\tinteresttpu2025\my-react-app\backend\TInterestAPI
+cd my-react-app\backend\TInterestAPI
 
 $key = docker exec tinterest-api printenv InternalAuth__ApiKey
 
@@ -123,26 +122,13 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\seed-test-users.ps1 `
   -SecondaryAvatarRoot ".\wwwroot\avatars\secondary" -SecondaryMin 1 -SecondaryMax 10
 ```
 
-## 8. Удаление пользователя по никнейму (prod)
-
-```powershell
-# 1) Забрать INTERNAL_API_KEY из секрета app-secrets в переменную окружения
-$b64 = .\cloudru-kubectl.cmd -n tinterest get secret app-secrets -o jsonpath="{.data.INTERNAL_API_KEY}"
-$env:INTERNAL_API_KEY = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($b64))
-
-# 2) Удалить пользователя по никнейму
-Invoke-RestMethod -Method Delete `
-  -Uri "https://tinterest.ru/api/testusers/delete?nickname=@hesgorir" `
-  -Headers @{ "X-Internal-Api-Key" = $env:INTERNAL_API_KEY }
-```
-
-## 9. Диагностика
+## 8. Диагностика
 
 - Проверить контейнеры: `docker compose ps`
 - Логи: `docker compose logs -f`
 - Если есть I/O/500 ошибки, перезапустить Docker Desktop
 
-## 10. PowerShell и npm
+## 9. PowerShell и npm
 
 Если в PowerShell ошибка `npm.ps1 cannot be loaded`:
 

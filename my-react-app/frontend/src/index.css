@@ -6,9 +6,10 @@
   font-family: 'TT Norms Pro', sans-serif;
 }
 
+html,
 body {
   background-color: #FFFAF5;
-  /* overflow-x: hidden; */
+  overflow-x: hidden;
   font-family: 'TT Norms Pro', sans-serif;
 }
 

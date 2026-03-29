@@ -14,6 +14,7 @@ import Header_Feed from './components/Header_Feed/Header_Feed';
 import Header_Chats from './components/Header_Chats/Header_Chats';
 import Header_Sympathies from './components/Header_Sympathies/Header_Sympathies';
 import UserProfile from './pages/UserProfile/UserProfile';
+import UiPreview from './pages/UiPreview/UiPreview';
 
 function App() {
   useEffect(() => {
@@ -51,6 +52,7 @@ function App() {
           <Route path="/Header_Chats" element={<Header_Chats />} />
           <Route path="/Header_Sympathies" element={<Header_Sympathies />} />
           <Route path="/user/:userId" element={<UserProfile />} />
+          <Route path="/ui-preview" element={<UiPreview />} />
         </Routes>
       </div>
     </Router>

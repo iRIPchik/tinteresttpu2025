@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
 const faqData = [
   {
@@ -21,52 +21,109 @@ const faqData = [
 
 function FAQSection() {
   const [openIndices, setOpenIndices] = useState([]);
+  const measureRefs = useRef([]);
+  const [pairMaxHeights, setPairMaxHeights] = useState({});
 
   const handleToggle = (idx) => {
-    setOpenIndices((prev) => 
-      prev.includes(idx) ? prev.filter((i) => i !== idx) : [...prev, idx]
+    setOpenIndices((prev) =>
+      prev.includes(idx) ? prev.filter((i) => i !== idx) : [...prev, idx],
+    );
+  };
+
+  useEffect(() => {
+    const updatePairHeights = () => {
+      const h0 = measureRefs.current[0]?.offsetHeight || 0;
+      const h1 = measureRefs.current[1]?.offsetHeight || 0;
+      const h2 = measureRefs.current[2]?.offsetHeight || 0;
+      const h3 = measureRefs.current[3]?.offsetHeight || 0;
+
+      setPairMaxHeights({
+        0: Math.max(h0, h1),
+        1: Math.max(h2, h3),
+      });
+    };
+
+    updatePairHeights();
+    window.addEventListener('resize', updatePairHeights);
+    return () => window.removeEventListener('resize', updatePairHeights);
+  }, []);
+
+  const renderFaqItem = (item, idx) => {
+    const isOpen = openIndices.includes(idx);
+    const pairIndex = Math.floor(idx / 2);
+    const reservedHeight = pairMaxHeights[pairIndex] || undefined;
+
+    return (
+      <div key={idx} className="relative">
+        <button
+          className="flex items-center w-full text-left py-3 rounded-lg transition font-tt-norms font-medium text-[1.125rem] md:text-[clamp(1.5rem,1.875vw,6rem)] md:leading-[0.9] md:tracking-[0] text-[#2A2422] md:min-h-[clamp(4rem,4.5vw,11rem)]"
+          onClick={() => handleToggle(idx)}
+        >
+          <span className="mr-5 flex items-center justify-center w-12 h-12 text-[#1A1A1A] text-[1rem]">
+            {isOpen ? (
+              <span className="bg-[#FF6B35] rounded-full w-12 h-12 flex items-center justify-center">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M6 10L12 16L18 10" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </span>
+            ) : (
+              <span className="bg-[#FFE9D7] rounded-full w-12 h-12 flex items-center justify-center">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M10 6L16 12L10 18" stroke="#FF6B35" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </span>
+            )}
+          </span>
+          {item.question}
+        </button>
+
+        <div
+          ref={(el) => {
+            measureRefs.current[idx] = el;
+          }}
+          className="absolute invisible pointer-events-none left-0 right-0 pl-[4.25rem] md:pl-[clamp(4.25rem,3.54vw,12rem)] py-2 text-[0.9375rem] md:text-[clamp(1.25rem,1.6667vw,5rem)] md:leading-[0.9] md:tracking-[0] font-tt-norms font-light"
+          aria-hidden="true"
+        >
+          {item.answer}
+        </div>
+
+        {isOpen && (
+          <div
+            className="pl-[4.25rem] md:pl-[clamp(4.25rem,3.54vw,12rem)] py-2 text-[rgba(26,26,26,0.8)] text-[0.9375rem] md:text-[clamp(1.25rem,1.6667vw,5rem)] md:leading-[0.9] md:tracking-[0] font-tt-norms font-light bg-[#FFF8F5]"
+            style={reservedHeight ? { minHeight: `${reservedHeight / 16}rem` } : undefined}
+          >
+            {item.answer}
+          </div>
+        )}
+      </div>
     );
   };
 
   return (
-    <div className="w-full bg-[#FFFAF5] pt-14  ">
-      <div className=" w-[82%] mx-auto px-0">
-       <p className="flex text-[24px] justify-center text-center font-bold text-[#2A2422] font-tt-norms md:justify-start md:text-left md:text-3xl lg:text-4xl">
-  У тебя остались какие-либо вопросы?
-</p>
-        <p className="flex items-center text-[#2A2422] justify-center font-tt-norms mb-6 md:justify-start">Прочитай популярные ответы ниже</p>
-        <div className="grid md:grid-cols-2 gap-6">
-          {faqData.map((item, idx) => {
-            const isOpen = openIndices.includes(idx);
-            return (
-              <div key={idx} className="">
-                <button
-                  className={"flex items-center w-full text-left  py-3 rounded-lg transition font-medium text-[18px] font-tt-norms text-[#2A2422] "}
-                  onClick={() => handleToggle(idx)}
-                >
-                  <span className="  mr-3 flex items-center justify-center w-10 h-10 text-[#1A1A1A] text-[16px]">
-                    {isOpen ? (
-                      <span className="bg-[#FF6B35] rounded-full w-8 h-8 flex items-center justify-center">
-                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                          <path d="M6 10L12 16L18 10" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                        </svg>
-                      </span>
-                    ) : (
-                      <span className="  bg-[#FFE9D7] rounded-full w-8 h-8 flex items-center justify-center">
-                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                          <path d="M10 6L16 12L10 18" stroke="#FF6B35" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                        </svg>
-                      </span>
-                    )}
-                  </span>
-                  {item.question}
-                </button>
-                {isOpen && (
-                  <div className="  pl-12 py-2 text-[#1A1A1A] text-[15px] font-tt-norms font-light bg-[#FFF8F5]">{item.answer}</div>
-                )}
-              </div>
-            );
-          })}
+    <div className="w-full bg-[#FFFAF5] home-faq-top-gap">
+      <div className="layout-12 mx-auto pl-0 pr-0">
+        <p className="section-title-main flex justify-center text-center md:justify-start md:text-left">
+          У тебя остались какие-либо вопросы?
+        </p>
+        <p className="flex items-center text-[#2A2422] justify-center font-tt-norms home-title-gap md:justify-start font-normal text-[1.125rem] md:text-[clamp(1.5rem,1.875vw,6rem)] md:leading-[1.2] md:tracking-[0]">
+          Прочитай популярные ответы ниже
+        </p>
+
+        <div className="md:hidden space-y-6">
+          {faqData.map((item, idx) => renderFaqItem(item, idx))}
+        </div>
+
+        <div className="hidden md:flex md:items-start gap-6">
+          <div className="flex-1 space-y-6">
+            {faqData
+              .filter((_, idx) => idx % 2 === 0)
+              .map((item, colIdx) => renderFaqItem(item, colIdx * 2))}
+          </div>
+          <div className="flex-1 space-y-6">
+            {faqData
+              .filter((_, idx) => idx % 2 === 1)
+              .map((item, colIdx) => renderFaqItem(item, colIdx * 2 + 1))}
+          </div>
         </div>
       </div>
     </div>
