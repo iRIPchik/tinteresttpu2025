@@ -152,8 +152,9 @@ export default function CardSwiper({ cards }) {
       }
 
       const viewportWidth = viewportRef.current?.clientWidth || 0;
+      const trackNode = trackRef.current;
       const cardCount = cards?.length || 0;
-      if (!viewportWidth || !cardCount) return;
+      if (!viewportWidth || !cardCount || !trackNode) return;
 
       const viewportScale = window.innerWidth / designViewportWidth;
       let nextGap = designGap * viewportScale;
@@ -178,9 +179,7 @@ export default function CardSwiper({ cards }) {
       setCardWidth(nextCardWidth);
       setCardHeight(nextCardHeight);
       setTrackGap(nextGap);
-      if (trackRef.current) {
-        trackRef.current.style.width = `${totalTrackWidth / 16}rem`;
-      }
+      trackNode.style.width = `${totalTrackWidth / 16}rem`;
 
       if (nextMaxScroll <= 0) unlock();
       applyProgress();
@@ -312,16 +311,22 @@ export default function CardSwiper({ cards }) {
       }
 
       lastScrollYRef.current = window.scrollY;
-      lastTopRef.current = (titleWrapRef.current?.getBoundingClientRect().top ?? sectionRef.current.getBoundingClientRect().top);
+      lastTopRef.current = getCurrentTop();
     };
 
     const onScroll = () => {
       runScrollFallback();
     };
 
+    const getCurrentTop = () => {
+      const titleTop = titleWrapRef.current?.getBoundingClientRect().top;
+      if (typeof titleTop === 'number') return titleTop;
+      return sectionRef.current?.getBoundingClientRect().top ?? 0;
+    };
+
     measure();
     lastScrollYRef.current = window.scrollY;
-    lastTopRef.current = (titleWrapRef.current?.getBoundingClientRect().top ?? sectionRef.current.getBoundingClientRect().top);
+    lastTopRef.current = getCurrentTop();
     window.addEventListener('resize', measure);
     window.addEventListener('load', measure);
     window.addEventListener('wheel', onWheel, { passive: false });
@@ -341,26 +346,26 @@ export default function CardSwiper({ cards }) {
 
   if (isMobile) {
     return (
-      <section className="relative bg-[#FFFAF5] py-10">
-        <div className="layout-12 mx-auto mb-8">
-          <h3 className="flex items-center justify-center text-[1.5rem] md:text-[clamp(2rem,2.2vw,3.125rem)] font-bold text-[#2A2422] font-tt-norms leading-none">
+      <section className="relative bg-[#FFFAF5] pt-0 pb-0">
+        <div className="layout-12 mx-auto mb-[clamp(0.625rem,3.0556vw,0.875rem)]">
+          <h3 className="flex items-center justify-center text-[clamp(1.125rem,5.5556vw,1.5rem)] md:text-[clamp(1.5rem,2.2vw,3.125rem)] font-bold text-[#2A2422] font-tt-norms leading-normal tracking-[0]">
             {sectionTitle}
           </h3>
         </div>
-        <div className="layout-12 mx-auto flex flex-col gap-6">
+        <div className="layout-12 mx-auto flex flex-col items-center gap-[clamp(0.375rem,1.9444vw,0.5625rem)]">
           {cards.map((card) => (
             <div
               key={card.id}
-              className="flex flex-col items-center rounded-2xl border-2 border-[#FF6B35] bg-[#FFFAF5] p-6 shadow-sm"
+              className="flex flex-col items-center w-[clamp(13.625rem,65vw,15rem)] h-[clamp(16.375rem,78.0833vw,18.25rem)] rounded-[clamp(0.25rem,1.3917vw,0.5rem)] border-2 border-[#FF6B35] bg-[#FFFAF5] px-[clamp(0.875rem,4.3833vw,1.125rem)] pt-[clamp(1.25rem,6.4889vw,1.75rem)] pb-[clamp(1.25rem,6.4889vw,1.75rem)] shadow-sm"
             >
-              <div className="mb-4 flex h-full w-full items-center justify-center">
+              <div className="mb-[clamp(0.875rem,4.5917vw,1.25rem)] flex w-full items-center justify-center">
                 <img
                   src={card.img}
                   alt={card.text}
-                  className="pointer-events-none max-h-full max-w-full object-contain"
+                  className="pointer-events-none w-full h-[clamp(10.5rem,52.7333vw,12.5rem)] object-contain"
                 />
               </div>
-              <p className="whitespace-pre-line text-center font-tt-norms font-medium text-[#1A1A1A] text-[1.125rem] leading-tight tracking-[0.0125rem] md:text-[clamp(1.375rem,1.67vw,4.25rem)] md:leading-[0.95]">
+              <p className="m-0 w-full whitespace-pre-line text-left font-tt-norms font-medium text-[#1A1A1A] text-[clamp(0.875rem,4.4444vw,1rem)] leading-[0.9] tracking-[0.00625rem]">
                 {card.text}
               </p>
             </div>
@@ -402,7 +407,7 @@ export default function CardSwiper({ cards }) {
                       className="pointer-events-none max-h-[100%] w-full object-contain"
                     />
                   </div>
-                  <p className="w-full whitespace-pre-line font-tt-norms font-medium text-[#1A1A1A] text-[1.125rem] leading-tight tracking-[0.0125rem] md:text-[clamp(1.375rem,1.67vw,4.25rem)] md:leading-[0.95] md:tracking-[0.0125rem]">
+                  <p className="w-full whitespace-pre-line font-tt-norms font-medium text-[#1A1A1A] text-[clamp(0.875rem,1.35vw,1.375rem)] lg:text-[clamp(1rem,1.35vw,2rem)] leading-tight lg:leading-[1] tracking-[0.0125rem]">
                     {card.text}
                   </p>
                 </div>

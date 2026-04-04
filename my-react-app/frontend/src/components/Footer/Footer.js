@@ -65,13 +65,13 @@ function Footer() {
             </div>
             <div className="footer__socials">
               <a href="#" className="icon-link" aria-label="VK">
-                <img src={vk} alt="VK" width={40} height={40} />
+                <img src={vk} alt="VK" />
               </a>
               <a href="#" className="icon-link" aria-label="Telegram">
-                <img src={tg} alt="TG" width={40} height={40} />
+                <img src={tg} alt="TG" />
               </a>
               <a href="#" className="icon-link" aria-label="Одноклассники">
-                <img src={ok} alt="OK" width={40} height={40} />
+                <img src={ok} alt="OK" />
               </a>
             </div>
           </div>
@@ -82,13 +82,13 @@ function Footer() {
 
           <div className="footer__socials footer__socials--desktop">
             <a href="#" className="icon-link" aria-label="VK">
-              <img src={vk} alt="VK" width={40} height={40} />
+              <img src={vk} alt="VK" />
             </a>
             <a href="#" className="icon-link" aria-label="Telegram">
-              <img src={tg} alt="TG" width={40} height={40} />
+              <img src={tg} alt="TG" />
             </a>
             <a href="#" className="icon-link" aria-label="Одноклассники">
-              <img src={ok} alt="OK" width={40} height={40} />
+              <img src={ok} alt="OK" />
             </a>
           </div>
         </div>

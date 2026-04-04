@@ -54,7 +54,7 @@ function Header() {
               <svg xmlns="http://www.w3.org/2000/svg" fill="currentColor" className="bi bi-person app-header__icon shrink-0" viewBox="2 2 12 12">
                 <path d="M8 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6m2-3a2 2 0 1 1-4 0 2 2 0 0 1 4 0m4 8c0 1-1 1-1 1H3s-1 0-1-1 1-4 6-4 6 3 6 4m-1-.004c-.001-.246-.154-.986-.832-1.664C11.516 10.68 10.289 10 8 10s-3.516.68-4.168 1.332c-.678.678-.83 1.418-.832 1.664z" />
               </svg>
-              <span className="app-header__login-text text-[#2A2422] font-tt-norms font-medium leading-none hidden lg:inline">Вход</span>
+              <span className="app-header__login-text text-[#2A2422] font-tt-norms font-medium leading-none">Вход</span>
             </div>
           </a>
         </div>
@@ -63,10 +63,10 @@ function Header() {
       {isMenuOpen && (
         <div className="absolute top-full left-0 w-full bg-[#FFFAF5] shadow-md z-50 lg:hidden">
           <div className="layout-12 mx-auto py-4 pl-4 pr-4 flex flex-col gap-4">
-            <a className="text-[#2A2422] text-lg font-tt-norms font-medium py-2" href="/chats">Чаты</a>
-            <a className="text-[#2A2422] text-lg font-tt-norms font-medium py-2" href="/feed">Лента</a>
-            <a className="text-[#2A2422] text-lg font-tt-norms font-medium py-2" href="/sympathies">Симпатии</a>
-            <a className="text-[#2A2422] text-lg font-tt-norms font-medium py-2" href="/search">Поиск</a>
+            <a className="text-[#2A2422] text-[clamp(1rem,4vw,1.125rem)] font-tt-norms font-medium py-2" href="/chats">Чаты</a>
+            <a className="text-[#2A2422] text-[clamp(1rem,4vw,1.125rem)] font-tt-norms font-medium py-2" href="/feed">Лента</a>
+            <a className="text-[#2A2422] text-[clamp(1rem,4vw,1.125rem)] font-tt-norms font-medium py-2" href="/sympathies">Симпатии</a>
+            <a className="text-[#2A2422] text-[clamp(1rem,4vw,1.125rem)] font-tt-norms font-medium py-2" href="/search">Поиск</a>
           </div>
         </div>
       )}
