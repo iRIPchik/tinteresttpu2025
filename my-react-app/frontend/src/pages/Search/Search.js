@@ -6,7 +6,21 @@ import Header_Search from '../../components/Header_Search';
 import { resolveAvatarThumbUrl, withAvatarFallback } from '../../utils/avatar';
 import { API_BASE } from '../../config';
 
-const PAGE_SIZE = 16;
+const GRID_ROWS_PER_PAGE = 4;
+const SEARCH_GRID_BREAKPOINTS = {
+  mobile: 767.84,
+  twoCols: 959.98,
+  threeCols: 1279.98,
+  fourCols: 1679.98
+};
+
+function getSearchGridColumns(width) {
+  if (width <= SEARCH_GRID_BREAKPOINTS.mobile) return 1;
+  if (width <= SEARCH_GRID_BREAKPOINTS.twoCols) return 2;
+  if (width <= SEARCH_GRID_BREAKPOINTS.threeCols) return 3;
+  if (width <= SEARCH_GRID_BREAKPOINTS.fourCols) return 4;
+  return 5;
+}
 
 const INTERESTS_MAP = {
   'путешествия': 101,
@@ -22,12 +36,16 @@ const INTERESTS_MAP = {
 function Search() {
   const navigate = useNavigate();
   const [items, setItems] = useState([]);
+  const [likeAnimations, setLikeAnimations] = useState({});
   const [searchInput, setSearchInput] = useState('');
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState('');
   const [nextCursor, setNextCursor] = useState(null);
   const [hasMore, setHasMore] = useState(false);
+  const [gridColumns, setGridColumns] = useState(() => (
+    typeof window === 'undefined' ? 5 : getSearchGridColumns(window.innerWidth)
+  ));
   
   // Filter states
   const [filterMode, setFilterMode] = useState('search'); // 'search' | 'city' | 'age' | 'hobby' | 'profession'
@@ -48,6 +66,16 @@ function Search() {
     return () => {
       document.removeEventListener("mousedown", handleClickOutside);
     };
+  }, []);
+
+  useEffect(() => {
+    function updateGridColumns() {
+      setGridColumns(getSearchGridColumns(window.innerWidth));
+    }
+
+    updateGridColumns();
+    window.addEventListener('resize', updateGridColumns);
+    return () => window.removeEventListener('resize', updateGridColumns);
   }, []);
 
   const getPlaceholder = () => {
@@ -72,6 +100,8 @@ function Search() {
     return merged;
   };
 
+  const pageSize = gridColumns * GRID_ROWS_PER_PAGE;
+
   const fetchPage = useCallback(async ({ query = '', mode = 'search', cursor = null, append = false }) => {
     const token = localStorage.getItem('token');
     if (!token) {
@@ -80,7 +110,7 @@ function Search() {
     }
 
     const q = query ? query.trim() : '';
-    const params = new URLSearchParams({ count: String(PAGE_SIZE) });
+    const params = new URLSearchParams({ count: String(pageSize) });
     if (cursor) params.set('cursor', cursor);
 
     if (q) {
@@ -156,7 +186,7 @@ function Search() {
         setLoading(false);
       }
     }
-  }, []);
+  }, [pageSize]);
 
   const load = useCallback((query) => {
     const q = query ? query.trim() : '';
@@ -179,8 +209,10 @@ function Search() {
   }, [fetchPage, hasMore, loading, loadingMore, nextCursor]);
 
   useEffect(() => {
-    load('');
-  }, [load]);
+    currentQueryRef.current = '';
+    currentFilterRef.current = 'search';
+    fetchPage({ query: '', mode: 'search', cursor: null, append: false });
+  }, [fetchPage]);
 
   useEffect(() => {
     const node = loadMoreRef.current;
@@ -214,6 +246,19 @@ function Search() {
         window.location.href = '/log_in';
         return;
     }
+
+    const currentItem = items.find((item) => item.id === userId);
+    if (!currentItem) return;
+
+    const nextLiked = !currentItem.likedByMe;
+
+    setItems((prev) => prev.map((item) => (
+      item.id === userId ? { ...item, likedByMe: nextLiked } : item
+    )));
+    setLikeAnimations((prev) => ({
+      ...prev,
+      [userId]: nextLiked ? 'like' : 'unlike'
+    }));
     
     try {
         const resp = await fetch(`${API_BASE}/api/Likes/like/${userId}`, {
@@ -227,27 +272,35 @@ function Search() {
         return;
         }
     
-        if (!resp.ok) return;
+        if (!resp.ok) {
+          throw new Error('like failed');
+        }
         const data = await resp.json();
     
         if (data && typeof data.liked === 'boolean') {
-        setItems((prev) => prev.map((item) => (
+          setItems((prev) => prev.map((item) => (
             item.id === userId ? { ...item, likedByMe: data.liked } : item
-        )));
+          )));
         }
     } catch (e) {
-        // ignore
+        setItems((prev) => prev.map((item) => (
+          item.id === userId ? { ...item, likedByMe: currentItem.likedByMe } : item
+        )));
+        setLikeAnimations((prev) => ({
+          ...prev,
+          [userId]: currentItem.likedByMe ? 'like' : 'unlike'
+        }));
     }
   };
 
   return (
-    <div className="bg-[#FFFBF5] min-h-screen flex flex-col font-['TT_Norms_Pro']">
+    <div className="search-page bg-[#FFFBF5] min-h-screen flex flex-col font-['TT_Norms_Pro']">
       <Header_Search />
 
-      <main className="flex-grow w-full px-2 md:px-0 md:max-w-[82%] mx-auto">
+      <main className="search-page__main flex-grow mx-auto">
         {/* Back Button */}
-        <div className="md:mt-0">
-          <button onClick={() => navigate(-1)} className="text-[#645D59] text-[16px] flex items-center gap-2 hover:text-[#FF6B35] transition w-fit bg-transparent border-none cursor-pointer">
+        <div className="search-page__back md:mt-0">
+          <button onClick={() => navigate(-1)} className="search-page__back-button">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" className="rotate-0">
                       <path d="M19 12H5M5 12L12 19M5 12L12 5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
                 </svg>
@@ -256,56 +309,55 @@ function Search() {
         </div>
 
         {/* Search Bar */}
-        <div className="w-full max-w-[1100px] mb-4 relative z-10">
-          <div className="bg-white rounded-[12px] h-[50px] md:h-[60px] flex items-center px-2 md:px-4 shadow-sm border border-[#E5E5E5] w-full">
-            <i className="bi bi-search text-[#808080] text-[16px] mr-2 md:mr-4 ml-1 md:ml-0 flex-shrink-0"></i>
+        <div className="search-page__search relative z-10">
+          <div className="search-page__search-inner bg-white flex items-center border border-[#BDBDBD] w-full">
+            <i className="search-page__search-icon bi bi-search text-[rgba(42,36,34,0.5)] flex-shrink-0"></i>
             <input
               type="text"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
               onKeyDown={handleKeyDown}
               placeholder={getPlaceholder()}
-              className="flex-grow h-full outline-none text-[#1A1A1A] text-[14px] md:text-[16px] font-tt-norms placeholder-[#808080] min-w-0"
+              className="search-page__input flex-grow h-full outline-none font-tt-norms min-w-0"
             />
             
             {/* Filter Button */}
-            <div className="relative flex-shrink-0" ref={filterMenuRef}>
+            <div className="search-page__filter-wrap" ref={filterMenuRef}>
                 <button 
-                  className={`mr-1 md:mr-4 w-[38px] h-[38px] rounded-full border-2 border-[#FF6B35] flex items-center justify-center hover:bg-orange-50 transition-colors ${showFilterMenu ? 'bg-orange-50' : 'bg-white'}`}
+                  className={`search-page__filter rounded-full border-2 border-[#FF6B35] flex items-center justify-center hover:bg-orange-50 transition-colors ${showFilterMenu ? 'bg-orange-50' : 'bg-white'}`}
                   onClick={() => setShowFilterMenu(!showFilterMenu)}
                 >
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <path d="M6 4V14" stroke="#1A1A1A" strokeWidth="1" strokeLinecap="round"/>
-                    <path d="M6 18V20" stroke="#1A1A1A" strokeWidth="1" strokeLinecap="round"/>
-                    <circle cx="6" cy="16" r="2" stroke="#1A1A1A" strokeWidth="1"/>
+                  <svg className="search-page__filter-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M6 4V14" stroke="#2A2422" strokeWidth="1" strokeLinecap="round"/>
+                    <path d="M6 18V20" stroke="#2A2422" strokeWidth="1" strokeLinecap="round"/>
+                    <circle cx="6" cy="16" r="2" stroke="#2A2422" strokeWidth="1"/>
                     
-                    <path d="M12 4V6" stroke="#1A1A1A" strokeWidth="1" strokeLinecap="round"/>
-                    <path d="M12 10V20" stroke="#1A1A1A" strokeWidth="1" strokeLinecap="round"/>
-                    <circle cx="12" cy="8" r="2" stroke="#1A1A1A" strokeWidth="1"/>
-                    <path d="M18 4V14" stroke="#1A1A1A" strokeWidth="1" strokeLinecap="round"/>
-                    <path d="M18 18V20" stroke="#1A1A1A" strokeWidth="1" strokeLinecap="round"/>
-                    <circle cx="18" cy="16" r="2" stroke="#1A1A1A" strokeWidth="1"/>
+                    <path d="M12 4V6" stroke="#2A2422" strokeWidth="1" strokeLinecap="round"/>
+                    <path d="M12 10V20" stroke="#2A2422" strokeWidth="1" strokeLinecap="round"/>
+                    <circle cx="12" cy="8" r="2" stroke="#2A2422" strokeWidth="1"/>
+                    <path d="M18 4V14" stroke="#2A2422" strokeWidth="1" strokeLinecap="round"/>
+                    <path d="M18 18V20" stroke="#2A2422" strokeWidth="1" strokeLinecap="round"/>
+                    <circle cx="18" cy="16" r="2" stroke="#2A2422" strokeWidth="1"/>
                   </svg>
                 </button>
                 
                 {/* Filter Popup Menu */}
                 {showFilterMenu && (
-                  <div className="absolute top-full right-0 mt-2 w-[220px] bg-white rounded-xl shadow-[0_4px_20px_rgba(0,0,0,0.1)] py-2 z-50 animate-in fade-in zoom-in-95 duration-200 border border-[#E5E5E5] text-left">
-                    <div className="flex flex-col">
+                  <div className="search-page__filter-menu text-left">
+                    <div className="search-page__filter-options">
                          {[
                            { key: 'city', label: 'По городу' },
                            { key: 'age', label: 'По возрасту' },
+                           { key: 'hobby', label: 'По хобби' },
                            { key: 'profession', label: 'По профессии' }
                          ].map(opt => (
-                           <label key={opt.key} className="flex items-center gap-3 px-4 py-2 hover:bg-gray-50 cursor-pointer">
-                              <div className="relative w-[13px] h-[13px] flex-shrink-0">
-                                <input 
-                                  type="radio" 
-                                  name="filter" 
-                                  className="absolute inset-0 opacity-0 cursor-pointer z-10"
-                                  checked={filterMode === opt.key}
-                                  onChange={() => { setFilterMode(opt.key); setShowFilterMenu(false); }}
-                                />
+                           <button
+                              key={opt.key}
+                              type="button"
+                              className="search-page__filter-option"
+                              onClick={() => setFilterMode(opt.key)}
+                            >
+                              <div className="search-page__filter-radio">
                                 {filterMode === opt.key ? (
                                   <svg width="13" height="13" viewBox="0 0 13 13" fill="none" xmlns="http://www.w3.org/2000/svg" style={{ overflow: 'visible' }}>
                                     <circle cx="6.5" cy="6.5" r="4.8" stroke="#FF6B35" strokeWidth="3"/>
@@ -317,40 +369,15 @@ function Search() {
                                    </svg>
                                 )}
                               </div>
-                              <span className="text-[#1A1A1A] text-[15px] font-tt-norms">{opt.label}</span>
-                           </label>
+                              <span className="search-page__filter-option-text">{opt.label}</span>
+                           </button>
                          ))}
-                         
-                         <div className="h-px bg-gray-100 my-1 mx-2"></div>
-                         
-                         <label className="flex items-center gap-3 px-4 py-2 hover:bg-gray-50 cursor-pointer">
-                            <div className="relative w-[13px] h-[13px] flex-shrink-0">
-                                <input 
-                                  type="radio" 
-                                  name="filter" 
-                                  className="absolute inset-0 opacity-0 cursor-pointer z-10"
-                                  checked={filterMode === 'search'}
-                                  onChange={() => { setFilterMode('search'); setShowFilterMenu(false); }}
-                                />
-                                {filterMode === 'search' ? (
-                                  <svg width="13" height="13" viewBox="0 0 13 13" fill="none" xmlns="http://www.w3.org/2000/svg" style={{ overflow: 'visible' }}>
-                                    <circle cx="6.5" cy="6.5" r="4.8" stroke="#FF6B35" strokeWidth="3"/>
-                                    <circle cx="6.5" cy="6.5" r="2" fill="#FF6B35"/>
-                                  </svg>
-                                ) : (
-                                   <svg width="13" height="13" viewBox="0 0 13 13" fill="none" xmlns="http://www.w3.org/2000/svg" style={{ overflow: 'visible' }}>
-                                    <circle cx="6.5" cy="6.5" r="5.3" stroke="#C2C2C2" strokeWidth="2"/>
-                                   </svg>
-                                )}
-                            </div>
-                            <span className="text-[#1A1A1A] text-[15px] font-tt-norms text-gray-500">Сбросить (по имени)</span>
-                         </label>
                     </div>
                   </div>
                 )}
             </div>
 
-            <button className="bg-[#FF6B35] text-white px-2 md:px-8 py-2 rounded-[8px] font-tt-norms font-medium text-[13px] md:text-[16px] hover:bg-[#e55a2b] transition-colors flex-shrink-0 ml-1 md:ml-2" onClick={handleSearch}>
+            <button className="search-page__submit bg-[#FF6B35] hover:bg-[#e55a2b] transition-colors flex-shrink-0" onClick={handleSearch}>
               Поиск
             </button>
           </div>
@@ -369,7 +396,7 @@ function Search() {
         )}
 
         {!loading && !error && items.length > 0 && (
-          <div className="w-full max-w-[1100px] grid grid-cols-1 justify-items-center md:justify-items-stretch md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-3 md:gap-6 mb-20">
+          <div className="search-page__grid grid">
             {items.map(user => {
               const fullNameForAlt = [user.firstName, user.lastName].filter(Boolean).join(' ') || user.nickname || 'Без имени';
               const username = user.nickname ? (user.nickname.startsWith('@') ? user.nickname : '@' + user.nickname) : '';
@@ -381,9 +408,9 @@ function Search() {
               if (user.jobTitle) detailsParts.push(user.jobTitle);
               
               return (
-                <div key={user.id} className="bg-[#FAFAFA] rounded-[20px] md:rounded-[30px] overflow-hidden shadow-sm flex flex-col h-full group hover:shadow-md transition-shadow w-full max-w-[240px] md:max-w-none">
+                <div key={user.id} className="search-page__card bg-[#FAFAFA] overflow-hidden flex flex-col group transition-shadow w-full">
                   {/* Photo */}
-                  <div className="w-full aspect-square overflow-hidden relative bg-[#EAEAEA] m-4 md:m-4  rounded-md max-w-[calc(100%-16px)] md:max-w-[calc(100%-32px)]">
+                  <div className="search-page__photo aspect-square overflow-hidden relative bg-[#EAEAEA]">
                     <img
                       src={resolveAvatarThumbUrl(user.avatarUrl, 512, 'cover')}
                       onError={withAvatarFallback()}
@@ -395,29 +422,29 @@ function Search() {
                     />
                   </div>
 
-                  <div className="px-2 md:px-5 pb-2 md:pb-5 flex flex-col flex-grow items-start text-left">
+                  <div className="search-page__card-body flex flex-col flex-grow items-start text-left">
                      {/* Name */}
-                     <div className="text-[#1A1A1A] text-[16px] md:text-[20px] font-tt-norms font-bold leading-tight w-full break-words">
+                     <div className="search-page__name w-full break-words">
                        {user.firstName && <div>{user.firstName}</div>}
                        {user.lastName && <div>{user.lastName}</div>}
                        {(!user.firstName && !user.lastName) && (user.nickname || 'Без имени')}
                      </div>
 
                      {username && (
-                        <div className="text-[#1A1A1A] text-[13px] font-medium mb-2 w-full truncate" title={username}>{username}</div>
+                        <div className="search-page__username w-full truncate" title={username}>{username}</div>
                      )}
                      
                      {/* Details */}
-                     <p className="text-[#1A1A1A] text-[13px] font-medium leading-snug mb-4 flex-grow opacity-90">
+                     <p className="search-page__details flex-grow opacity-90">
                          {detailsParts.join(', ')}
                      </p>
 
                      {/* Bottom Icons Row */}
-                     <div className="mt-auto flex items-center justify-between pt-2 w-full">
-                          <div className="flex items-center gap-4">
+                     <div className="search-page__card-bottom flex items-center justify-between w-full">
+                          <div className="search-page__stats">
                               {/* Friends/Person Icon */}
-                              <div className="flex items-center gap-1.5 text-[#FF6B35]">
-                                 <svg width="23" height="23" viewBox="0 0 23 23" fill="none" xmlns="http://www.w3.org/2000/svg">
+                              <div className="search-page__stat">
+                                 <svg className="search-page__stat-icon translate-y-[0.5px]" viewBox="0 0 23 23" fill="none" xmlns="http://www.w3.org/2000/svg">
                                     <mask id="mask0_1836_3811" style={{ maskType: 'alpha' }} maskUnits="userSpaceOnUse" x="0" y="-1" width="23" height="24">
                                        <rect y="-0.00012207" width="22.7234" height="22.7234" fill="#D9D9D9"/>
                                     </mask>
@@ -426,12 +453,12 @@ function Search() {
                                     </g>
                                  </svg>
 
-                                 <span className="text-[14px] font-bold text-[#1A1A1A]">{user.friendsCount || 0}</span>
+                                 <span className="search-page__stat-count">{user.friendsCount || 0}</span>
                               </div>
                               
                               {/* Photos/Images Icon */}
-                              <div className="flex items-center gap-1.5 text-[#FF6B35]">
-                                 <svg width="23" height="23" viewBox="0 0 23 23" fill="none" xmlns="http://www.w3.org/2000/svg">
+                              <div className="search-page__stat">
+                                 <svg className="search-page__stat-icon" viewBox="0 0 23 23" fill="none" xmlns="http://www.w3.org/2000/svg">
                                     <mask id="mask0_1836_3816" style={{ maskType: 'alpha' }} maskUnits="userSpaceOnUse" x="0" y="-1" width="23" height="24">
                                        <rect y="-0.00012207" width="22.7234" height="22.7234" fill="#D9D9D9"/>
                                     </mask>
@@ -440,17 +467,37 @@ function Search() {
 </g>
 </svg>
 
-                                 <span className="text-[14px] font-bold text-[#1A1A1A]">{user.photosCount || 1}</span>
+                                 <span className="search-page__stat-count">{user.photosCount || 1}</span>
                               </div>
                           </div>
                           
                           {/* Like Heart */}
                           <button 
-                             className="bg-transparent border-none cursor-pointer hover:scale-110 transition-transform active:scale-95 flex items-center"
+                             className={`search-page__like-button bg-transparent border-none cursor-pointer flex items-center ${
+                               likeAnimations[user.id] ? `is-${likeAnimations[user.id]}` : ''
+                             }`}
                              onClick={() => toggleLike(user.id)}
+                             onAnimationEnd={() => {
+                               setLikeAnimations((prev) => {
+                                 if (!prev[user.id]) return prev;
+                                 const next = { ...prev };
+                                 delete next[user.id];
+                                 return next;
+                               });
+                             }}
                           >
-                              <svg width="23" height="21" viewBox="0 0 23 21" fill="none" xmlns="http://www.w3.org/2000/svg">
-<path d="M10.7627 2.39844C8.05366 -0.274822 3.20222 0.704711 1.47559 3.94141C0.645736 5.49712 0.503029 7.67294 1.9209 10.3584C3.3114 12.9919 6.20149 16.0907 11.3613 19.4346C16.5208 16.0912 19.4113 12.9928 20.8018 10.3594C22.2196 7.67408 22.0759 5.49819 21.2461 3.94238C19.5195 0.705388 14.669 -0.274697 11.96 2.39844L11.3613 2.98828L10.7627 2.39844Z" stroke="#FF6B35" strokeWidth="1.70426" fill={user.likedByMe ? "#FF6B35" : "none"}/>
+                              <svg className="search-page__like-icon" width="23" height="21" viewBox="0 0 23 21" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path
+  className={`search-page__like-fill ${user.likedByMe ? 'is-filled' : ''}`}
+  d="M10.7627 2.39844C8.05366 -0.274822 3.20222 0.704711 1.47559 3.94141C0.645736 5.49712 0.503029 7.67294 1.9209 10.3584C3.3114 12.9919 6.20149 16.0907 11.3613 19.4346C16.5208 16.0912 19.4113 12.9928 20.8018 10.3594C22.2196 7.67408 22.0759 5.49819 21.2461 3.94238C19.5195 0.705388 14.669 -0.274697 11.96 2.39844L11.3613 2.98828L10.7627 2.39844Z"
+  fill="#FF6B35"
+/>
+<path
+  d="M10.7627 2.39844C8.05366 -0.274822 3.20222 0.704711 1.47559 3.94141C0.645736 5.49712 0.503029 7.67294 1.9209 10.3584C3.3114 12.9919 6.20149 16.0907 11.3613 19.4346C16.5208 16.0912 19.4113 12.9928 20.8018 10.3594C22.2196 7.67408 22.0759 5.49819 21.2461 3.94238C19.5195 0.705388 14.669 -0.274697 11.96 2.39844L11.3613 2.98828L10.7627 2.39844Z"
+  stroke="#FF6B35"
+  strokeWidth="1.70426"
+  fill="none"
+/>
 </svg>
 
                           </button>

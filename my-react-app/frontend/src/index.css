@@ -37,6 +37,22 @@ body {
   font-display: swap;
 }
 
+@font-face {
+  font-family: 'TT Norms Pro';
+  src: url('./fonts/TT Norms Pro v3.300/TTF/TTNormsPro-Black.ttf') format('truetype');
+  font-weight: 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'TT Norms Pro';
+  src: url('./fonts/TT Norms Pro v3.300/TTF/TTNormsPro-ExtraBlack.ttf') format('truetype');
+  font-weight: 950;
+  font-style: normal;
+  font-display: swap;
+}
+
 /* font-normal или без указания → TTNormsPro-Regular.ttf (400)
 
 font-medium → TTNormsPro-Medium.ttf (500)

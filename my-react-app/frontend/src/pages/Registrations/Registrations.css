@@ -1,0 +1,274 @@
+.registration-page {
+  --registration-scale-width: min(100vw, 2560px);
+  --registration-form-width: clamp(20.5rem, calc(var(--registration-scale-width) * 466 / 1920), 38.8333rem);
+  --registration-column-gap: clamp(1rem, calc(var(--registration-scale-width) * 33 / 1920), 2.75rem);
+  --registration-main-pad-top: clamp(2rem, calc(var(--registration-scale-width) * 68 / 1920), 5.6667rem);
+  --registration-main-pad-bottom: clamp(1.5rem, calc(var(--registration-scale-width) * 40 / 1920), 3.3333rem);
+  --registration-title-size: clamp(2rem, calc(var(--registration-scale-width) * 50 / 1920), 4.1667rem);
+  --registration-title-gap: clamp(1.375rem, calc(var(--registration-scale-width) * 26 / 1920), 2.1667rem);
+  --registration-block-gap: clamp(1rem, calc(var(--registration-scale-width) * 27 / 1920), 2.25rem);
+  --registration-field-gap: clamp(0.375rem, calc(var(--registration-scale-width) * 8 / 1920), 0.6667rem);
+  --registration-label-size: clamp(0.875rem, calc(var(--registration-scale-width) * 18 / 1920), 1.5rem);
+  --registration-note-size: clamp(0.625rem, calc(var(--registration-scale-width) * 12 / 1920), 1rem);
+  --registration-input-height: clamp(2.875rem, calc(var(--registration-scale-width) * 53 / 1920), 4.4167rem);
+  --registration-input-radius: clamp(0.5rem, calc(var(--registration-scale-width) * 10 / 1920), 0.8333rem);
+  --registration-input-pad-x: clamp(0.875rem, calc(var(--registration-scale-width) * 16 / 1920), 1.3333rem);
+  --registration-input-font-size: clamp(0.875rem, calc(var(--registration-scale-width) * 16 / 1920), 1.3333rem);
+  --registration-submit-height: clamp(3rem, calc(var(--registration-scale-width) * 66 / 1920), 5.5rem);
+  --registration-submit-size: clamp(1.125rem, calc(var(--registration-scale-width) * 24 / 1920), 2rem);
+  --registration-login-gap: clamp(1.75rem, calc(var(--registration-scale-width) * 34 / 1920), 2.8333rem);
+  --registration-login-size: clamp(1rem, calc(var(--registration-scale-width) * 24 / 1920), 2rem);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: #fffaf5;
+}
+
+.registration-main {
+  flex: 1;
+  width: 100%;
+  max-width: 160rem;
+  margin: 0 auto;
+  padding: var(--registration-main-pad-top) clamp(1rem, calc(var(--registration-scale-width) * 24 / 1920), 2rem) var(--registration-main-pad-bottom);
+}
+
+.registration-title {
+  margin: 0;
+  text-align: center;
+  font-family: var(--font-family-base);
+  font-size: var(--registration-title-size);
+  font-weight: var(--font-weight-bold);
+  line-height: 1;
+  letter-spacing: 0;
+  color: var(--color-text-main);
+}
+
+.registration-form-wrap {
+  width: 100%;
+  max-width: var(--registration-form-width);
+  margin: var(--registration-title-gap) auto 0;
+}
+
+.registration-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--registration-block-gap);
+}
+
+.registration-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--registration-column-gap);
+}
+
+.registration-field-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--registration-field-gap);
+  min-width: 0;
+}
+
+.registration-label {
+  margin: 0;
+  font-family: var(--font-family-base);
+  font-size: var(--registration-label-size);
+  font-weight: var(--font-weight-medium);
+  line-height: 1.4;
+  letter-spacing: 0;
+  color: var(--color-text-strong);
+}
+
+.registration-pass-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.registration-pass-note {
+  flex-shrink: 0;
+  font-family: var(--font-family-base);
+  font-size: var(--registration-note-size);
+  font-weight: var(--font-weight-regular);
+  line-height: 1;
+  letter-spacing: 0;
+  color: rgba(26, 26, 26, 0.8);
+}
+
+.registration-input-wrap {
+  position: relative;
+}
+
+.registration-input {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  height: var(--registration-input-height);
+  border: 1px solid var(--color-border);
+  border-radius: var(--registration-input-radius);
+  background: #fff;
+  padding: 0 var(--registration-input-pad-x);
+  font-family: "PF Highway Sans Pro", var(--font-family-base);
+  font-size: var(--registration-input-font-size);
+  font-weight: var(--font-weight-regular);
+  line-height: 1.4;
+  letter-spacing: 0.0125rem;
+  color: var(--color-text-strong);
+  outline: none;
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.registration-input::placeholder {
+  color: rgba(26, 26, 26, 0.5);
+  opacity: 1;
+}
+
+.registration-input:focus-visible {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 1px var(--color-primary);
+}
+
+.registration-input--pass {
+  padding-right: clamp(2.75rem, calc(var(--registration-scale-width) * 48 / 1920), 4rem);
+}
+
+.registration-pass-toggle {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: clamp(2.5rem, calc(var(--registration-scale-width) * 44 / 1920), 3.6667rem);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  background: transparent;
+  color: var(--color-border);
+  cursor: pointer;
+}
+
+.registration-pass-toggle:hover {
+  color: var(--color-primary);
+}
+
+.registration-error {
+  margin: 0;
+  text-align: center;
+  color: #dc2626;
+  font-family: var(--font-family-base);
+  font-size: clamp(0.8125rem, calc(var(--registration-scale-width) * 14 / 1920), 1.1667rem);
+  line-height: 1.3;
+}
+
+.registration-submit {
+  width: 100%;
+  height: var(--registration-submit-height);
+  border: 0;
+  border-radius: var(--registration-input-radius);
+  background: var(--color-primary);
+  color: #fffaf5;
+  font-family: var(--font-family-base);
+  font-size: var(--registration-submit-size);
+  font-weight: var(--font-weight-medium);
+  line-height: 1;
+  letter-spacing: 0;
+  cursor: pointer;
+  transition: background-color 160ms ease, transform 120ms ease;
+}
+
+.registration-submit:hover {
+  background: #ea5f2e;
+}
+
+.registration-submit:active {
+  transform: translateY(0.0625rem);
+}
+
+.registration-submit:focus-visible {
+  outline: 0.125rem solid var(--color-accent);
+  outline-offset: 0.125rem;
+}
+
+.registration-login-link {
+  margin: var(--registration-login-gap) 0 0;
+  text-align: center;
+  color: #9e9e9e;
+  font-family: var(--font-family-base);
+  font-size: var(--registration-login-size);
+  font-weight: var(--font-weight-regular);
+  line-height: 1;
+  letter-spacing: 0;
+}
+
+.registration-login-link a {
+  font-weight: var(--font-weight-bold);
+  color: var(--color-primary);
+  text-decoration: none;
+}
+
+.registration-login-link a:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 47.99rem) {
+  .registration-page {
+    --registration-scale-width: 100vw;
+    --registration-form-width: calc(var(--registration-scale-width) * 328 / 360);
+    --registration-title-size: calc(var(--registration-scale-width) * 20 / 360);
+    --registration-title-gap: calc(var(--registration-scale-width) * 7 / 360);
+    --registration-block-gap: calc(var(--registration-scale-width) * 14 / 360);
+    --registration-field-gap: calc(var(--registration-scale-width) * 2 / 360);
+    --registration-label-size: calc(var(--registration-scale-width) * 14 / 360);
+    --registration-note-size: calc(var(--registration-scale-width) * 11 / 360);
+    --registration-input-height: calc(var(--registration-scale-width) * 36.75 / 360);
+    --registration-input-radius: calc(var(--registration-scale-width) * 4.65 / 360);
+    --registration-input-pad-x: calc(var(--registration-scale-width) * 16 / 360);
+    --registration-input-font-size: calc(var(--registration-scale-width) * 11 / 360);
+    --registration-submit-height: calc(var(--registration-scale-width) * 28 / 360);
+    --registration-submit-size: calc(var(--registration-scale-width) * 14 / 360);
+    --registration-login-gap: calc(var(--registration-scale-width) * 18 / 360);
+    --registration-login-size: calc(var(--registration-scale-width) * 14 / 360);
+  }
+
+  .registration-main {
+    padding: calc(var(--registration-scale-width) * 44 / 360) calc(var(--registration-scale-width) * 16 / 360) calc(var(--registration-scale-width) * 28 / 360);
+  }
+
+  .registration-row {
+    grid-template-columns: 1fr;
+    row-gap: var(--registration-block-gap);
+  }
+
+  .registration-pass-head {
+    flex-wrap: wrap;
+  }
+
+  .registration-label,
+  .registration-pass-note {
+    line-height: 1;
+  }
+
+  .registration-input {
+    border-width: calc(var(--registration-scale-width) * 0.7 / 360);
+    letter-spacing: 0;
+  }
+
+  .registration-input--pass {
+    padding-right: calc(var(--registration-scale-width) * 42 / 360);
+  }
+
+  .registration-pass-toggle {
+    width: calc(var(--registration-scale-width) * 42 / 360);
+  }
+
+  .registration-pass-toggle svg {
+    width: calc(var(--registration-scale-width) * 16 / 360);
+    height: calc(var(--registration-scale-width) * 16 / 360);
+  }
+
+  .registration-submit {
+    margin-top: calc(var(--registration-scale-width) * 3 / 360);
+  }
+
+  .registration-login-link {
+    line-height: 1.2;
+  }
+}
