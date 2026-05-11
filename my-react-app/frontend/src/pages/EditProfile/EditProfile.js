@@ -414,15 +414,21 @@ function EditProfile() {
       container.style.flexWrap = 'nowrap';
       
       const children = Array.from(container.children);
+      const hadHiddenClass = children.map(c => c.classList.contains('profile-photos__item--hidden'));
+
       children.forEach(c => {
+        c.classList.remove('profile-photos__item--hidden');
         c.style.display = 'flex';
       });
 
       const widths = children.map(child => child.getBoundingClientRect().width);
 
       // Restore direct DOM override so React's virtual DOM styles take full control!
-      children.forEach(c => {
+      children.forEach((c, i) => {
         c.style.removeProperty('display');
+        if (hadHiddenClass[i]) {
+          c.classList.add('profile-photos__item--hidden');
+        }
       });
       container.style.removeProperty('flex-wrap');
 
@@ -719,7 +725,7 @@ function EditProfile() {
 
             {/* Photos */}
             <div className="edit-profile-photos-section">
-              <div className="edit-profile-photos-section__header" style={{width: headerWidth}}>
+              <div className="edit-profile-photos-section__header">
                 <h2>Фотографии</h2>
                 <button className="edit-profile-upload-photo" onClick={handleGalleryFileSelect}>
                   Загрузить фото

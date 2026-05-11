@@ -434,6 +434,35 @@ html[data-theme='dark'] .profile-page {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 107, 53, 0.3) transparent;
+}
+
+.profile-details__about p::-webkit-scrollbar,
+.profile-details__about-text::-webkit-scrollbar {
+  width: 6px;
+  background-color: transparent;
+}
+
+.profile-details__about p::-webkit-scrollbar-button,
+.profile-details__about-text::-webkit-scrollbar-button {
+  display: none !important;
+}
+
+.profile-details__about p::-webkit-scrollbar-track,
+.profile-details__about-text::-webkit-scrollbar-track {
+  background-color: transparent;
+}
+
+.profile-details__about p::-webkit-scrollbar-thumb,
+.profile-details__about-text::-webkit-scrollbar-thumb {
+  background-color: rgba(255, 107, 53, 0.3);
+  border-radius: 10px;
+}
+
+.profile-details__about p::-webkit-scrollbar-thumb:hover,
+.profile-details__about-text::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(255, 107, 53, 0.5);
 }
 
 .profile-details__about:hover p,

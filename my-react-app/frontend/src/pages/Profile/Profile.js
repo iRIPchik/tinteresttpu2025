@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import Header from '../../components/Header/Header';
 import Footer from '../../components/Footer';
@@ -13,6 +13,10 @@ function Profile() {
   const [loading, setLoading] = useState(true);
   const [friendsCount, setFriendsCount] = useState(null);
   const [showLogoutModal, setShowLogoutModal] = useState(false);
+  const [isExpanded, setIsExpanded] = useState(false);
+  const [visibleCount, setVisibleCount] = useState(5);
+  const [remainingCount, setRemainingCount] = useState(0);
+  const containerRef = useRef(null);
   const [isDarkMode, setIsDarkMode] = useState(() => {
     return document.documentElement.getAttribute('data-theme') === 'dark';
   });
@@ -90,6 +94,96 @@ function Profile() {
     navigate('/log_in');
   };
 
+  const allPhotos = (userData?.photos || []).map(p => {
+    if (typeof p === 'string') return resolveAvatarUrl(p);
+    return resolveAvatarUrl(p.url || p.Url);
+  });
+  
+  const displayPhotos = (() => {
+    const photos = allPhotos.map((url, idx) => ({ id: idx, url, isPlaceholder: false }));
+    const slots = 5;
+    if (photos.length < slots) {
+      const placeholders = Array(slots - photos.length).fill({ id: null, url: null, isPlaceholder: true });
+      return [...photos, ...placeholders];
+    }
+    return photos;
+  })();
+
+  // Dynamically measure how many items fit inside a single row of the photos container
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+
+    const measure = () => {
+      if (isExpanded) {
+        setVisibleCount(displayPhotos.length);
+        setRemainingCount(0);
+        return;
+      }
+
+      // Temporarily set flex-wrap to nowrap and display all elements to measure natural widths
+      container.style.flexWrap = 'nowrap';
+      
+      const children = Array.from(container.children);
+      const hadHiddenClass = children.map(c => c.classList.contains('profile-photos__item--hidden'));
+
+      children.forEach(c => {
+        c.classList.remove('profile-photos__item--hidden');
+        c.style.display = 'flex';
+      });
+
+      const widths = children.map(child => child.getBoundingClientRect().width);
+
+      // Restore direct DOM override so React's virtual DOM styles take full control!
+      children.forEach((c, i) => {
+        c.style.removeProperty('display');
+        if (hadHiddenClass[i]) {
+          c.classList.add('profile-photos__item--hidden');
+        }
+      });
+      container.style.removeProperty('flex-wrap');
+
+      const containerWidth = container.offsetWidth;
+      const gap = parseFloat(getComputedStyle(container).gap) || 10;
+
+      let totalWidth = 0;
+      let fitCount = 0;
+
+      for (let i = 0; i < widths.length; i++) {
+        const itemWidth = widths[i] || (containerWidth * 140 / 1920);
+        const nextWidth = totalWidth + itemWidth + (i > 0 ? gap : 0);
+        if (nextWidth <= containerWidth) {
+          totalWidth = nextWidth;
+          fitCount++;
+        } else {
+          break;
+        }
+      }
+
+      // Safe check: show at least 1 photo if some exist
+      if (fitCount === 0 && widths.length > 0) {
+        fitCount = 1;
+      }
+
+      if (fitCount < displayPhotos.length) {
+        setVisibleCount(fitCount);
+        setRemainingCount(displayPhotos.length - fitCount + 1);
+      } else {
+        setVisibleCount(displayPhotos.length);
+        setRemainingCount(0);
+      }
+    };
+
+    // Run measurement inside requestAnimationFrame to ensure DOM is ready
+    const handle = requestAnimationFrame(measure);
+
+    window.addEventListener('resize', measure);
+    return () => {
+      cancelAnimationFrame(handle);
+      window.removeEventListener('resize', measure);
+    };
+  }, [userData, isExpanded, displayPhotos]);
+
   if (loading) {
     return (
       <div className="profile-page profile-page--loading">
@@ -103,14 +197,6 @@ function Profile() {
   const birthDate = userData?.birthDate ? new Date(userData.birthDate).toLocaleDateString('ru-RU') : "";
   const username = userData?.username || userData?.nickname || "username";
   const avatarUrl = userData?.avatarUrl ? resolveAvatarUrl(userData.avatarUrl) : Foto_профиль;
-
-  const allPhotos = (userData?.photos || []).map(p => {
-    if (typeof p === 'string') return resolveAvatarUrl(p);
-    return resolveAvatarUrl(p.url || p.Url);
-  });
-  
-  const displayPhotos = allPhotos.length > 0 ? allPhotos.slice(0, 5) : Array(5).fill(null); 
-  const extraPhotosCount = Math.max(0, allPhotos.length - 5);
 
   const rawInterests = (userData?.onboarding && userData.onboarding.length > 0)
       ? userData.onboarding.flatMap(q => q.selected?.map(s => s.text) || [])
@@ -243,21 +329,37 @@ function Profile() {
 
             <div className="profile-photos-section">
               <h2>Фотографии</h2>
-              <div className="profile-photos">
-                {displayPhotos.map((p, idx) => {
-                  const isMore = idx === 4 && extraPhotosCount > 0;
-                  if (isMore) {
-                    return (
-                      <div key={idx} className="profile-photos__item profile-photos__item--more">
-                        {p ? <img src={p} alt="" /> : <div className="profile-photos__empty" style={{background: '#ffffff', width: '100%', height: '100%'}}></div>}
-                        <div className="profile-photos__film"></div>
-                        <div className="profile-photos__more">+{extraPhotosCount}</div>
-                      </div>
-                    );
-                  }
+              <div className={`profile-photos edit-profile-photos ${isExpanded ? 'edit-profile-photos--expanded' : ''}`} ref={containerRef}>
+                {displayPhotos.map((photo, idx) => {
+                  const isHidden = !isExpanded && idx >= visibleCount;
+                  const isMore = !isExpanded && idx === visibleCount - 1 && remainingCount > 0;
+                  
                   return (
-                    <div key={idx} className="profile-photos__item">
-                      {p ? <img src={p} alt="" /> : <div className="profile-photos__empty" style={{background: '#ffffff', width: '100%', height: '100%'}}></div>}
+                    <div 
+                      key={photo.id || `profile-ph-${idx}`} 
+                      className={`profile-photos__item ${photo.isPlaceholder ? 'profile-photos__item--empty' : ''} ${isMore ? 'profile-photos__item--more' : ''} ${isHidden ? 'profile-photos__item--hidden' : ''}`}
+                      onClick={() => {
+                        if (isMore) {
+                          setIsExpanded(true);
+                        }
+                      }}
+                      style={{
+                        cursor: isMore ? 'pointer' : 'default',
+                        position: 'relative'
+                      }}
+                    >
+                      {photo.url ? (
+                        <img src={photo.url} alt="" />
+                      ) : (
+                        <div className="profile-photos__empty" style={{background: '#ffffff', width: '100%', height: '100%'}}></div>
+                      )}
+                      
+                      {isMore && (
+                        <>
+                          <div className="profile-photos__film"></div>
+                          <div className="profile-photos__more">+{remainingCount}</div>
+                        </>
+                      )}
                     </div>
                   );
                 })}
