@@ -33,12 +33,32 @@ const uniqueById = (items) => {
   const seen = new Set();
   const out = [];
   for (const item of items) {
-    const id = item?.id;
+    const normalized = normalizeCandidate(item);
+    const id = normalized?.id;
     if (!id || seen.has(id)) continue;
     seen.add(id);
-    out.push(item);
+    out.push(normalized);
   }
   return out;
+};
+
+const normalizeCandidate = (item) => {
+  if (!item) return item;
+  return {
+    ...item,
+    id: item.id ?? item.Id,
+    firstName: item.firstName ?? item.FirstName ?? '',
+    lastName: item.lastName ?? item.LastName ?? '',
+    nickname: item.nickname ?? item.Nickname ?? '',
+    bio: item.bio ?? item.Bio,
+    city: item.city ?? item.City,
+    jobTitle: item.jobTitle ?? item.JobTitle,
+    avatarUrl: item.avatarUrl ?? item.AvatarUrl,
+    answers: item.answers ?? item.Answers ?? [],
+    matchPercentage: item.matchPercentage ?? item.MatchPercentage,
+    isLikedByMe: item.isLikedByMe ?? item.IsLikedByMe ?? false,
+    isMutual: item.isMutual ?? item.IsMutual ?? false
+  };
 };
 
 const buildBatchUrl = (count, sessionId) => {

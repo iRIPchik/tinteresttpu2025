@@ -105,7 +105,8 @@ function Profile() {
     try {
       if (Array.isArray(userData.onboarding)) {
         return userData.onboarding.flatMap(q => (q.selected || []).map(s => s.text || s.name || (s.Id || s.id) || ''))
-          .filter(Boolean);
+          .filter(Boolean)
+          .filter(text => text.toString().toLowerCase() !== 'другое' && !text.toString().toLowerCase().startsWith('option #'));
       }
     } catch (e) {
       console.warn('Unable to parse onboarding for tags', e);

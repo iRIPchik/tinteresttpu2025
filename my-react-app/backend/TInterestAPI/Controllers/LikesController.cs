@@ -34,6 +34,23 @@ public class LikesController : ControllerBase
         _logger = logger;
     }
 
+    [HttpGet]
+    public async Task<IActionResult> GetLikes(
+        [FromQuery] string variant = "likes-me",
+        [FromQuery] int count = 20,
+        [FromQuery] string? cursor = null)
+    {
+        var normalized = (variant ?? string.Empty).Trim().ToLowerInvariant();
+
+        return normalized switch
+        {
+            "mine" or "my" or "liked-by-me" => await GetLikedByMe(count, cursor),
+            "me" or "likes-me" or "incoming" => await GetLikesMe(count, cursor),
+            "mutual" or "mutual-likes" => await GetMutualLikes(count, cursor: cursor),
+            _ => BadRequest("variant должен быть mine, me или mutual")
+        };
+    }
+
     // ──────────────────────────────────────────────────────────────
     // Лайк/анлайк пользователя
     // ──────────────────────────────────────────────────────────────
@@ -438,6 +455,10 @@ public class LikesController : ControllerBase
         var query = _context.Likes
             .AsNoTracking()
             .Where(l => l.ToUserId == currentUser.Id && !l.IsDislike)
+            .Where(l => !_context.Likes.Any(reverse =>
+                reverse.FromUserId == currentUser.Id &&
+                reverse.ToUserId == l.FromUserId &&
+                !reverse.IsDislike))
             .Where(l => !blockedIds.Contains(l.FromUserId));
 
         if (cur != null)
@@ -509,7 +530,7 @@ public class LikesController : ControllerBase
                 u.AvatarUrl,
                 isLikedByMe = likedByMeSet.Contains(u.Id),
                 likedByMe = likedByMeSet.Contains(u.Id),
-                isMutual = likedByMeSet.Contains(u.Id),
+                isMutual = false,
                 LikedAt = u.CreatedAt
             })
             .ToList();

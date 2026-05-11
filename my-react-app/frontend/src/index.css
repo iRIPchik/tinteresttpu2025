@@ -8,7 +8,7 @@
 
 html,
 body {
-  background-color: #FFFAF5;
+  background-color: var(--color-bg-warm);
   overflow-x: hidden;
   font-family: 'TT Norms Pro', sans-serif;
 }

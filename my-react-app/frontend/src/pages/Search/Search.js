@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Footer from '../../components/Footer';
 import 'bootstrap-icons/font/bootstrap-icons.css';
-import Header_Search from '../../components/Header_Search';
+import Header from '../../components/Header';
 import { resolveAvatarThumbUrl, withAvatarFallback } from '../../utils/avatar';
 import { API_BASE } from '../../config';
 
@@ -84,7 +84,7 @@ function Search() {
       case 'age': return 'Введите возраст';
       case 'hobby': return 'Введите хобби';
       case 'profession': return 'Введите профессию';
-      default: return 'Введите имя или ник пользователя';
+      default: return 'Введите имя или никнейм';
     }
   };
 
@@ -295,7 +295,7 @@ function Search() {
 
   return (
     <div className="search-page bg-[#FFFBF5] min-h-screen flex flex-col font-['TT_Norms_Pro']">
-      <Header_Search />
+      <Header activeHref="/search" authenticated />
 
       <main className="search-page__main flex-grow mx-auto">
         {/* Back Button */}
@@ -310,7 +310,7 @@ function Search() {
 
         {/* Search Bar */}
         <div className="search-page__search relative z-10">
-          <div className="search-page__search-inner bg-white flex items-center border border-[#BDBDBD] w-full">
+          <div className="search-page__search-inner flex items-center w-full">
             <i className="search-page__search-icon bi bi-search text-[rgba(42,36,34,0.5)] flex-shrink-0"></i>
             <input
               type="text"
@@ -355,7 +355,11 @@ function Search() {
                               key={opt.key}
                               type="button"
                               className="search-page__filter-option"
-                              onClick={() => setFilterMode(opt.key)}
+                              onClick={() => {
+                                setFilterMode((currentMode) => (
+                                  currentMode === opt.key ? 'search' : opt.key
+                                ));
+                              }}
                             >
                               <div className="search-page__filter-radio">
                                 {filterMode === opt.key ? (
@@ -408,7 +412,7 @@ function Search() {
               if (user.jobTitle) detailsParts.push(user.jobTitle);
               
               return (
-                <div key={user.id} className="search-page__card bg-[#FAFAFA] overflow-hidden flex flex-col group transition-shadow w-full">
+                <div key={user.id} onClick={() => navigate(`/user/${user.id}`)} className="search-page__card bg-[#FAFAFA] overflow-hidden flex flex-col group transition-shadow w-full cursor-pointer">
                   {/* Photo */}
                   <div className="search-page__photo aspect-square overflow-hidden relative bg-[#EAEAEA]">
                     <img
@@ -476,7 +480,7 @@ function Search() {
                              className={`search-page__like-button bg-transparent border-none cursor-pointer flex items-center ${
                                likeAnimations[user.id] ? `is-${likeAnimations[user.id]}` : ''
                              }`}
-                             onClick={() => toggleLike(user.id)}
+                             onClick={(e) => { e.stopPropagation(); toggleLike(user.id); }}
                              onAnimationEnd={() => {
                                setLikeAnimations((prev) => {
                                  if (!prev[user.id]) return prev;

@@ -75,6 +75,7 @@ public class EmailSender : ICustomEmailSender
 
         // Отправка письма через SMTP
         using var client = new SmtpClient();
+        client.Timeout = 10000;
         var socketOptions = _settings.Port == 465
             ? SecureSocketOptions.SslOnConnect
             : SecureSocketOptions.StartTlsWhenAvailable;
@@ -141,6 +142,7 @@ public class EmailSender : ICustomEmailSender
 
         // Отправка письма через SMTP
         using var client = new SmtpClient();
+        client.Timeout = 10000;
         var socketOptions = _settings.Port == 465
             ? SecureSocketOptions.SslOnConnect
             : SecureSocketOptions.StartTlsWhenAvailable;

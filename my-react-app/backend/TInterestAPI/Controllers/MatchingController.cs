@@ -447,6 +447,7 @@ LIMIT {preselect} OFFSET {baseOffset + page * preselect};
                 {
                     Id = u.Id,
                     FirstName = u.FirstName,
+                    LastName = u.LastName,
                     Nickname = u.Nickname,
                     Bio = u.Bio,
                     City = u.City,
@@ -647,6 +648,7 @@ LIMIT {preselect} OFFSET {baseOffset + page * preselect};
     {
         public string Id { get; set; } = string.Empty;
         public string FirstName { get; set; } = string.Empty;
+        public string LastName { get; set; } = string.Empty;
         public string Nickname { get; set; } = string.Empty;
         public string? Bio { get; set; }
         public string? City { get; set; }
@@ -671,6 +673,7 @@ LIMIT {preselect} OFFSET {baseOffset + page * preselect};
         {
             targetUser.Id,
             targetUser.FirstName,
+            targetUser.LastName,
             targetUser.Nickname,
             targetUser.Bio,
             targetUser.City,
@@ -703,6 +706,7 @@ LIMIT {preselect} OFFSET {baseOffset + page * preselect};
         {
             targetUser.Id,
             targetUser.FirstName,
+            targetUser.LastName,
             targetUser.Nickname,
             targetUser.Bio,
             targetUser.City,
@@ -723,19 +727,18 @@ LIMIT {preselect} OFFSET {baseOffset + page * preselect};
 
         foreach (var a in targetAnswers.OrderBy(x => x.Key))
         {
-            if (!currentAnswers.TryGetValue(a.Key, out var curRaw) || curRaw is null || curRaw.Length == 0)
-                continue;
-
-            var set1 = Normalize(curRaw);
-            if (set1.Length == 0)
-                continue;
-
             var set2 = Normalize(a.Value ?? Array.Empty<int>());
             if (set2.Length == 0)
                 continue;
 
+            var set1 = currentAnswers.TryGetValue(a.Key, out var curRaw) && curRaw is { Length: > 0 }
+                ? Normalize(curRaw)
+                : Array.Empty<int>();
+
             var common = set1.Intersect(set2).ToArray();
-            if (common.Length == 0)
+            var remaining = set2.Except(common).ToArray();
+            var displayIds = common.Concat(remaining).ToArray();
+            if (displayIds.Length == 0)
                 continue;
 
             var q = OnboardingData.Questions.First(x => x.Id == a.Key);
@@ -744,7 +747,7 @@ LIMIT {preselect} OFFSET {baseOffset + page * preselect};
             {
                 QuestionId = a.Key,
                 Question = q.Text,
-                Selected = common
+                Selected = displayIds
                     .Select(id => q.Options.FirstOrDefault(o => o.Id == id)?.Text ?? $"#{id}")
                     .ToList()
             });

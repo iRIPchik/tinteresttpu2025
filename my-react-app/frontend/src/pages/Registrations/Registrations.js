@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Footer from '../../components/Footer';
-import Header_Reg from '../../components/Header_Reg';
+import Header from '../../components/Header';
 import { API_BASE } from '../../config';
 import './Registrations.css';
 
@@ -89,7 +89,7 @@ function Registrations() {
 
   return (
     <div className="registration-page">
-      <Header_Reg />
+      <Header activeHref="/registrations" authenticated={false} />
 
       <main className="registration-main">
         <h1 className="registration-title">Регистрация</h1>

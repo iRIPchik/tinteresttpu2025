@@ -12,6 +12,7 @@ logs/
 **/logs/
 *.env
 *.env.*
+my-react-app/k8s/app-secret.yaml
 
 # Large artifacts / local dumps (do not commit)
 db-dumps/

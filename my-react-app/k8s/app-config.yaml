@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app-config
+  namespace: tinterest
+data:
+  ASPNETCORE_ENVIRONMENT: Production
+  CORS_ORIGINS: https://tinterest.safronspace.ru
+  App__BaseUrl: https://tinterest.safronspace.ru
+  SmtpSettings__Host: smtp.gmail.com
+  SmtpSettings__Port: "465"

@@ -1,0 +1,276 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: api-avatars
+  namespace: tinterest
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 5Gi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: messenger-uploads
+  namespace: tinterest
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 5Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api
+  namespace: tinterest
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: api
+  template:
+    metadata:
+      labels:
+        app: api
+    spec:
+      initContainers:
+        - name: seed-avatars
+          image: ghcr.io/YOUR_LOGIN/tinterest-api:latest
+          command:
+            - sh
+            - -c
+            - cp -an /app/wwwroot/avatars/. /avatars/ 2>/dev/null || true
+          volumeMounts:
+            - name: api-avatars
+              mountPath: /avatars
+      containers:
+        - name: api
+          image: ghcr.io/YOUR_LOGIN/tinterest-api:latest
+          ports:
+            - containerPort: 7031
+          env:
+            - name: ASPNETCORE_URLS
+              value: http://0.0.0.0:7031
+            - name: APPLY_MIGRATIONS
+              value: "true"
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: app-secret
+                  key: POSTGRES_PASSWORD
+            - name: Jwt__Key
+              valueFrom:
+                secretKeyRef:
+                  name: app-secret
+                  key: JWT_KEY
+            - name: ConnectionStrings__DefaultConnection
+              value: Host=db;Port=5432;Database=tinterest;Username=postgres;Password=$(POSTGRES_PASSWORD);Pooling=true;Minimum Pool Size=0;Maximum Pool Size=10;Command Timeout=60;Timeout=15
+            - name: NotificationService__BaseUrl
+              value: http://notificationservice:7033
+            - name: NotificationService__InternalApiKey
+              valueFrom:
+                secretKeyRef:
+                  name: app-secret
+                  key: INTERNAL_API_KEY
+            - name: MessengerService__BaseUrl
+              value: http://messenger:7032
+            - name: MessengerService__InternalApiKey
+              valueFrom:
+                secretKeyRef:
+                  name: app-secret
+                  key: INTERNAL_API_KEY
+            - name: InternalAuth__ApiKey
+              valueFrom:
+                secretKeyRef:
+                  name: app-secret
+                  key: INTERNAL_API_KEY
+          envFrom:
+            - configMapRef:
+                name: app-config
+            - secretRef:
+                name: app-secret
+          readinessProbe:
+            tcpSocket:
+              port: 7031
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            failureThreshold: 6
+          volumeMounts:
+            - name: api-avatars
+              mountPath: /app/wwwroot/avatars
+      volumes:
+        - name: api-avatars
+          persistentVolumeClaim:
+            claimName: api-avatars
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: api
+  namespace: tinterest
+spec:
+  selector:
+    app: api
+  ports:
+    - name: http
+      port: 7031
+      targetPort: 7031
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: notificationservice
+  namespace: tinterest
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: notificationservice
+  template:
+    metadata:
+      labels:
+        app: notificationservice
+    spec:
+      containers:
+        - name: notificationservice
+          image: ghcr.io/YOUR_LOGIN/tinterest-notifications:latest
+          ports:
+            - containerPort: 7033
+          env:
+            - name: ASPNETCORE_URLS
+              value: http://0.0.0.0:7033
+            - name: APPLY_MIGRATIONS
+              value: "true"
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: app-secret
+                  key: POSTGRES_PASSWORD
+            - name: Jwt__Key
+              valueFrom:
+                secretKeyRef:
+                  name: app-secret
+                  key: JWT_KEY
+            - name: ConnectionStrings__DefaultConnection
+              value: Host=db;Port=5432;Database=tinterest_notifications;Username=postgres;Password=$(POSTGRES_PASSWORD);Pooling=true;Minimum Pool Size=0;Maximum Pool Size=10;Command Timeout=60;Timeout=15
+            - name: InternalAuth__ApiKey
+              valueFrom:
+                secretKeyRef:
+                  name: app-secret
+                  key: INTERNAL_API_KEY
+          envFrom:
+            - configMapRef:
+                name: app-config
+            - secretRef:
+                name: app-secret
+          readinessProbe:
+            tcpSocket:
+              port: 7033
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            failureThreshold: 6
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: notificationservice
+  namespace: tinterest
+spec:
+  selector:
+    app: notificationservice
+  ports:
+    - name: http
+      port: 7033
+      targetPort: 7033
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: messenger
+  namespace: tinterest
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: messenger
+  template:
+    metadata:
+      labels:
+        app: messenger
+    spec:
+      containers:
+        - name: messenger
+          image: ghcr.io/YOUR_LOGIN/tinterest-messenger:latest
+          ports:
+            - containerPort: 7032
+          env:
+            - name: ASPNETCORE_URLS
+              value: http://0.0.0.0:7032
+            - name: APPLY_MIGRATIONS
+              value: "true"
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: app-secret
+                  key: POSTGRES_PASSWORD
+            - name: Jwt__Key
+              valueFrom:
+                secretKeyRef:
+                  name: app-secret
+                  key: JWT_KEY
+            - name: ConnectionStrings__DefaultConnection
+              value: Host=db;Port=5432;Database=tinterest_messenger;Username=postgres;Password=$(POSTGRES_PASSWORD);Pooling=true;Minimum Pool Size=0;Maximum Pool Size=10;Command Timeout=60;Timeout=15
+            - name: NotificationService__BaseUrl
+              value: http://notificationservice:7033
+            - name: NotificationService__InternalApiKey
+              valueFrom:
+                secretKeyRef:
+                  name: app-secret
+                  key: INTERNAL_API_KEY
+            - name: TInterestApi__BaseUrl
+              value: http://api:7031
+            - name: TInterestApi__InternalApiKey
+              valueFrom:
+                secretKeyRef:
+                  name: app-secret
+                  key: INTERNAL_API_KEY
+            - name: InternalAuth__ApiKey
+              valueFrom:
+                secretKeyRef:
+                  name: app-secret
+                  key: INTERNAL_API_KEY
+          envFrom:
+            - configMapRef:
+                name: app-config
+            - secretRef:
+                name: app-secret
+          readinessProbe:
+            tcpSocket:
+              port: 7032
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            failureThreshold: 6
+          volumeMounts:
+            - name: messenger-uploads
+              mountPath: /app/uploads
+      volumes:
+        - name: messenger-uploads
+          persistentVolumeClaim:
+            claimName: messenger-uploads
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: messenger
+  namespace: tinterest
+spec:
+  selector:
+    app: messenger
+  ports:
+    - name: http
+      port: 7032
+      targetPort: 7032

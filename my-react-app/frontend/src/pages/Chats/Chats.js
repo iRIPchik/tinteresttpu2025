@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState, useLayoutEffect } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
+import Header from '../../components/Header';
 import Footer from '../../components/Footer';
 import 'bootstrap-icons/font/bootstrap-icons.css';
 import { FRONT_DEFAULT_AVATAR, resolveAvatarUrl } from '../../utils/avatar';
@@ -11,7 +12,6 @@ import Союз_кистей_и_мысли from './Союз_кистей_и_мы
 import Книги_это_любовь from './Книги_это_любовь.jpg'
 import Настя from './Настя.jpg'
 import фото from './фото.jpg'
-import Header_Chats from '../../components/Header_Chats';
 import { API_BASE, MESSENGER_API_BASE, NOTIFICATION_API_BASE } from '../../config';
 
 const demoChats = [
@@ -856,7 +856,7 @@ function Chats() {
 
   return (
     <div className="bg-[#FFFBF5] min-h-screen flex flex-col font-['TT_Norms_Pro']">
-      <Header_Chats hasUnreadMessages={hasUnreadMessages} />
+      <Header activeHref="/chats" authenticated hasUnreadMessages={hasUnreadMessages} />
       <main className="flex-grow w-full px-4 md:px-0 md:max-w-[82%] mx-auto pb-4 md:pb-0">
         <div className="md:max-w-[1100px] w-full relative min-h-[90vh] md:min-h-0 md:h-auto flex flex-col pt-4 md:pt-0">
             <div className="mb-3 flex-shrink-0">

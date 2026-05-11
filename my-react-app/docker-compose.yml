@@ -42,7 +42,7 @@ services:
       InternalAuth__ApiKey: ${NOTIFICATION_INTERNAL_API_KEY:-dev-internal-api-key-change-me-please-0123456789abcdef0123456789}
       MessengerService__BaseUrl: http://messenger:7032
       MessengerService__InternalApiKey: ${NOTIFICATION_INTERNAL_API_KEY:-dev-internal-api-key-change-me-please-0123456789abcdef0123456789}
-      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000,http://localhost:3001,http://127.0.0.1:3001,http://localhost:3002,http://127.0.0.1:3002,http://localhost:3003,http://127.0.0.1:3003}
       App__BaseUrl: ${APP_BASE_URL:-http://localhost:3000}
       # Defaults for local dev: emails are captured by MailHog (http://localhost:8025).
       SmtpSettings__Host: ${SMTP_HOST:-mailhog}
@@ -73,7 +73,7 @@ services:
       ConnectionStrings__DefaultConnection: Host=db;Port=5432;Database=tinterest_notifications;Username=postgres;Password=postgres;Pooling=true;Minimum Pool Size=0;Maximum Pool Size=10;Command Timeout=60;Timeout=15
       Jwt__Key: ${JWT_KEY:-dev-jwt-key-change-me-please-0123456789abcdef0123456789abcdef}
       InternalAuth__ApiKey: ${NOTIFICATION_INTERNAL_API_KEY:-dev-internal-api-key-change-me-please-0123456789abcdef0123456789}
-      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000,http://localhost:3001,http://127.0.0.1:3001,http://localhost:3002,http://127.0.0.1:3002,http://localhost:3003,http://127.0.0.1:3003}
       DOTNET_WATCH_POLLING_FILE_WATCHER: "1"
     ports:
       - "7033:7033"
@@ -100,7 +100,7 @@ services:
       TInterestApi__BaseUrl: http://api:7031
       TInterestApi__InternalApiKey: ${NOTIFICATION_INTERNAL_API_KEY:-dev-internal-api-key-change-me-please-0123456789abcdef0123456789}
       InternalAuth__ApiKey: ${NOTIFICATION_INTERNAL_API_KEY:-dev-internal-api-key-change-me-please-0123456789abcdef0123456789}
-      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000,http://localhost:3001,http://127.0.0.1:3001,http://localhost:3002,http://127.0.0.1:3002,http://localhost:3003,http://127.0.0.1:3003}
       DOTNET_WATCH_POLLING_FILE_WATCHER: "1"
     ports:
       - "7032:7032"
