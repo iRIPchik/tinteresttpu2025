@@ -1772,6 +1772,7 @@ html[data-theme='dark'] .profile-page {
 .edit-profile-details {
   max-width: none;
   gap: 0;
+  margin-top: calc(var(--profile-scale-width) * -38 / 1920) !important;
 }
 
 .edit-profile-details>div:first-child {
@@ -1805,11 +1806,15 @@ html[data-theme='dark'] .profile-page {
   letter-spacing: 0 !important;
 }
 
-.edit-profile-details>div:first-child>div:nth-child(2) span {
+.edit-profile-details>div:first-child>div:nth-child(2) span:not(.edit-profile-asterisk) {
   color: inherit !important;
   font-size: inherit !important;
   font-weight: inherit !important;
   line-height: inherit !important;
+}
+
+.edit-profile-details>div:first-child>div:nth-child(2) span.edit-profile-asterisk {
+  color: #FF6B35 !important;
 }
 
 .edit-profile-details>div:nth-child(2) {
@@ -1858,6 +1863,10 @@ html[data-theme='dark'] .profile-page {
   letter-spacing: 0;
 }
 
+.edit-profile-asterisk {
+  color: #FF6B35 !important;
+}
+
 .edit-profile-username-input {
   color: #645D59;
   background: transparent !important;
@@ -1878,12 +1887,15 @@ html[data-theme='dark'] .profile-page {
 }
 
 .edit-profile-description-box {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  align-items: end;
+  column-gap: calc(var(--profile-scale-width) * 10 / 1920);
   width: 100%;
 }
 
 .edit-profile-textarea {
+  grid-column: 1;
   width: 100%;
   min-height: calc(var(--profile-scale-width) * 144 / 1920);
   margin: 0;
@@ -1898,6 +1910,31 @@ html[data-theme='dark'] .profile-page {
   letter-spacing: 0;
   resize: none;
   outline: none;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 107, 53, 0.3) transparent;
+}
+
+/* Custom scrollbar styles */
+.edit-profile-textarea::-webkit-scrollbar {
+  width: 6px;
+  background-color: transparent;
+}
+
+.edit-profile-textarea::-webkit-scrollbar-button {
+  display: none !important;
+}
+
+.edit-profile-textarea::-webkit-scrollbar-track {
+  background-color: transparent;
+}
+
+.edit-profile-textarea::-webkit-scrollbar-thumb {
+  background-color: rgba(255, 107, 53, 0.3);
+  border-radius: 10px;
+}
+
+.edit-profile-textarea::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(255, 107, 53, 0.5);
 }
 
 .edit-profile-textarea::placeholder {
@@ -1905,6 +1942,7 @@ html[data-theme='dark'] .profile-page {
 }
 
 .edit-profile-textarea__counter {
+  grid-column: 2;
   align-self: end;
   margin: 0;
   color: var(--color-changes);
@@ -1913,6 +1951,7 @@ html[data-theme='dark'] .profile-page {
   font-weight: 400;
   line-height: normal;
   letter-spacing: 0;
+  width: max-content;
 }
 
 .edit-profile-questionnaire-link {
@@ -1920,6 +1959,7 @@ html[data-theme='dark'] .profile-page {
   margin-top: calc(var(--profile-scale-width) * 32 / 1920);
   margin-bottom: 0;
   gap: calc(var(--profile-scale-width) * 10 / 1920);
+  color: #FF6B35 !important;
 }
 
 .edit-profile-questionnaire-link svg {
@@ -1958,6 +1998,16 @@ html[data-theme='dark'] .profile-page {
 
 .edit-profile-photos-section__header h2 {
   margin: 0;
+  font-family: "TT Norms Pro", sans-serif;
+  font-weight: 700;
+  font-size: calc(var(--profile-scale-width) * 32 / 1920);
+  line-height: 1.5;
+  letter-spacing: 0;
+  color: #181818;
+}
+
+html[data-theme='dark'] .edit-profile-photos-section__header h2 {
+  color: #FFFFFF;
 }
 
 .edit-profile-upload-photo {
@@ -1982,14 +2032,49 @@ html[data-theme='dark'] .profile-page {
 }
 
 .edit-profile-photos {
-  gap: calc(var(--profile-scale-width) * 10 / 1920);
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  overflow: hidden !important;
+  gap: calc(var(--profile-scale-width) * 10 / 1920) !important;
+  width: 100% !important;
+}
+
+.edit-profile-photos.edit-profile-photos--expanded {
+  flex-wrap: wrap !important;
+  overflow: visible !important;
+}
+
+.edit-profile-photos .profile-photos__item {
+  width: auto !important;
+  height: calc(var(--profile-scale-width) * 140 / 1920) !important;
+  flex: 0 0 auto !important;
+  background: transparent !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+.edit-profile-photos .profile-photos__item.profile-photos__item--hidden {
+  display: none !important;
+}
+
+.edit-profile-photos .profile-photos__item img {
+  width: auto !important;
+  height: 100% !important;
+  max-width: none !important;
+  object-fit: contain !important;
+}
+
+.edit-profile-photos .profile-photos__item.profile-photos__item--empty,
+.edit-profile-photos .profile-photos__item:has(.profile-photos__empty-slot) {
+  width: calc(var(--profile-scale-width) * 140 / 1920) !important;
 }
 
 .edit-profile-save-button {
   width: calc(var(--profile-scale-width) * 221 / 1920);
   height: calc(var(--profile-scale-width) * 74 / 1920);
-  margin: calc(var(--profile-scale-width) * 64 / 1920) 0 0 0;
-  align-self: center;
+  margin: calc(var(--profile-scale-width) * 64 / 1920) auto 0 auto;
+  display: block;
   padding: 0;
   border: 0;
   border-radius: calc(var(--profile-scale-width) * 10 / 1920);
@@ -2692,16 +2777,21 @@ html[data-theme='dark'] .profile-page {
   }
 
   .edit-profile-description-box {
-    display: flex !important;
-    flex-direction: column !important;
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) max-content !important;
+    align-items: end !important;
+    column-gap: calc(var(--profile-scale-width) * 5 / 360) !important;
     width: 100% !important;
+    row-gap: 0 !important;
   }
 
   .edit-profile-textarea {
+    grid-column: 1 !important;
     order: unset !important;
   }
 
   .edit-profile-textarea__counter {
+    grid-column: 2 !important;
     order: unset !important;
     font-size: calc(var(--profile-scale-width) * 8 / 360) !important;
     text-align: right !important;
@@ -2710,6 +2800,19 @@ html[data-theme='dark'] .profile-page {
     width: max-content !important;
     align-self: flex-end !important;
     box-sizing: border-box !important;
+  }
+
+  .edit-profile-photos {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    gap: calc(var(--profile-scale-width) * 5 / 360) !important;
+    width: 100% !important;
+  }
+  .edit-profile-photos .profile-photos__item {
+    width: auto !important;
+    height: calc(var(--profile-scale-width) * 81.69 / 360) !important;
   }
 
   .profile-photos__item {

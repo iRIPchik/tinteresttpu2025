@@ -13,6 +13,50 @@ const popularCities = [
   "Уфа", "Красноярск", "Воронеж", "Пермь", "Волгоград"
 ];
 
+const AutoWidthInput = ({ value, onChange, placeholder, className, style }) => {
+  return (
+    <div className={className} style={{ position: 'relative', display: 'inline-flex', alignItems: 'center', background: 'transparent', border: 'none', ...style }}>
+      <span style={{ 
+        visibility: 'hidden', 
+        whiteSpace: 'pre',
+        font: 'inherit',
+        fontSize: 'inherit',
+        fontWeight: 'inherit',
+        lineHeight: 'inherit',
+        letterSpacing: 'inherit',
+        fontFamily: 'inherit'
+      }}>
+        {value || placeholder}
+      </span>
+      <input
+        type="text"
+        value={value}
+        onChange={onChange}
+        placeholder={placeholder}
+        style={{
+          position: 'absolute',
+          top: 0,
+          left: 0,
+          width: '100%',
+          height: '100%',
+          background: 'transparent',
+          border: 'none',
+          outline: 'none',
+          padding: 0,
+          margin: 0,
+          font: 'inherit',
+          fontSize: 'inherit',
+          fontWeight: 'inherit',
+          lineHeight: 'inherit',
+          letterSpacing: 'inherit',
+          fontFamily: 'inherit',
+          color: 'inherit'
+        }}
+      />
+    </div>
+  );
+};
+
 function EditProfile() {
   const navigate = useNavigate();
   const [showPhotoMenu, setShowPhotoMenu] = useState(false);
@@ -44,6 +88,12 @@ function EditProfile() {
   
   const [citySuggestions, setCitySuggestions] = useState([]);
   const [showCitySuggestions, setShowCitySuggestions] = useState(false);
+
+  const [isExpanded, setIsExpanded] = useState(false);
+  const [visibleCount, setVisibleCount] = useState(5);
+  const [remainingCount, setRemainingCount] = useState(0);
+  const containerRef = useRef(null);
+  const [headerWidth, setHeaderWidth] = useState('100%');
 
   // Local city auto-suggestions matching style
   useEffect(() => {
@@ -347,6 +397,83 @@ function EditProfile() {
     return photos;
   })();
 
+  // Dynamically measure how many items fit inside a single row of the photos container
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+
+    const measure = () => {
+      if (isExpanded) {
+        setVisibleCount(displayPhotos.length);
+        setRemainingCount(0);
+        setHeaderWidth('100%');
+        return;
+      }
+
+      // Temporarily set flex-wrap to nowrap and display all elements to measure natural widths
+      container.style.flexWrap = 'nowrap';
+      
+      const children = Array.from(container.children);
+      children.forEach(c => {
+        c.style.display = 'flex';
+      });
+
+      const widths = children.map(child => child.getBoundingClientRect().width);
+
+      // Restore direct DOM override so React's virtual DOM styles take full control!
+      children.forEach(c => {
+        c.style.removeProperty('display');
+      });
+      container.style.removeProperty('flex-wrap');
+
+      const containerWidth = container.offsetWidth;
+      const gap = parseFloat(getComputedStyle(container).gap) || 10;
+
+      let totalWidth = 0;
+      let fitCount = 0;
+
+      for (let i = 0; i < widths.length; i++) {
+        const itemWidth = widths[i] || (containerWidth * 140 / 1920);
+        const nextWidth = totalWidth + itemWidth + (i > 0 ? gap : 0);
+        if (nextWidth <= containerWidth) {
+          totalWidth = nextWidth;
+          fitCount++;
+        } else {
+          break;
+        }
+      }
+
+      // Safe check: show at least 1 photo if some exist
+      if (fitCount === 0 && widths.length > 0) {
+        fitCount = 1;
+      }
+
+      if (fitCount < displayPhotos.length) {
+        setVisibleCount(fitCount);
+        setRemainingCount(displayPhotos.length - fitCount + 1);
+      } else {
+        setVisibleCount(displayPhotos.length);
+        setRemainingCount(0);
+      }
+
+      // Align header's right edge (upload button right edge) with the right edge of the blurred last photo on desktop
+      if (window.innerWidth > 768 && totalWidth > 0 && totalWidth < containerWidth) {
+        setHeaderWidth(`${totalWidth}px`);
+      } else {
+        setHeaderWidth('100%');
+      }
+    };
+
+    // Run measurement inside requestAnimationFrame to ensure DOM is ready
+    const handle = requestAnimationFrame(measure);
+
+    window.addEventListener('resize', measure);
+    return () => {
+      cancelAnimationFrame(handle);
+      window.removeEventListener('resize', measure);
+    };
+  }, [galleryPhotos, isExpanded, displayPhotos]);
+
   const rawInterests = (onboarding && onboarding.flatMap) 
     ? onboarding.flatMap(q => q.selected?.map(s => s.text) || [])
     : [];
@@ -385,9 +512,9 @@ function EditProfile() {
                   onError={(e) => { e.target.onerror = null; e.target.src = ProfilePhotoPlaceholder; }} 
                 />
                 <div className="edit-profile-avatar-overlay">
-                  <svg className="edit-profile-avatar-overlay__icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <path d="M12 15C13.6569 15 15 13.6569 15 12C15 10.3431 13.6569 9 12 9C10.3431 9 9 10.3431 9 12C9 13.6569 10.3431 15 12 15Z" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                    <path d="M15 2H9L7 5H4C2.89543 5 2 5.89543 2 7V19C2 20.1046 2.89543 21 4 21H20C21.1046 21 22 20.1046 22 19V7C22 5.89543 21.1046 5 20 5H17L15 2Z" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                  <svg className="edit-profile-avatar-overlay__icon" viewBox="0 0 50 50" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M34.375 18.75C34.375 21.2364 33.3873 23.621 31.6291 25.3791C29.871 27.1373 27.4864 28.125 25 28.125C22.5136 28.125 20.129 27.1373 18.3709 25.3791C16.6127 23.621 15.625 21.2364 15.625 18.75C15.625 16.2636 16.6127 13.879 18.3709 12.1209C20.129 10.3627 22.5136 9.375 25 9.375C27.4864 9.375 29.871 10.3627 31.6291 12.1209C33.3873 13.879 34.375 16.2636 34.375 18.75Z" fill="#FFF3E9"/>
+                    <path fillRule="evenodd" clipRule="evenodd" d="M0 25C0 18.3696 2.63392 12.0107 7.32233 7.32233C12.0107 2.63392 18.3696 0 25 0C31.6304 0 37.9893 2.63392 42.6777 7.32233C47.3661 12.0107 50 18.3696 50 25C50 31.6304 47.3661 37.9893 42.6777 42.6777C37.9893 47.3661 31.6304 50 25 50C18.3696 50 12.0107 47.3661 7.32233 42.6777C2.63392 37.9893 0 31.6304 0 25ZM25 3.125C20.8806 3.12522 16.8449 4.28863 13.3575 6.48134C9.87012 8.67404 7.07276 11.8069 5.28739 15.5194C3.50202 19.2318 2.80121 23.3729 3.26562 27.4661C3.73003 31.5593 5.34079 35.4382 7.9125 38.6562C10.1313 35.0812 15.0156 31.25 25 31.25C34.9844 31.25 39.8656 35.0781 42.0875 38.6562C44.6592 35.4382 46.27 31.5593 46.7344 27.4661C47.1988 23.3729 46.498 19.2318 44.7126 15.5194C42.9272 11.8069 40.1299 8.67404 36.6425 6.48134C33.1551 4.28863 29.1194 3.12522 25 3.125Z" fill="#FFF3E9"/>
                   </svg>
                 </div>
               </div>
@@ -396,34 +523,28 @@ function EditProfile() {
             {/* Mobile Title block */}
             <div className="profile-card__name-block-mobile">
               <div className="edit-profile-name-row">
-                <input 
+                <AutoWidthInput 
                   className="edit-profile-name-input" 
-                  type="text" 
                   value={firstName} 
                   onChange={(e) => setFirstName(e.target.value)} 
                   placeholder="Имя"
-                  size={firstName.length || 1}
                 />
-                <input 
+                <AutoWidthInput 
                   className="edit-profile-name-input" 
-                  type="text" 
                   value={lastName} 
                   onChange={(e) => setLastName(e.target.value)} 
                   placeholder="Фамилия"
-                  size={lastName.length || 1}
                 />
               </div>
               <div className="edit-profile-username-row">
                 <span className="edit-profile-label">@</span>
-                <input 
+                <AutoWidthInput 
                   className="edit-profile-username-input" 
-                  type="text" 
                   value={username.replace(/^@/, '')} 
                   onChange={(e) => setUsername(e.target.value)} 
                   placeholder="username"
-                  size={username.replace(/^@/, '').length || 1}
                 />
-                <span style={{color: '#FF6B35'}}>*</span>
+                <span className="edit-profile-asterisk">*</span>
               </div>
             </div>
 
@@ -540,34 +661,28 @@ function EditProfile() {
             {/* Desktop Name Row */}
             <div className="edit-profile-desktop-name-block">
               <div className="edit-profile-name-row">
-                <input 
+                <AutoWidthInput 
                   className="edit-profile-name-input" 
-                  type="text" 
                   value={firstName} 
                   onChange={(e) => setFirstName(e.target.value)} 
                   placeholder="Имя"
-                  size={firstName.length || 1}
                 />
-                <input 
+                <AutoWidthInput 
                   className="edit-profile-name-input" 
-                  type="text" 
                   value={lastName} 
                   onChange={(e) => setLastName(e.target.value)} 
                   placeholder="Фамилия"
-                  size={lastName.length || 1}
                 />
               </div>
               <div className="edit-profile-username-row">
                 <span className="edit-profile-label">@</span>
-                <input 
+                <AutoWidthInput 
                   className="edit-profile-username-input" 
-                  type="text" 
                   value={username.replace(/^@/, '')} 
                   onChange={(e) => setUsername(e.target.value)} 
                   placeholder="username"
-                  size={username.replace(/^@/, '').length || 1}
                 />
-                <span style={{color: '#FF6B35'}}>*</span>
+                <span className="edit-profile-asterisk">*</span>
               </div>
             </div>
 
@@ -604,52 +719,81 @@ function EditProfile() {
 
             {/* Photos */}
             <div className="edit-profile-photos-section">
-              <div className="edit-profile-photos-section__header">
+              <div className="edit-profile-photos-section__header" style={{width: headerWidth}}>
                 <h2>Фотографии</h2>
                 <button className="edit-profile-upload-photo" onClick={handleGalleryFileSelect}>
                   Загрузить фото
                 </button>
               </div>
               
-              <div className="profile-photos edit-profile-photos">
-                {displayPhotos.map((photo, idx) => (
-                  <div 
-                    key={photo.id || `edit-ph-${idx}`} 
-                    className={`profile-photos__item ${photo.isPlaceholder ? 'profile-photos__item--empty' : ''}`}
-                    onClick={() => {
-                      if (photo.isPlaceholder) return;
-                      setAvatarUrl(photo.url);
-                      setCurrentPhotoId(photo.id);
-                    }}
-                    style={{cursor: photo.isPlaceholder ? 'default' : 'pointer'}}
-                  >
-                    {photo.url ? (
-                      <>
-                        <img src={photo.url} alt="" />
-                        <button 
-                          className="absolute top-1 right-1 bg-white/80 w-6 h-6 flex items-center justify-center rounded-full cursor-pointer border-none shadow-sm hover:bg-white transition-colors" 
-                          onClick={(e) => handleDeleteSpecificPhoto(photo.id, e)}
-                        >
-                          <i className="bi bi-x text-[#FF4B4B] text-[20px] pb-0.5"></i>
-                        </button>
-                      </>
-                    ) : (
-                      <div className="profile-photos__empty-slot" style={{background: '#ffffff', width: '100%', height: '100%'}}></div>
-                    )}
-                    {photo.id === currentPhotoId && !photo.isPlaceholder && (
-                      <div style={{position: 'absolute', inset: 0, border: '4px solid #FF6B35', borderRadius: 'inherit', pointerEvents: 'none'}}></div>
-                    )}
-                  </div>
-                ))}
+              <div className={`profile-photos edit-profile-photos ${isExpanded ? 'edit-profile-photos--expanded' : ''}`} ref={containerRef}>
+                {displayPhotos.map((photo, idx) => {
+                  const isHidden = !isExpanded && idx >= visibleCount;
+                  const isMore = !isExpanded && idx === visibleCount - 1 && remainingCount > 0;
+                  
+                  return (
+                    <div 
+                      key={photo.id || `edit-ph-${idx}`} 
+                      className={`profile-photos__item ${photo.isPlaceholder ? 'profile-photos__item--empty' : ''} ${isMore ? 'profile-photos__item--more' : ''} ${isHidden ? 'profile-photos__item--hidden' : ''}`}
+                      onClick={() => {
+                        if (isMore) {
+                          setIsExpanded(true);
+                          return;
+                        }
+                        if (photo.isPlaceholder) return;
+                        setAvatarUrl(photo.url);
+                        setCurrentPhotoId(photo.id);
+                      }}
+                      style={{
+                        cursor: (photo.isPlaceholder && !isMore) ? 'default' : 'pointer', 
+                        position: 'relative',
+                        display: isHidden ? 'none' : 'flex'
+                      }}
+                    >
+                      {photo.url ? (
+                        <>
+                          <img src={photo.url} alt="" className="w-full h-full object-cover" />
+                          {isMore && (
+                            <>
+                              <div className="profile-photos__film"></div>
+                              <div className="profile-photos__more">+{remainingCount}</div>
+                            </>
+                          )}
+                          {!isMore && (
+                            <button 
+                              className="absolute top-1 right-1 bg-white/80 w-6 h-6 flex items-center justify-center rounded-full cursor-pointer border-none shadow-sm hover:bg-white transition-colors" 
+                              onClick={(e) => handleDeleteSpecificPhoto(photo.id, e)}
+                              style={{zIndex: 10, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0}}
+                            >
+                              <i className="bi bi-x text-[#FF4B4B]" style={{fontSize: '18px', lineHeight: 1, display: 'inline-flex', alignItems: 'center', justifyContent: 'center'}}></i>
+                            </button>
+                          )}
+                        </>
+                      ) : (
+                        <div className="profile-photos__empty-slot" style={{background: '#ffffff', width: '100%', height: '100%', position: 'relative'}}>
+                          {isMore && (
+                            <>
+                              <div className="profile-photos__film"></div>
+                              <div className="profile-photos__more" style={{zIndex: 20}}>+{remainingCount}</div>
+                            </>
+                          )}
+                        </div>
+                      )}
+                      {photo.id === currentPhotoId && !photo.isPlaceholder && !isMore && (
+                        <div style={{position: 'absolute', inset: 0, border: '4px solid #FF6B35', borderRadius: 'inherit', pointerEvents: 'none', zIndex: 5}}></div>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             </div>
-
-            {/* Save Button */}
-            <button className="edit-profile-save-button" onClick={handleSave}>
-              Сохранить
-            </button>
           </div>
         </div>
+
+        {/* Save Button */}
+        <button className="edit-profile-save-button" onClick={handleSave}>
+          Сохранить
+        </button>
       </div>
 
       {showPhotoModal && (
