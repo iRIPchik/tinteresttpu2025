@@ -20,12 +20,18 @@ export default function UserProfile() {
   const descriptionRef = useRef(null);
 
   useEffect(() => {
-    if (descriptionRef.current) {
-      const threshold = window.innerWidth <= 767.84 ? 98 : 86;
-      if (descriptionRef.current.scrollHeight > threshold) {
-        setIsDescriptionOverflowing(true);
+    const timer = setTimeout(() => {
+      if (descriptionRef.current) {
+        const lineHeight = window.innerWidth <= 767.84 ? (window.innerWidth * 16.5 / 360) : (Math.min(window.innerWidth, 2560) * 30 / 1920);
+        const maxHeight = lineHeight * 7;
+        if (descriptionRef.current.scrollHeight > maxHeight + 5) {
+          setIsDescriptionOverflowing(true);
+        } else {
+          setIsDescriptionOverflowing(false);
+        }
       }
-    }
+    }, 150);
+    return () => clearTimeout(timer);
   }, [userData]);
 
   useEffect(() => {
@@ -248,17 +254,22 @@ export default function UserProfile() {
               <p>{userNickname}</p>
             </header>
 
-            <section className="profile-details__section profile-details__about">
+            <section className="profile-details__section">
               <h2>Описание</h2>
-              <p 
-                ref={descriptionRef}
-                className={`profile-details__about-text ${!shownDescription.trim() ? 'is-ghost' : ''} ${isDescriptionOverflowing ? 'is-overflowing' : ''} ${isDescriptionExpanded ? 'is-expanded' : ''}`}
+              <div 
+                className={`profile-details__about ${isDescriptionOverflowing ? 'is-overflowing' : ''} ${isDescriptionExpanded ? 'is-expanded' : ''}`}
                 onClick={() => {
-                  if (isDescriptionOverflowing) setIsDescriptionExpanded(true);
+                  setIsDescriptionExpanded(!isDescriptionExpanded);
                 }}
+                style={{ cursor: isDescriptionOverflowing ? 'pointer' : 'default', position: 'relative' }}
               >
-                {shownDescription.trim() || 'Описание отсутствует'}
-              </p>
+                <p 
+                  ref={descriptionRef}
+                  className={`profile-details__about-text ${!shownDescription.trim() ? 'is-ghost' : ''}`}
+                >
+                  {shownDescription.trim() || 'Описание отсутствует'}
+                </p>
+              </div>
             </section>
 
             {interests.length > 0 && (

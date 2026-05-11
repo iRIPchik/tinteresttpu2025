@@ -14,6 +14,10 @@ function Profile() {
   const [friendsCount, setFriendsCount] = useState(null);
   const [showLogoutModal, setShowLogoutModal] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
+  const [isDescExpanded, setIsDescExpanded] = useState(false);
+  const [isDescOverflowing, setIsDescOverflowing] = useState(false);
+  const descRef = useRef(null);
+
   const [visibleCount, setVisibleCount] = useState(5);
   const [remainingCount, setRemainingCount] = useState(0);
   const containerRef = useRef(null);
@@ -27,6 +31,22 @@ function Profile() {
     localStorage.setItem('theme', nextTheme);
     setIsDarkMode(!isDarkMode);
   };
+  const description = userData?.description || userData?.bio || "";
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (descRef.current) {
+        const lineHeight = window.innerWidth <= 767.84 ? (window.innerWidth * 16.5 / 360) : (Math.min(window.innerWidth, 2560) * 30 / 1920);
+        const maxHeight = lineHeight * 7;
+        if (descRef.current.scrollHeight > maxHeight + 5) {
+          setIsDescOverflowing(true);
+        } else {
+          setIsDescOverflowing(false);
+        }
+      }
+    }, 150);
+    return () => clearTimeout(timer);
+  }, [description, userData]);
 
   useEffect(() => {
     const fetchProfile = async () => {
@@ -210,8 +230,6 @@ function Profile() {
     return true;
   });
 
-  const description = userData?.description || userData?.bio || "";
-
   return (
     <div className="profile-page">
       <Header activeHref="/profile" authenticated />
@@ -312,8 +330,17 @@ function Profile() {
 
             <div className="profile-details__section">
               <h2>Описание</h2>
-              <div className="profile-details__about">
-                <p className={`profile-details__about-text ${description ? '' : 'is-ghost'}`}>
+              <div 
+                className={`profile-details__about ${isDescOverflowing ? 'is-overflowing' : ''} ${isDescExpanded ? 'is-expanded' : ''}`}
+                onClick={() => {
+                  setIsDescExpanded(!isDescExpanded);
+                }}
+                style={{ cursor: isDescOverflowing ? 'pointer' : 'default', position: 'relative' }}
+              >
+                <p 
+                  ref={descRef}
+                  className={`profile-details__about-text ${description ? '' : 'is-ghost'}`}
+                >
                   {description || "Описание отсутствует"}
                 </p>
               </div>

@@ -453,14 +453,35 @@ html[data-theme='dark'] .profile-page {
   max-width: calc(var(--profile-scale-width) * 1005 / 1920);
   margin-bottom: 0;
   outline: none;
+  position: relative !important;
+}
+
+.profile-details__about::after {
+  content: "" !important;
+  position: absolute !important;
+  bottom: 0 !important;
+  left: 0 !important;
+  width: 100% !important;
+  height: calc(var(--profile-scale-width) * 45 / 1920) !important;
+  background: linear-gradient(to bottom, transparent, var(--profile-bg, #fffaf5)) !important;
+  pointer-events: none !important;
+  transition: opacity 0.3s ease !important;
+  opacity: 0 !important;
+  z-index: 2 !important;
+}
+
+.profile-details__about.is-overflowing::after {
+  opacity: 1 !important;
+}
+
+.profile-details__about.is-overflowing.is-expanded::after {
+  opacity: 0 !important;
 }
 
 .profile-details__about p,
 .profile-details__about-text {
   width: 100%;
-  max-height: calc(var(--profile-scale-width) * 210 / 1920);
   margin: 0;
-  overflow: hidden;
   color: rgba(30, 30, 30, 0.8);
   font-size: calc(var(--profile-scale-width) * 20 / 1920);
   font-weight: 400;
@@ -471,6 +492,19 @@ html[data-theme='dark'] .profile-page {
   scrollbar-gutter: stable;
   scrollbar-width: thin;
   scrollbar-color: rgba(255, 107, 53, 0.3) transparent;
+  transition: max-height 0.3s ease-in-out !important;
+}
+
+.profile-details__about:not(.is-expanded) p,
+.profile-details__about:not(.is-expanded) .profile-details__about-text {
+  max-height: calc(var(--profile-scale-width) * 210 / 1920) !important;
+  overflow: hidden !important;
+}
+
+.profile-details__about.is-expanded p,
+.profile-details__about.is-expanded .profile-details__about-text {
+  max-height: calc(var(--profile-scale-width) * 420 / 1920) !important;
+  overflow-y: auto !important;
 }
 
 .profile-details__about p::-webkit-scrollbar,
@@ -498,11 +532,6 @@ html[data-theme='dark'] .profile-page {
 .profile-details__about p::-webkit-scrollbar-thumb:hover,
 .profile-details__about-text::-webkit-scrollbar-thumb:hover {
   background-color: rgba(255, 107, 53, 0.5);
-}
-
-.profile-details__about:hover p,
-.profile-details__about:hover .profile-details__about-text {
-  overflow-y: auto;
 }
 
 .profile-details__about p.is-ghost,
@@ -1959,12 +1988,35 @@ html[data-theme='dark'] .profile-page {
   align-items: end;
   column-gap: calc(var(--profile-scale-width) * 10 / 1920);
   width: 100%;
+  position: relative !important;
+}
+
+.edit-profile-description-box::after {
+  content: "" !important;
+  position: absolute !important;
+  bottom: 0 !important;
+  left: 0 !important;
+  width: calc(100% - calc(var(--profile-scale-width) * 200 / 1920)) !important;
+  height: calc(var(--profile-scale-width) * 45 / 1920) !important;
+  background: linear-gradient(to bottom, transparent, var(--profile-bg, #fffaf5)) !important;
+  pointer-events: none !important;
+  transition: opacity 0.3s ease !important;
+  opacity: 0 !important;
+  z-index: 2 !important;
+}
+
+.edit-profile-description-box.is-overflowing::after {
+  opacity: 1 !important;
+}
+
+.edit-profile-description-box.is-overflowing.is-expanded::after {
+  opacity: 0 !important;
 }
 
 .edit-profile-textarea {
   grid-column: 1;
   width: 100%;
-  min-height: calc(var(--profile-scale-width) * 144 / 1920);
+  height: calc(var(--profile-scale-width) * 210 / 1920) !important;
   margin: 0;
   padding: 0;
   border: 0;
@@ -1979,6 +2031,14 @@ html[data-theme='dark'] .profile-page {
   outline: none;
   scrollbar-width: thin;
   scrollbar-color: rgba(255, 107, 53, 0.3) transparent;
+  overflow: hidden !important;
+  transition: height 0.3s ease-in-out !important;
+}
+
+.edit-profile-textarea.is-expanded {
+  height: calc(var(--profile-scale-width) * 420 / 1920) !important;
+  max-height: calc(var(--profile-scale-width) * 420 / 1920) !important;
+  overflow-y: auto !important;
 }
 
 /* Custom scrollbar styles */
@@ -2556,31 +2616,47 @@ html[data-theme='dark'] .edit-profile-photos-section__header h2 {
     font-weight: 400 !important;
     overflow: hidden !important;
   }
+  .profile-details__about {
+    position: relative !important;
+  }
+
+  .profile-details__about::after {
+    content: "" !important;
+    position: absolute !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    width: 100% !important;
+    height: calc(var(--profile-scale-width) * 20 / 360) !important;
+    background: linear-gradient(to bottom, transparent, var(--profile-about-bg, var(--profile-bg, #fffaf5))) !important;
+    pointer-events: none !important;
+    transition: opacity 0.3s ease !important;
+    opacity: 0 !important;
+    z-index: 2 !important;
+  }
+
+  .profile-details__about.is-overflowing::after {
+    opacity: 1 !important;
+  }
+
+  .profile-details__about.is-overflowing.is-expanded::after {
+    opacity: 0 !important;
+  }
+
+  .profile-details__about p,
   .profile-details__about-text {
-    max-height: calc(var(--profile-scale-width) * 98 / 360) !important;
+    transition: max-height 0.3s ease-in-out !important;
+  }
+
+  .profile-details__about:not(.is-expanded) p,
+  .profile-details__about:not(.is-expanded) .profile-details__about-text {
+    max-height: calc(var(--profile-scale-width) * 115.5 / 360) !important;
     overflow: hidden !important;
-    position: relative;
-    cursor: pointer;
-    transition: max-height 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   }
 
-  .profile-details__about-text.is-expanded {
-    max-height: 2000px !important;
-  }
-
-  .profile-details__about-text.is-overflowing:not(.is-expanded)::after {
-    content: '';
-    position: absolute;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    height: calc(var(--profile-scale-width) * 20 / 360);
-    background: linear-gradient(to bottom, transparent, var(--color-surface, #FFFFFF));
-    pointer-events: none;
-  }
-
-  .profile-page:not(.edit-profile-page) .profile-details__about-text.is-overflowing:not(.is-expanded)::after {
-    background: linear-gradient(to bottom, transparent, #FDFBF7) !important;
+  .profile-details__about.is-expanded p,
+  .profile-details__about.is-expanded .profile-details__about-text {
+    max-height: calc(var(--profile-scale-width) * 231 / 360) !important;
+    overflow-y: auto !important;
   }
 
   .profile-details__about-text.is-ghost {
@@ -2626,7 +2702,7 @@ html[data-theme='dark'] .edit-profile-photos-section__header h2 {
     border: 0.12px solid #FF6B35 !important;
     background: transparent !important;
     font-size: calc(var(--profile-scale-width) * 10 / 360) !important;
-    font-weight: 700 !important;
+    font-weight: 400 !important;
     color: rgba(30, 30, 30, 0.8) !important;
     line-height: 1.4 !important;
     letter-spacing: calc(var(--profile-scale-width) * 0.06 / 360) !important;
@@ -2715,16 +2791,69 @@ html[data-theme='dark'] .edit-profile-photos-section__header h2 {
     margin-top: calc(var(--profile-scale-width) * 17.66 / 360) !important;
   }
 
+  .profile-details__about {
+    position: relative !important;
+  }
+
+  .profile-details__about::after {
+    content: "" !important;
+    position: absolute !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    width: 100% !important;
+    height: calc(var(--profile-scale-width) * 20 / 360) !important;
+    background: linear-gradient(to bottom, transparent, var(--profile-about-bg, var(--profile-bg, #fffaf5))) !important;
+    pointer-events: none !important;
+    transition: opacity 0.3s ease !important;
+    opacity: 0 !important;
+    z-index: 2 !important;
+  }
+
+  .profile-details__about.is-overflowing::after {
+    opacity: 1 !important;
+  }
+
+  .profile-details__about.is-overflowing.is-expanded::after {
+    opacity: 0 !important;
+  }
+
+  .profile-details__about p,
+  .profile-details__about-text {
+    transition: max-height 0.3s ease-in-out !important;
+  }
+
+  .profile-details__about:not(.is-expanded) p,
+  .profile-details__about:not(.is-expanded) .profile-details__about-text {
+    max-height: calc(var(--profile-scale-width) * 115.5 / 360) !important;
+    overflow: hidden !important;
+  }
+
+  .profile-details__about.is-expanded p,
+  .profile-details__about.is-expanded .profile-details__about-text {
+    max-height: calc(var(--profile-scale-width) * 231 / 360) !important;
+    overflow-y: auto !important;
+  }
+
   .user-profile-page .profile-details__about {
     background: #ffffff !important;
     padding: calc(var(--profile-scale-width) * 12 / 360) !important;
     border-radius: calc(var(--profile-scale-width) * 22 / 360) !important;
     box-sizing: border-box !important;
+    --profile-about-bg: #ffffff !important;
+  }
+
+  html[data-theme='dark'] .user-profile-page .profile-details__about {
+    background: var(--profile-surface) !important;
+    --profile-about-bg: var(--profile-surface) !important;
   }
 
   .user-profile-page .profile-details__about h2 {
     margin-bottom: calc(var(--profile-scale-width) * 6 / 360) !important;
     color: #181818 !important;
+  }
+
+  html[data-theme='dark'] .user-profile-page .profile-details__about h2 {
+    color: var(--profile-text) !important;
   }
 
   .user-profile-page .profile-details__about-text {
@@ -2737,6 +2866,10 @@ html[data-theme='dark'] .edit-profile-photos-section__header h2 {
     font-weight: 400 !important;
     font-size: calc(var(--profile-scale-width) * 10 / 360) !important;
     line-height: 1.4 !important;
+  }
+
+  html[data-theme='dark'] .user-profile-page .profile-details__about-text {
+    color: rgba(255, 255, 255, 0.8) !important;
   }
 
   .edit-profile-desktop-name-block {
@@ -2832,7 +2965,7 @@ html[data-theme='dark'] .edit-profile-photos-section__header h2 {
 
   .edit-profile-save-button {
     display: block !important;
-    margin: calc(var(--profile-scale-width) * 19.7 / 360) auto 0 auto !important;
+    margin: calc(var(--profile-scale-width) * 20 / 360) auto 0 auto !important;
     font-size: calc(var(--profile-scale-width) * 12 / 360) !important;
     font-weight: 700 !important;
     letter-spacing: calc(var(--profile-scale-width) * 0.2 / 360) !important;
@@ -2850,18 +2983,7 @@ html[data-theme='dark'] .edit-profile-photos-section__header h2 {
     margin-bottom: 0 !important;
   }
 
-  .edit-profile-textarea {
-    max-width: none !important;
-    box-sizing: border-box !important;
-    min-height: calc(var(--profile-scale-width) * 44 / 360) !important;
-    font-size: calc(var(--profile-scale-width) * 11 / 360) !important;
-    font-family: 'TT Norms Pro', sans-serif !important;
-    font-weight: 400 !important;
-    line-height: 1.5 !important;
-    width: 100% !important;
-    overflow: hidden;
-    resize: none;
-  }
+
 
   .edit-profile-card__meta {
     margin-top: 0 !important;
@@ -2885,11 +3007,51 @@ html[data-theme='dark'] .edit-profile-photos-section__header h2 {
     column-gap: calc(var(--profile-scale-width) * 5 / 360) !important;
     width: 100% !important;
     row-gap: 0 !important;
+    position: relative !important;
+  }
+
+  .edit-profile-description-box::after {
+    content: "" !important;
+    position: absolute !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    width: calc(100% - calc(var(--profile-scale-width) * 100 / 360)) !important;
+    height: calc(var(--profile-scale-width) * 30 / 360) !important;
+    background: linear-gradient(to bottom, transparent, var(--profile-bg, #fffaf5)) !important;
+    pointer-events: none !important;
+    transition: opacity 0.3s ease !important;
+    opacity: 0 !important;
+    z-index: 2 !important;
+  }
+
+  .edit-profile-description-box.is-overflowing::after {
+    opacity: 1 !important;
+  }
+
+  .edit-profile-description-box.is-overflowing.is-expanded::after {
+    opacity: 0 !important;
   }
 
   .edit-profile-textarea {
+    max-width: none !important;
+    box-sizing: border-box !important;
+    height: calc(var(--profile-scale-width) * 115.5 / 360) !important;
+    font-size: calc(var(--profile-scale-width) * 11 / 360) !important;
+    font-family: 'TT Norms Pro', sans-serif !important;
+    font-weight: 400 !important;
+    line-height: 1.5 !important;
+    width: 100% !important;
+    overflow: hidden !important;
+    resize: none !important;
     grid-column: 1 !important;
     order: unset !important;
+    transition: height 0.3s ease-in-out !important;
+  }
+
+  .edit-profile-textarea.is-expanded {
+    height: calc(var(--profile-scale-width) * 231 / 360) !important;
+    max-height: calc(var(--profile-scale-width) * 231 / 360) !important;
+    overflow-y: auto !important;
   }
 
   .edit-profile-textarea__counter {

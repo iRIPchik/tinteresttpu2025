@@ -86,6 +86,26 @@ function EditProfile() {
   const [birthDate, setBirthDate] = useState("");
   const [bio, setBio] = useState("");
   
+  const [isBioExpanded, setIsBioExpanded] = useState(false);
+  const [isBioOverflowing, setIsBioOverflowing] = useState(false);
+  const bioRef = useRef(null);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (bioRef.current) {
+        const isMobile = window.innerWidth <= 767.84;
+        const lineHeight = isMobile ? (window.innerWidth * 15.5 / 360) : (Math.min(window.innerWidth, 2560) * 30 / 1920);
+        const maxHeight = lineHeight * 7;
+        if (bioRef.current.scrollHeight > maxHeight + 5) {
+          setIsBioOverflowing(true);
+        } else {
+          setIsBioOverflowing(false);
+        }
+      }
+    }, 150);
+    return () => clearTimeout(timer);
+  }, [bio]);
+  
   const [citySuggestions, setCitySuggestions] = useState([]);
   const [showCitySuggestions, setShowCitySuggestions] = useState(false);
 
@@ -695,11 +715,17 @@ function EditProfile() {
             {/* Description */}
             <div>
               <h3>Описание<span style={{color: '#FF6B35'}}>*</span></h3>
-              <div className="edit-profile-description-box">
+              <div 
+                className={`edit-profile-description-box ${isBioOverflowing ? 'is-overflowing' : ''} ${isBioExpanded ? 'is-expanded' : ''}`}
+                onClick={() => { if (bioRef.current) bioRef.current.focus(); }}
+              >
                 <textarea 
-                  className="edit-profile-textarea" 
+                  ref={bioRef}
+                  className={`edit-profile-textarea ${isBioExpanded ? 'is-expanded' : ''}`} 
                   value={bio} 
                   onChange={(e) => e.target.value.length <= 1000 && setBio(e.target.value)} 
+                  onFocus={() => setIsBioExpanded(true)}
+                  onBlur={() => setIsBioExpanded(false)}
                   placeholder="Люблю кислые мармеладки и спать)))"
                 />
                 <span className="edit-profile-textarea__counter">Не более 1000 символов</span>
@@ -767,11 +793,11 @@ function EditProfile() {
                           )}
                           {!isMore && (
                             <button 
-                              className="absolute top-1 right-1 bg-white/80 w-6 h-6 flex items-center justify-center rounded-full cursor-pointer border-none shadow-sm hover:bg-white transition-colors" 
+                              className="absolute top-1 right-1 bg-white/80 w-4 h-4 flex items-center justify-center rounded-full cursor-pointer border-none shadow-sm hover:bg-white transition-colors" 
                               onClick={(e) => handleDeleteSpecificPhoto(photo.id, e)}
                               style={{zIndex: 10, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0}}
                             >
-                              <i className="bi bi-x text-[#FF4B4B]" style={{fontSize: '18px', lineHeight: 1, display: 'inline-flex', alignItems: 'center', justifyContent: 'center'}}></i>
+                              <i className="bi bi-x text-[#FF4B4B]" style={{fontSize: '12px', lineHeight: 1, display: 'inline-flex', alignItems: 'center', justifyContent: 'center'}}></i>
                             </button>
                           )}
                         </>
@@ -786,7 +812,7 @@ function EditProfile() {
                         </div>
                       )}
                       {photo.id === currentPhotoId && !photo.isPlaceholder && !isMore && (
-                        <div style={{position: 'absolute', inset: 0, border: '4px solid #FF6B35', borderRadius: 'inherit', pointerEvents: 'none', zIndex: 5}}></div>
+                        <div style={{position: 'absolute', inset: 0, border: '1.3px solid #FF6B35', borderRadius: 'inherit', pointerEvents: 'none', zIndex: 5}}></div>
                       )}
                     </div>
                   );
