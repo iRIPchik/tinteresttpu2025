@@ -402,6 +402,7 @@ function EditProfile() {
                   value={firstName} 
                   onChange={(e) => setFirstName(e.target.value)} 
                   placeholder="Имя"
+                  size={firstName.length || 1}
                 />
                 <input 
                   className="edit-profile-name-input" 
@@ -409,6 +410,7 @@ function EditProfile() {
                   value={lastName} 
                   onChange={(e) => setLastName(e.target.value)} 
                   placeholder="Фамилия"
+                  size={lastName.length || 1}
                 />
               </div>
               <div className="edit-profile-username-row">
@@ -419,7 +421,9 @@ function EditProfile() {
                   value={username.replace(/^@/, '')} 
                   onChange={(e) => setUsername(e.target.value)} 
                   placeholder="username"
+                  size={username.replace(/^@/, '').length || 1}
                 />
+                <span style={{color: '#FF6B35'}}>*</span>
               </div>
             </div>
 
@@ -461,7 +465,7 @@ function EditProfile() {
                 />
               </div>
               <div>
-                <span>Дата рождения</span>
+                <span>Дата рождения<span style={{color: '#FF6B35'}}>*</span></span>
                 <input 
                   className="edit-profile-card__input" 
                   type="text" 
@@ -542,6 +546,7 @@ function EditProfile() {
                   value={firstName} 
                   onChange={(e) => setFirstName(e.target.value)} 
                   placeholder="Имя"
+                  size={firstName.length || 1}
                 />
                 <input 
                   className="edit-profile-name-input" 
@@ -549,6 +554,7 @@ function EditProfile() {
                   value={lastName} 
                   onChange={(e) => setLastName(e.target.value)} 
                   placeholder="Фамилия"
+                  size={lastName.length || 1}
                 />
               </div>
               <div className="edit-profile-username-row">
@@ -559,7 +565,9 @@ function EditProfile() {
                   value={username.replace(/^@/, '')} 
                   onChange={(e) => setUsername(e.target.value)} 
                   placeholder="username"
+                  size={username.replace(/^@/, '').length || 1}
                 />
+                <span style={{color: '#FF6B35'}}>*</span>
               </div>
             </div>
 

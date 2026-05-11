@@ -1838,6 +1838,11 @@ html[data-theme='dark'] .profile-page {
   font-weight: 700;
   line-height: normal;
   letter-spacing: 0;
+  background: transparent !important;
+  border: none !important;
+  outline: none !important;
+  padding: 0 !important;
+  font-family: inherit !important;
 }
 
 .edit-profile-username-row {
@@ -1855,6 +1860,13 @@ html[data-theme='dark'] .profile-page {
 
 .edit-profile-username-input {
   color: #645D59;
+  background: transparent !important;
+  border: none !important;
+  outline: none !important;
+  padding: 0 !important;
+  font-family: inherit !important;
+  font-size: inherit !important;
+  font-weight: inherit !important;
 }
 
 .edit-profile-label {
@@ -1866,10 +1878,8 @@ html[data-theme='dark'] .profile-page {
 }
 
 .edit-profile-description-box {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) max-content;
-  align-items: end;
-  column-gap: calc(var(--profile-scale-width) * 10 / 1920);
+  display: flex;
+  flex-direction: column;
   width: 100%;
 }
 
@@ -1978,7 +1988,8 @@ html[data-theme='dark'] .profile-page {
 .edit-profile-save-button {
   width: calc(var(--profile-scale-width) * 221 / 1920);
   height: calc(var(--profile-scale-width) * 74 / 1920);
-  margin: calc(var(--profile-scale-width) * 64 / 1920) 0 0 calc(var(--profile-scale-width) * 238 / 1920);
+  margin: calc(var(--profile-scale-width) * 64 / 1920) 0 0 0;
+  align-self: center;
   padding: 0;
   border: 0;
   border-radius: calc(var(--profile-scale-width) * 10 / 1920);
@@ -2681,12 +2692,9 @@ html[data-theme='dark'] .profile-page {
   }
 
   .edit-profile-description-box {
-    display: grid !important;
-    grid-template-columns: minmax(0, 1fr) max-content !important;
-    align-items: end !important;
-    column-gap: calc(var(--profile-scale-width) * 5 / 360) !important;
+    display: flex !important;
+    flex-direction: column !important;
     width: 100% !important;
-    row-gap: 0 !important;
   }
 
   .edit-profile-textarea {
@@ -2700,7 +2708,7 @@ html[data-theme='dark'] .profile-page {
     display: block !important;
     white-space: nowrap !important;
     width: max-content !important;
-    align-self: end !important;
+    align-self: flex-end !important;
     box-sizing: border-box !important;
   }
 
