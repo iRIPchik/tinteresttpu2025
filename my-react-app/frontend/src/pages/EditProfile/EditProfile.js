@@ -576,25 +576,25 @@ function EditProfile() {
 
             {/* Context Dropdown */}
             {showPhotoMenu && (
-              <div className="absolute top-1/2 left-1/2 -translate-x-1/2 translate-y-[-10%] w-[200px] bg-[#FFFBF5] rounded-2xl shadow-[0_10px_40px_-5px_rgba(0,0,0,0.3)] z-30 py-2 border border-gray-100" onClick={(e) => e.stopPropagation()}>
-                <button className="rounded-2xl w-full px-4 py-2 flex items-center gap-3 hover:bg-orange-50 transition-colors bg-transparent border-none cursor-pointer" onClick={(e) => { e.stopPropagation(); setShowPhotoModal(true); setShowPhotoMenu(false); }}>
-                  <i className="bi bi-card-image text-[#FF6B35] text-[16px]"></i>
-                  <span className="font-bold text-[#1A1A1A] text-[13px]">Открыть фото</span>
+              <div className="edit-profile-photo-menu" onClick={(e) => e.stopPropagation()}>
+                <button className="edit-profile-photo-menu__item" onClick={(e) => { e.stopPropagation(); setShowPhotoModal(true); setShowPhotoMenu(false); }}>
+                  <i className="bi bi-card-image"></i>
+                  <span>Открыть фото</span>
                 </button>
-                <div className="h-px bg-[#EAEAEA] mx-4 my-0.5"></div>
-                <button className="w-full px-4 py-2 flex items-center gap-3 hover:bg-orange-50 transition-colors bg-transparent border-none cursor-pointer" onClick={(e) => { e.stopPropagation(); handleFileSelect(); setShowPhotoMenu(false); }}>
-                  <i className="bi bi-pencil text-[#FF6B35] text-[16px]"></i>
-                  <span className="font-bold text-[#1A1A1A] text-[13px]">Изменить фото</span>
+                <div className="edit-profile-photo-menu__separator"></div>
+                <button className="edit-profile-photo-menu__item" onClick={(e) => { e.stopPropagation(); handleFileSelect(); setShowPhotoMenu(false); }}>
+                  <i className="bi bi-pencil"></i>
+                  <span>Изменить фото</span>
                 </button>
-                <div className="h-px bg-[#EAEAEA] mx-4 my-0.5"></div>
-                <button className="w-full px-4 py-2 flex items-center gap-3 hover:bg-orange-50 transition-colors bg-transparent border-none cursor-pointer" onClick={(e) => { e.stopPropagation(); handleGalleryFileSelect(); setShowPhotoMenu(false); }}>
-                  <i className="bi bi-camera text-[#FF6B35] text-[16px]"></i>
-                  <span className="font-bold text-[#1A1A1A] text-[13px]">Добавить фото</span>
+                <div className="edit-profile-photo-menu__separator"></div>
+                <button className="edit-profile-photo-menu__item" onClick={(e) => { e.stopPropagation(); handleGalleryFileSelect(); setShowPhotoMenu(false); }}>
+                  <i className="bi bi-camera"></i>
+                  <span>Добавить фото</span>
                 </button>
-                <div className="h-px bg-[#EAEAEA] mx-4 my-0.5"></div>
-                <button className="rounded-2xl w-full px-4 py-2 flex items-center gap-3 hover:bg-red-50 transition-colors bg-transparent border-none cursor-pointer text-red-500" onClick={(e) => { e.stopPropagation(); handleDeleteAvatar(); setShowPhotoMenu(false); }}>
-                  <i className="bi bi-trash3 text-[16px]"></i>
-                  <span className="font-bold text-[13px]">Удалить фото</span>
+                <div className="edit-profile-photo-menu__separator"></div>
+                <button className="edit-profile-photo-menu__item edit-profile-photo-menu__item--danger" onClick={(e) => { e.stopPropagation(); handleDeleteAvatar(); setShowPhotoMenu(false); }}>
+                  <i className="bi bi-trash3"></i>
+                  <span>Удалить фото</span>
                 </button>
               </div>
             )}
@@ -645,28 +645,11 @@ function EditProfile() {
                     style={{textAlign: 'right'}}
                   />
                   {showCitySuggestions && citySuggestions.length > 0 && (
-                    <div className="city-suggestions-dropdown" style={{
-                      position: 'absolute',
-                      top: '100%',
-                      right: 0,
-                      background: '#ffffff',
-                      border: '1px solid #EAEAEA',
-                      borderRadius: '8px',
-                      boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
-                      zIndex: 100,
-                      width: '150px',
-                      textAlign: 'left',
-                      padding: '4px 0'
-                    }}>
+                    <div className="city-suggestions-dropdown">
                       {citySuggestions.map((s, i) => (
                         <div 
                           key={i} 
                           onClick={() => setCity(s)}
-                          style={{
-                            padding: '6px 12px',
-                            cursor: 'pointer',
-                            fontSize: '13px',
-                          }}
                           className="suggestion-item"
                         >
                           {s}
@@ -793,11 +776,10 @@ function EditProfile() {
                           )}
                           {!isMore && (
                             <button 
-                              className="absolute top-1 right-1 bg-white/80 w-4 h-4 flex items-center justify-center rounded-full cursor-pointer border-none shadow-sm hover:bg-white transition-colors" 
+                              className="edit-profile-photo-delete" 
                               onClick={(e) => handleDeleteSpecificPhoto(photo.id, e)}
-                              style={{zIndex: 10, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0}}
                             >
-                              <i className="bi bi-x text-[#FF4B4B]" style={{fontSize: '12px', lineHeight: 1, display: 'inline-flex', alignItems: 'center', justifyContent: 'center'}}></i>
+                              <i className="bi bi-x"></i>
                             </button>
                           )}
                         </>
@@ -812,7 +794,7 @@ function EditProfile() {
                         </div>
                       )}
                       {photo.id === currentPhotoId && !photo.isPlaceholder && !isMore && (
-                        <div style={{position: 'absolute', inset: 0, border: '1.3px solid #FF6B35', borderRadius: 'inherit', pointerEvents: 'none', zIndex: 5}}></div>
+                        <div className="edit-profile-photo-selected"></div>
                       )}
                     </div>
                   );
@@ -829,14 +811,14 @@ function EditProfile() {
       </div>
 
       {showPhotoModal && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 backdrop-blur-sm" onClick={() => setShowPhotoModal(false)}>
-          <div className="relative max-w-[90vw] max-h-[90vh]" onClick={e => e.stopPropagation()}>
-            <img src={avatarUrl} alt="Full size avatar" className="max-w-full max-h-[90vh] rounded-lg shadow-2xl" />
+        <div className="edit-profile-photo-modal" onClick={() => setShowPhotoModal(false)}>
+          <div className="edit-profile-photo-modal__content" onClick={e => e.stopPropagation()}>
+            <img src={avatarUrl} alt="Full size avatar" className="edit-profile-photo-modal__image" />
             <button 
-              className="absolute top-4 left-[-40px] text-white hover:text-gray-300 transition drop-shadow-lg bg-transparent border-none cursor-pointer"
+              className="edit-profile-photo-modal__close"
               onClick={() => setShowPhotoModal(false)}
             >
-              <i className="bi bi-arrow-left text-3xl"></i>
+              <i className="bi bi-arrow-left"></i>
             </button>
           </div>
         </div>
