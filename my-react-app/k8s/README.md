@@ -1,31 +1,35 @@
-# Деплой TInterest в домашний k3s
+# TInterest: работа с Kubernetes на домашнем сервере
 
-Эта папка содержит актуальные Kubernetes-манифесты для домашнего сервера:
+Актуальная схема:
 
-- `postgres:16`
-- `api` на порту `7031`
-- `messenger` на порту `7032`
-- `notificationservice` на порту `7033`
-- `frontend` через nginx на порту `80`
-- `frontend` наружу отдается через `NodePort 30080`
+- кластер: домашний `k3s`
+- namespace приложения: `tinterest`
+- сайт: `https://tinterest.safronspace.ru`
+- frontend внутри сервера: `http://127.0.0.1:30080`
+- публичный прокси: Caddy -> `127.0.0.1:30080`
+- база: `postgres:16` внутри k3s
+- сервисы приложения: `api`, `frontend`, `messenger`, `notificationservice`
+- база `db` отдельно, обычными кнопками сайта не останавливается
 
-Публичный домен сейчас:
+## 1. Подключение к Kubernetes
+
+Файл kubeconfig на Windows:
 
 ```text
-https://tinterest.safronspace.ru
+C:\Users\safron\.kube\tinterest-k3s.yaml
 ```
 
-## 1. Подключение к кластеру
+Он настроен на локальный адрес:
 
-Kubeconfig `tinterest-k3s.yaml` настроен на локальный адрес:
-
-```powershell
+```text
 https://127.0.0.1:16443
 ```
 
-Это нормально: доступ к Kubernetes API идет через SSH-туннель. Прямой порт `6443` наружу не открыт.
+Это сделано специально: прямой порт Kubernetes API `6443` наружу не открыт. Для работы нужен SSH-туннель.
 
-Перед работой с `kubectl` или Lens открой отдельное окно PowerShell и запусти туннель:
+### Открыть SSH-туннель
+
+Открой отдельное окно PowerShell и оставь его открытым:
 
 ```powershell
 ssh -i $env:USERPROFILE\.ssh\safron_server_ed25519 `
@@ -34,29 +38,28 @@ ssh -i $env:USERPROFILE\.ssh\safron_server_ed25519 `
   safron@90.188.3.104
 ```
 
-Окно с SSH нужно оставить открытым на все время работы.
-
-Во втором PowerShell проверь подключение:
+Проверка во втором PowerShell:
 
 ```powershell
 kubectl --kubeconfig $HOME\.kube\tinterest-k3s.yaml get ns
 ```
 
-В списке должен быть namespace:
+Должен быть namespace:
 
 ```text
 tinterest
 ```
 
-Чтобы не указывать kubeconfig в каждой команде:
+Чтобы не писать `--kubeconfig` каждый раз:
 
 ```powershell
 $env:KUBECONFIG="$HOME\.kube\tinterest-k3s.yaml"
-kubectl get ns
 kubectl get pods -n tinterest
 ```
 
-Можно сделать файл для быстрого запуска туннеля:
+### Быстрый скрипт туннеля
+
+Создать:
 
 ```powershell
 notepad $HOME\start-k3s-tunnel.ps1
@@ -77,7 +80,7 @@ ssh -i $env:USERPROFILE\.ssh\safron_server_ed25519 `
 powershell -ExecutionPolicy Bypass -File $HOME\start-k3s-tunnel.ps1
 ```
 
-### Lens
+## 2. Lens
 
 В Lens добавь kubeconfig:
 
@@ -85,24 +88,86 @@ powershell -ExecutionPolicy Bypass -File $HOME\start-k3s-tunnel.ps1
 C:\Users\safron\.kube\tinterest-k3s.yaml
 ```
 
-Lens будет показывать кластер только пока открыт SSH-туннель. Если в Lens видны только namespaces `default`, `kube-system`, `kube-public`, `kube-node-lease`, а `tinterest` нет, значит туннель не поднят или Lens смотрит не тот kubeconfig.
+Lens видит кластер только пока открыт SSH-туннель.
+
+Если в Lens видны только:
+
+```text
+default
+kube-system
+kube-public
+kube-node-lease
+```
+
+а `tinterest` нет, значит:
+
+- туннель не открыт;
+- Lens смотрит не тот kubeconfig;
+- текущий kubeconfig указывает не на тот кластер.
 
 Проверка в терминале Lens:
 
 ```powershell
 kubectl get ns
+kubectl get pods -n tinterest
 ```
 
-Быстрая проверка приложения:
+В Lens полезные разделы:
+
+- `Workloads -> Pods`
+- `Workloads -> Deployments`
+- `Network -> Services`
+- `Storage -> Persistent Volume Claims`
+- `Config -> ConfigMaps`
+- `Config -> Secrets`
+
+## 3. Проверка состояния приложения
+
+На Windows, после поднятия туннеля:
 
 ```powershell
+$env:KUBECONFIG="$HOME\.kube\tinterest-k3s.yaml"
+
 kubectl get pods -n tinterest
+kubectl get deploy -n tinterest
 kubectl get svc -n tinterest
+kubectl get pvc -n tinterest
 ```
 
-## 2. Секреты
+Нормально, когда pods имеют статус `Running`:
 
-Секреты не коммитятся в git. Если файла еще нет, создай его из шаблона:
+```text
+api
+db
+frontend
+messenger
+notificationservice
+```
+
+Проверить сайт:
+
+```powershell
+curl.exe -I https://tinterest.safronspace.ru
+```
+
+На сервере:
+
+```bash
+curl -I http://127.0.0.1:30080
+curl -I https://tinterest.safronspace.ru
+```
+
+## 4. Секреты
+
+Файл реальных секретов:
+
+```text
+my-react-app/k8s/app-secret.yaml
+```
+
+Он не должен коммититься в git.
+
+Если файла нет:
 
 ```powershell
 Copy-Item .\my-react-app\k8s\app-secret.sample.yaml .\my-react-app\k8s\app-secret.yaml
@@ -119,7 +184,21 @@ Copy-Item .\my-react-app\k8s\app-secret.sample.yaml .\my-react-app\k8s\app-secre
 
 Для Gmail нужен App Password, а не обычный пароль от аккаунта.
 
-## 3. Конфигурация домена
+Применить секреты:
+
+```powershell
+kubectl apply -f .\my-react-app\k8s\app-secret.yaml
+```
+
+После изменения секретов перезапусти backend-сервисы:
+
+```powershell
+kubectl rollout restart -n tinterest deploy/api
+kubectl rollout restart -n tinterest deploy/messenger
+kubectl rollout restart -n tinterest deploy/notificationservice
+```
+
+## 5. ConfigMap и домен
 
 Файл:
 
@@ -136,7 +215,7 @@ SmtpSettings__Host: smtp.gmail.com
 SmtpSettings__Port: "465"
 ```
 
-Если домен поменяется, обнови `CORS_ORIGINS` и `App__BaseUrl`, затем примени config и перезапусти backend:
+Применить config:
 
 ```powershell
 kubectl apply -f .\my-react-app\k8s\app-config.yaml
@@ -144,27 +223,74 @@ kubectl rollout restart -n tinterest deploy/api
 kubectl rollout status -n tinterest deploy/api
 ```
 
-## 4. Docker-образы
+Если домен меняется, обязательно менять:
+
+- `CORS_ORIGINS`
+- `App__BaseUrl`
+- Caddyfile на сервере
+- DNS-запись
+
+## 6. Первый деплой манифестов
+
+Из корня репозитория:
+
+```powershell
+cd C:\Users\safron\Documents\GitHub\tinteresttpu2025
+$env:KUBECONFIG="$HOME\.kube\tinterest-k3s.yaml"
+
+kubectl apply -f .\my-react-app\k8s\namespace.yaml
+kubectl apply -f .\my-react-app\k8s\postgres-init-configmap.yaml
+kubectl apply -f .\my-react-app\k8s\app-secret.yaml
+kubectl apply -f .\my-react-app\k8s\app-config.yaml
+kubectl apply -f .\my-react-app\k8s\postgres.yaml
+kubectl apply -f .\my-react-app\k8s\backend.yaml
+kubectl apply -f .\my-react-app\k8s\frontend.yaml
+```
+
+Проверить rollout:
+
+```powershell
+kubectl rollout status -n tinterest deploy/db
+kubectl rollout status -n tinterest deploy/api
+kubectl rollout status -n tinterest deploy/messenger
+kubectl rollout status -n tinterest deploy/notificationservice
+kubectl rollout status -n tinterest deploy/frontend
+```
+
+## 7. Сборка и публикация Docker-образов
 
 В манифестах могут стоять временные имена вида:
 
 ```text
-ghcr.io/YOUR_LOGIN/tinterest-api:latest
+safron300/tinterest-api:latest
 ```
 
-После сборки укажи реальные images через `kubectl set image`.
-
-Пример для GHCR:
+Задай registry и tag:
 
 ```powershell
-$env:REGISTRY="ghcr.io/YOUR_LOGIN"
-$env:TAG="2026-05-04"
+cd C:\Users\safron\Documents\GitHub\tinteresttpu2025
+$env:REGISTRY="safron300"
+$env:TAG="2026-05-12"
+```
 
+Собрать образы:
+
+```powershell
 docker build -t "$env:REGISTRY/tinterest-api:$env:TAG" .\my-react-app\backend\TInterestAPI
 docker build -t "$env:REGISTRY/tinterest-messenger:$env:TAG" .\my-react-app\backend\MessengerService
 docker build -t "$env:REGISTRY/tinterest-notifications:$env:TAG" .\my-react-app\backend\NotificationService
 docker build -t "$env:REGISTRY/tinterest-frontend:$env:TAG" .\my-react-app\frontend
+```
 
+Если Docker Hub еще не залогинен:
+
+```powershell
+docker login
+```
+
+Запушить:
+
+```powershell
 docker push "$env:REGISTRY/tinterest-api:$env:TAG"
 docker push "$env:REGISTRY/tinterest-messenger:$env:TAG"
 docker push "$env:REGISTRY/tinterest-notifications:$env:TAG"
@@ -181,47 +307,101 @@ kubectl -n tinterest set image deployment/notificationservice notificationservic
 kubectl -n tinterest set image deployment/frontend frontend="$env:REGISTRY/tinterest-frontend:$env:TAG"
 ```
 
-## 5. Первый деплой
-
-Из корня репозитория:
+Проверить:
 
 ```powershell
-$env:KUBECONFIG="$HOME\.kube\tinterest-k3s.yaml"
-
-kubectl apply -f .\my-react-app\k8s\namespace.yaml
-kubectl apply -f .\my-react-app\k8s\postgres-init-configmap.yaml
-kubectl apply -f .\my-react-app\k8s\app-secret.yaml
-kubectl apply -f .\my-react-app\k8s\app-config.yaml
-kubectl apply -f .\my-react-app\k8s\postgres.yaml
-kubectl apply -f .\my-react-app\k8s\backend.yaml
-kubectl apply -f .\my-react-app\k8s\frontend.yaml
-```
-
-Проверка rollout:
-
-```powershell
-kubectl rollout status -n tinterest deploy/db
 kubectl rollout status -n tinterest deploy/api
 kubectl rollout status -n tinterest deploy/messenger
 kubectl rollout status -n tinterest deploy/notificationservice
 kubectl rollout status -n tinterest deploy/frontend
 ```
 
-Проверка pods:
+## 8. Типовой сценарий обновления кода
+
+Если изменился только frontend:
 
 ```powershell
-kubectl get pods -n tinterest
+cd C:\Users\safron\Documents\GitHub\tinteresttpu2025
+$env:REGISTRY="safron300"
+$env:TAG="2026-05-12-frontend"
+
+docker build -t "$env:REGISTRY/tinterest-frontend:$env:TAG" .\my-react-app\frontend
+docker push "$env:REGISTRY/tinterest-frontend:$env:TAG"
+kubectl -n tinterest set image deployment/frontend frontend="$env:REGISTRY/tinterest-frontend:$env:TAG"
+kubectl rollout status -n tinterest deploy/frontend
 ```
 
-## 6. Caddy на сервере
+Если изменился только API:
 
-Frontend доступен внутри сервера на:
+```powershell
+cd C:\Users\safron\Documents\GitHub\tinteresttpu2025
+$env:REGISTRY="safron300"
+$env:TAG="2026-05-12-api"
+
+docker build -t "$env:REGISTRY/tinterest-api:$env:TAG" .\my-react-app\backend\TInterestAPI
+docker push "$env:REGISTRY/tinterest-api:$env:TAG"
+kubectl -n tinterest set image deployment/api api="$env:REGISTRY/tinterest-api:$env:TAG"
+kubectl -n tinterest set image deployment/api seed-avatars="$env:REGISTRY/tinterest-api:$env:TAG"
+kubectl rollout status -n tinterest deploy/api
+```
+
+Если изменились YAML-манифесты:
+
+```powershell
+kubectl apply -f .\my-react-app\k8s\app-config.yaml
+kubectl apply -f .\my-react-app\k8s\backend.yaml
+kubectl apply -f .\my-react-app\k8s\frontend.yaml
+```
+
+## 9. Включение и остановка сайта
+
+Включить TInterest:
+
+```powershell
+kubectl scale -n tinterest deploy/api deploy/frontend deploy/messenger deploy/notificationservice --replicas=1
+```
+
+Остановить TInterest без остановки базы:
+
+```powershell
+kubectl scale -n tinterest deploy/api deploy/frontend deploy/messenger deploy/notificationservice --replicas=0
+```
+
+Базу `db` не останавливать без причины.
+
+В VK-боте для сервера есть меню:
 
 ```text
-http://127.0.0.1:30080
+Сайт -> Включить TInterest
+Сайт -> Остановить TInterest
 ```
 
-В `/etc/caddy/Caddyfile` должен быть блок:
+Обычные пользователи могут включать и останавливать сайт.
+
+Админские функции в VK-боте:
+
+```text
+TInterest статус
+Рестарт TInterest
+Логи TInterest API
+Логи TInterest Frontend
+```
+
+## 10. Caddy
+
+На сервере Caddy проксирует домен на NodePort frontend:
+
+```text
+https://tinterest.safronspace.ru -> 127.0.0.1:30080
+```
+
+Файл:
+
+```bash
+/etc/caddy/Caddyfile
+```
+
+Блок:
 
 ```caddy
 tinterest.safronspace.ru {
@@ -233,14 +413,14 @@ tinterest.safronspace.ru {
 }
 ```
 
-После изменения Caddy:
+Проверить и перезагрузить:
 
 ```bash
 sudo caddy validate --config /etc/caddy/Caddyfile
 sudo systemctl reload caddy
 ```
 
-Проверки на сервере:
+Проверки:
 
 ```bash
 curl -I http://127.0.0.1:30080
@@ -248,23 +428,57 @@ curl -I -H "Host: tinterest.safronspace.ru" http://127.0.0.1
 curl -I https://tinterest.safronspace.ru
 ```
 
-## 7. Миграции базы
+Если `https://tinterest.safronspace.ru` дает `502`, сначала проверить:
 
-В `backend.yaml` для сервисов стоит:
+```bash
+sudo systemctl status k3s --no-pager
+sudo k3s kubectl get pods -n tinterest
+curl -I http://127.0.0.1:30080
+```
+
+## 11. DNS
+
+Для поддомена должна быть DNS-запись:
+
+```text
+A  tinterest  90.188.3.104
+```
+
+Проверить:
+
+```powershell
+nslookup tinterest.safronspace.ru 1.1.1.1
+```
+
+Ожидаемый адрес:
+
+```text
+90.188.3.104
+```
+
+## 12. Миграции базы
+
+В `backend.yaml` включено:
 
 ```yaml
 APPLY_MIGRATIONS: "true"
 ```
 
-При старте `api`, `messenger` и `notificationservice` сами применяют EF Core migrations.
+`api`, `messenger` и `notificationservice` применяют EF Core migrations при старте.
 
-Проверить таблицы основной базы:
+Проверить таблицы:
 
 ```powershell
 kubectl exec -n tinterest deploy/db -- psql -U postgres -d tinterest -c "\dt"
 ```
 
-Если регистрация падает с ошибкой `relation "AspNetUsers" does not exist`, перезапусти `api`:
+Если регистрация падает с:
+
+```text
+relation "AspNetUsers" does not exist
+```
+
+перезапусти API:
 
 ```powershell
 kubectl rollout restart -n tinterest deploy/api
@@ -272,19 +486,7 @@ kubectl rollout status -n tinterest deploy/api
 kubectl logs -n tinterest deploy/api --tail=120
 ```
 
-## 8. Заполнение базы тестовыми пользователями
-
-Для тестовых пользователей используется endpoint:
-
-```text
-POST /api/TestUsers/create
-```
-
-Он защищен заголовком:
-
-```text
-X-Internal-Api-Key
-```
+## 13. Заполнение базы тестовыми пользователями
 
 Скрипт:
 
@@ -292,11 +494,21 @@ X-Internal-Api-Key
 my-react-app/backend/TInterestAPI/seed-test-users.ps1
 ```
 
-Создать 250 тестовых пользователей через публичный домен:
+Endpoint:
+
+```text
+POST /api/TestUsers/create
+```
+
+Защита:
+
+```text
+X-Internal-Api-Key
+```
+
+Создать 250 тестовых пользователей:
 
 ```powershell
-$env:KUBECONFIG="$HOME\.kube\tinterest-k3s.yaml"
-
 $secretLine = Select-String -Path .\my-react-app\k8s\app-secret.yaml -Pattern '^\s*INTERNAL_API_KEY\s*:' | Select-Object -First 1
 $internalKey = ($secretLine.Line -replace '^\s*INTERNAL_API_KEY\s*:\s*', '').Trim().Trim('"').Trim("'")
 
@@ -308,34 +520,34 @@ $internalKey = ($secretLine.Line -replace '^\s*INTERNAL_API_KEY\s*:\s*', '').Tri
   -Password "Qwerty123!"
 ```
 
-Пользователи будут иметь email:
+Созданные пользователи:
 
 ```text
 seed_10001@test.ru ... seed_10250@test.ru
 ```
 
-Пароль у всех:
+Пароль:
 
 ```text
 Qwerty123!
 ```
 
-Проверить количество созданных пользователей:
+Проверить количество:
 
 ```powershell
 'select count(*) from "AspNetUsers" where "Email" between ''seed_10001@test.ru'' and ''seed_10250@test.ru'';' |
   kubectl exec -i -n tinterest deploy/db -- psql -U postgres -d tinterest -t
 ```
 
-Ожидаемый результат:
+Ожидаемо:
 
 ```text
 250
 ```
 
-## 9. Полезные команды диагностики
+## 14. Логи и диагностика
 
-Логи backend:
+Логи API:
 
 ```powershell
 kubectl logs -n tinterest deploy/api --tail=150
@@ -347,20 +559,175 @@ kubectl logs -n tinterest deploy/api --tail=150
 kubectl logs -n tinterest deploy/frontend --tail=100
 ```
 
-Проверить сервисы:
+Логи messenger:
 
 ```powershell
-kubectl get svc -n tinterest
+kubectl logs -n tinterest deploy/messenger --tail=100
 ```
 
-Проверить переменные окружения `api` без вывода секретов:
+Логи notificationservice:
 
 ```powershell
-kubectl exec -n tinterest deploy/api -- printenv | Select-String "ASPNETCORE|App__BaseUrl|CORS_ORIGINS|SmtpSettings__Host|SmtpSettings__Port"
+kubectl logs -n tinterest deploy/notificationservice --tail=100
 ```
 
-Проверить сайт:
+Описание pod:
 
 ```powershell
-curl.exe -I https://tinterest.safronspace.ru
+kubectl describe pod -n tinterest -l app=api
+```
+
+Проверить env без секретов:
+
+```powershell
+kubectl exec -n tinterest deploy/api -- printenv | Select-String "ASPNETCORE|App__BaseUrl|CORS_ORIGINS|SmtpSettings__Host|SmtpSettings__Port|APPLY_MIGRATIONS"
+```
+
+Проверить deployments:
+
+```powershell
+kubectl get deploy -n tinterest -o wide
+```
+
+Проверить events:
+
+```powershell
+kubectl get events -n tinterest --sort-by=.lastTimestamp
+```
+
+## 15. k3s на сервере
+
+Зайти на сервер:
+
+```powershell
+ssh -i $env:USERPROFILE\.ssh\safron_server_ed25519 -p 2222 safron@90.188.3.104
+```
+
+Проверить k3s:
+
+```bash
+sudo systemctl status k3s --no-pager
+```
+
+Запустить:
+
+```bash
+sudo systemctl start k3s
+```
+
+Включить автозапуск:
+
+```bash
+sudo systemctl enable k3s
+```
+
+Проверить Kubernetes с сервера:
+
+```bash
+sudo k3s kubectl get pods -n tinterest
+sudo k3s kubectl get svc -n tinterest
+```
+
+## 16. Tailscale и внешний SSH
+
+Рабочий внешний SSH:
+
+```powershell
+ssh -i $env:USERPROFILE\.ssh\safron_server_ed25519 -p 2222 safron@90.188.3.104
+```
+
+Tailscale-адрес сервера:
+
+```text
+100.106.97.40
+```
+
+Если Tailscale снова появляется онлайн и отваливается, на сервере помогает:
+
+```bash
+sudo tailscale set --port=41641
+sudo tailscale set --netfilter-mode=on
+sudo systemctl restart tailscaled
+sudo tailscale up --reset
+```
+
+В серверном VK-боте есть админская команда:
+
+```text
+/tailscale_fix
+```
+
+И проверка:
+
+```text
+/tailscale_status
+```
+
+Проверки на Windows:
+
+```powershell
+tailscale status
+tailscale ping 100.106.97.40
+Test-NetConnection 100.106.97.40 -Port 22
+```
+
+Для Lens и kubectl можно не использовать Tailscale, а держать туннель через внешний SSH `90.188.3.104:2222`.
+
+## 17. Частые проблемы
+
+### В Lens нет namespace `tinterest`
+
+Проверить:
+
+```powershell
+kubectl --kubeconfig $HOME\.kube\tinterest-k3s.yaml get ns
+```
+
+Если ошибка подключения к `127.0.0.1:16443`, значит не открыт SSH-туннель.
+
+### Сайт дает `502 Bad Gateway`
+
+Проверить на сервере:
+
+```bash
+sudo systemctl status k3s --no-pager
+sudo k3s kubectl get pods -n tinterest
+curl -I http://127.0.0.1:30080
+```
+
+Если `k3s` выключен:
+
+```bash
+sudo systemctl start k3s
+```
+
+Если pods остановлены:
+
+```bash
+sudo k3s kubectl scale -n tinterest deploy/api deploy/frontend deploy/messenger deploy/notificationservice --replicas=1
+```
+
+### Регистрация возвращает 500
+
+Смотреть логи:
+
+```powershell
+kubectl logs -n tinterest deploy/api --tail=200
+```
+
+Если ошибка про `AspNetUsers`, см. раздел миграций.
+
+### Регистрация зависает или возвращает 504
+
+Проверить SMTP-настройки в:
+
+```text
+app-config.yaml
+app-secret.yaml
+```
+
+И логи:
+
+```powershell
+kubectl logs -n tinterest deploy/api --tail=200
 ```
