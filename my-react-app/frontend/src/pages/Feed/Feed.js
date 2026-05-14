@@ -283,6 +283,7 @@ export default function Feed(){
     setIndex(nextIndex);
     setIsAnimating(false);
     setAnimDirection(null);
+    setCardTransition(null);
   };
 
   const createCardTransition = (direction, fromIndex, toIndex) => {
@@ -303,9 +304,10 @@ export default function Feed(){
     setCardTransition(createCardTransition('next', index, nextIndex));
     setIsAnimating(true);
     
+    const transitionMs = window.innerWidth < 768 ? 500 : CARD_TRANSITION_RESET_MS;
     setTimeout(() => {
         finishCardTransition(nextIndex);
-    }, CARD_TRANSITION_RESET_MS);
+    }, transitionMs);
 
     // if we are running low on feed cards, fetch more
     // Note: if we looped to 0, feedPos might be negative or small, which is fine
@@ -380,9 +382,10 @@ export default function Feed(){
     setCardTransition(createCardTransition('prev', index, prevIndex));
     setIsAnimating(true);
 
+    const transitionMs = window.innerWidth < 768 ? 500 : CARD_TRANSITION_RESET_MS;
     setTimeout(() => {
         finishCardTransition(prevIndex);
-    }, CARD_TRANSITION_RESET_MS);
+    }, transitionMs);
 
     // if we are showing the earliest known history and there may be more, fetch older history.
     // NOTE: fetching history changes indices, which might be tricky during loop. 
@@ -544,6 +547,56 @@ export default function Feed(){
       .slice(0, MAX_TAGS);
   };
 
+  const getStaticCardLayout = (card) => {
+    if (!card) return defaultCardLayout;
+    
+    const isMobileView = window.innerWidth < 768;
+    const tagsList = getTags(card) || [];
+    const bioText = card.bio || '';
+    
+    if (isMobileView) {
+      const estimatedTagRows = Math.min(4, Math.max(1, Math.ceil(tagsList.length / 2)));
+      const estimatedBioLines = Math.max(1, Math.ceil(bioText.length / 30));
+      const targetBioLines = Math.min(3, estimatedBioLines);
+      
+      let nextTagRows = 0;
+      let nextDescriptionLines = targetBioLines;
+      
+      for (let rows = estimatedTagRows; rows >= 0; rows -= 1) {
+        const tagHeight = rows <= 0 ? 0 : (28.2 * rows) + (4 * Math.max(0, rows - 1));
+        const remainingHeight = 130 - tagHeight;
+        const availableBioLines = Math.max(1, Math.floor(remainingHeight / 19));
+        if (availableBioLines >= targetBioLines) {
+          nextTagRows = rows;
+          nextDescriptionLines = Math.min(estimatedBioLines, availableBioLines);
+          break;
+        }
+      }
+      
+      if (nextTagRows === 0) {
+        nextDescriptionLines = Math.max(1, Math.floor(130 / 19));
+      }
+      
+      const isTruncated = estimatedBioLines > nextDescriptionLines ? 1 : 0;
+      
+      return {
+        '--feed-visible-tag-rows': nextTagRows,
+        '--feed-description-lines': nextDescriptionLines,
+        '--feed-tags-center-top': '4px',
+        '--feed-tags-center-bottom': '4px',
+        '--feed-description-truncated': isTruncated
+      };
+    } else {
+      return {
+        '--feed-visible-tag-rows': 2,
+        '--feed-description-lines': 3,
+        '--feed-tags-center-top': '10px',
+        '--feed-tags-center-bottom': '10px',
+        '--feed-description-truncated': 0
+      };
+    }
+  };
+
   useEffect(() => {
     const handleKeyDown = (e) => {
         if (e.key === 'ArrowLeft') prev();
@@ -612,6 +665,9 @@ export default function Feed(){
       return lines;
     };
     const measureCardLayout = (root) => {
+      if (!root || root.offsetHeight === 0 || window.getComputedStyle(root).display === 'none') {
+        return null;
+      }
       const body = root.querySelector('.feed-page__card-body-content');
       const tags = root.querySelector('.feed-page__card-tags');
       const bio = root.querySelector('.feed-page__card-bio');
@@ -638,24 +694,36 @@ export default function Feed(){
         return Math.max(1, Math.floor((remaining + 0.5) / lineHeight));
       };
 
-      let nextTagRows = minTagRows;
-      let nextDescriptionLines = linesForRows(minTagRows);
-      for (let rows = possibleTagRows; rows >= minTagRows; rows -= 1) {
+      const targetBioLines = Math.min(3, fullBioLines);
+      let nextTagRows = 0;
+      let nextDescriptionLines = targetBioLines;
+
+      for (let rows = possibleTagRows; rows >= 0; rows -= 1) {
         const availableLines = linesForRows(rows);
-        if (fullBioLines <= availableLines) {
+        if (availableLines >= targetBioLines) {
           nextTagRows = rows;
-          nextDescriptionLines = Math.max(1, fullBioLines);
+          nextDescriptionLines = Math.min(fullBioLines, availableLines);
           break;
         }
       }
-      if (fullBioLines > nextDescriptionLines) {
-        nextDescriptionLines = linesForRows(nextTagRows);
+
+      if (nextTagRows === 0 && linesForRows(0) < targetBioLines) {
+        nextDescriptionLines = Math.max(1, linesForRows(0));
       }
+      const isMobile = window.innerWidth < 768;
       const tagContentHeight = tagHeightForRows(nextTagRows);
       const bioHeight = nextDescriptionLines * lineHeight;
       const freeSpace = Math.max(0, body.clientHeight - fixedHeight - tagContentHeight - bioHeight);
-      const topSpace = Math.round((freeSpace / 2) * 100) / 100;
-      const bottomSpace = Math.round((freeSpace - topSpace) * 100) / 100;
+      
+      let topSpace, bottomSpace;
+      if (isMobile) {
+        // Force margins to exactly 4px on mobile to align with getStaticCardLayout and prevent layout shifting
+        topSpace = 4;
+        bottomSpace = 4;
+      } else {
+        topSpace = Math.round((freeSpace / 2) * 100) / 100;
+        bottomSpace = Math.round((freeSpace - topSpace) * 100) / 100;
+      }
       const topSpaceValue = `${topSpace}px`;
       const bottomSpaceValue = `${bottomSpace}px`;
 
@@ -663,7 +731,8 @@ export default function Feed(){
         '--feed-visible-tag-rows': nextTagRows,
         '--feed-description-lines': nextDescriptionLines,
         '--feed-tags-center-top': topSpaceValue,
-        '--feed-tags-center-bottom': bottomSpaceValue
+        '--feed-tags-center-bottom': bottomSpaceValue,
+        '--feed-description-truncated': fullBioLines > nextDescriptionLines ? 1 : 0
       };
     };
     const recalculate = () => {
@@ -752,15 +821,24 @@ export default function Feed(){
           {previewCard.city || 'Город'}{previewCard.age ? `, ${previewCard.age} лет` : ''}, {previewCard.jobTitle || 'Профессия'}
         </p>
 
-        <div className="feed-page__card-tags flex flex-wrap justify-left gap-1 w-full my-2">
+        <div 
+          className="feed-page__card-tags flex flex-wrap justify-left gap-1 w-full my-2"
+          style={{ display: cardLayouts[previewCard.id]?.['--feed-visible-tag-rows'] === 0 ? 'none' : 'flex' }}
+        >
           {(getTags(previewCard) || []).slice(0, MAX_TAGS).map((t, i) => (
             <span key={i} className="border border-[#BDBDBD] font-tt-norms text-[#FF6B35] px-2 py-0.5 rounded-md text-[14px] font-bold bg-white">{t}</span>
           ))}
         </div>
 
-        <p className="feed-page__card-bio text-[#1A1A1A] text-[16px] font-medium font-tt-norms text-left w-full">
-          {previewCard.bio || '...'}
-        </p>
+        <div 
+          className="feed-page__card-bio-container relative w-full cursor-pointer hover:text-[#FF6B35] transition-colors" 
+          onClick={() => navigate(`/user/${previewCard.id}`)}
+          style={{ '--feed-description-truncated': cardLayouts[previewCard.id]?.['--feed-description-truncated'] ?? 0 }}
+        >
+          <p className="feed-page__card-bio text-[#1A1A1A] text-[16px] font-medium font-tt-norms text-left w-full">
+            {previewCard.bio || '...'}
+          </p>
+        </div>
 
         <div className="feed-page__card-actions feed-page__side-card-actions flex items-center gap-4 justify-center w-full my-2">
           <button className="feed-page__card-action text-[#FF6B35] bg-transparent border-none flex items-center justify-center" type="button" tabIndex="-1">
@@ -792,7 +870,17 @@ export default function Feed(){
   return (
     <div className="feed-page bg-[#FFF8F5] min-h-screen flex flex-col font-tt-norms text-[#1A1A1A] overflow-hidden">
       <Header activeHref="/feed" authenticated />
-      <main className="feed-page__main flex-grow w-full mx-auto">
+      <main className="feed-page__main flex-grow mx-auto">
+        {/* Back Button */}
+        <div className="feed-page__back">
+          <button onClick={() => navigate(-1)} className="feed-page__back-button">
+            <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M19 12H5M5 12L12 19M5 12L12 5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+            </svg>
+            Назад
+          </button>
+        </div>
+
         <div className="feed-page__shell w-full relative mx-auto">
         {finished || showEmptyScreen ? (
           <div className="feed-page__empty w-full flex flex-col h-full relative">
@@ -815,7 +903,7 @@ export default function Feed(){
                   key={`replacement-left-${replacementLeftCard.id}-${cardTransition.runId}`}
                   ref={replacementLeftCardRef}
                   className="feed-page__side-card feed-page__side-card--left feed-page__side-card--replacement hidden md:block absolute left-1/2 ml-[-275px] top-1/2 -translate-y-1/2 w-1/4 bg-white rounded-md shadow-2xl z-10"
-                  style={cardLayouts[replacementLeftCard.id] || defaultCardLayout}
+                  style={cardLayouts[replacementLeftCard.id] || getStaticCardLayout(replacementLeftCard)}
                >
                   {renderSideCardPreview(replacementLeftCard)}
                </div>
@@ -826,7 +914,7 @@ export default function Feed(){
                   key={`replacement-right-${replacementRightCard.id}-${cardTransition.runId}`}
                   ref={replacementRightCardRef}
                   className="feed-page__side-card feed-page__side-card--right feed-page__side-card--replacement hidden md:block absolute left-1/2 ml-0 top-1/2 -translate-y-1/2 w-1/4 bg-white rounded-md shadow-2xl z-10"
-                  style={cardLayouts[replacementRightCard.id] || defaultCardLayout}
+                  style={cardLayouts[replacementRightCard.id] || getStaticCardLayout(replacementRightCard)}
                >
                   {renderSideCardPreview(replacementRightCard)}
                </div>
@@ -838,7 +926,7 @@ export default function Feed(){
                 ref={leftCardRef}
                 onClick={prev}
                 className={`feed-page__side-card feed-page__side-card--left hidden md:block absolute left-1/2 ml-[-275px] top-1/2 -translate-y-1/2 w-1/4 bg-white rounded-md shadow-2xl transition-all duration-300 cursor-pointer z-10 ${cardTransition?.direction === 'prev' ? 'is-feed-card-entering' : ''} ${(!leftCard || (itemsToShow.length <= 1) || (index === 0 && cardTransition?.direction !== 'prev')) ? 'hidden' : ''}`}
-                style={leftCard ? (cardLayouts[leftCard.id] || defaultCardLayout) : defaultCardLayout}
+                style={leftCard ? (cardLayouts[leftCard.id] || getStaticCardLayout(leftCard)) : defaultCardLayout}
              >
                 {leftCard && (
                     <div className="flex flex-col items-center w-full  text-center">
@@ -855,16 +943,24 @@ export default function Feed(){
                                 {leftCard.city || 'Город'}{leftCard.age ? `, ${leftCard.age} лет` : ''}, {leftCard.jobTitle || 'Профессия'}
                             </p>
                             
-                            <div className="feed-page__card-tags flex flex-wrap justify-left gap-1 w-full  my-2 ">
+                            <div 
+                              className="feed-page__card-tags flex flex-wrap justify-left gap-1 w-full  my-2 "
+                              style={{ display: cardLayouts[leftCard.id]?.['--feed-visible-tag-rows'] === 0 ? 'none' : 'flex' }}
+                            >
                                 {(getTags(leftCard) || []).slice(0, MAX_TAGS).map((t, i) => (
                                     <span key={i} className="border border-[#BDBDBD] font-tt-norms text-[#FF6B35] px-2 py-0.5 rounded-md text-[14px] font-bold bg-white">{t}</span>
                                 ))}
                             </div>
                             
-                            {/* Blurred/small text lines to mimic bio */}
-                            <p className="feed-page__card-bio text-[#1A1A1A] text-[16px] font-medium font-tt-norms text-left w-full ">
-                                {leftCard.bio || '...'}
-                            </p>
+                            <div 
+                              className="feed-page__card-bio-container relative w-full cursor-pointer hover:text-[#FF6B35] transition-colors" 
+                              onClick={(e) => { e.stopPropagation(); navigate(`/user/${leftCard.id}`); }}
+                              style={{ '--feed-description-truncated': cardLayouts[leftCard.id]?.['--feed-description-truncated'] ?? 0 }}
+                            >
+                                <p className="feed-page__card-bio text-[#1A1A1A] text-[16px] font-medium font-tt-norms text-left w-full ">
+                                    {leftCard.bio || '...'}
+                                </p>
+                            </div>
 
                             {/* Buttons */}
                             <div className="feed-page__card-actions feed-page__side-card-actions flex items-center gap-4 justify-center w-full my-2">
@@ -925,7 +1021,7 @@ export default function Feed(){
                 ref={rightCardRef}
                 onClick={next}
                 className={`feed-page__side-card feed-page__side-card--right hidden md:block absolute left-1/2 ml-0 top-1/2 -translate-y-1/2 w-1/4 bg-white rounded-md shadow-2xl transition-all duration-300 cursor-pointer z-10 ${cardTransition?.direction === 'next' ? 'is-feed-card-entering' : ''} ${!rightCard && itemsToShow.length <= 1 ? 'hidden' : ''}`}
-                style={rightCard ? (cardLayouts[rightCard.id] || defaultCardLayout) : defaultCardLayout}
+                style={rightCard ? (cardLayouts[rightCard.id] || getStaticCardLayout(rightCard)) : defaultCardLayout}
              >
                 {rightCard && (
                     <div className="flex flex-col items-center w-full  text-center">
@@ -942,16 +1038,24 @@ export default function Feed(){
                                 {rightCard.city || 'Город'}{rightCard.age ? `, ${rightCard.age} лет` : ''}, {rightCard.jobTitle || 'Профессия'}
                             </p>
                             
-                            <div className="feed-page__card-tags flex flex-wrap justify-left gap-1 w-full  my-2 ">
+                            <div 
+                              className="feed-page__card-tags flex flex-wrap justify-left gap-1 w-full  my-2 "
+                              style={{ display: cardLayouts[rightCard.id]?.['--feed-visible-tag-rows'] === 0 ? 'none' : 'flex' }}
+                            >
                                 {(getTags(rightCard) || []).slice(0, MAX_TAGS).map((t, i) => (
                                     <span key={i} className="border border-[#BDBDBD] font-tt-norms text-[#FF6B35] px-2 py-0.5 rounded-md text-[14px] font-bold bg-white">{t}</span>
                                 ))}
                             </div>
                             
-                            {/* Blurred/small text lines to mimic bio */}
-                            <p className="feed-page__card-bio text-[#1A1A1A] text-[16px] font-medium font-tt-norms text-left w-full ">
-                                {rightCard.bio || '...'}
-                            </p>
+                            <div 
+                              className="feed-page__card-bio-container relative w-full cursor-pointer hover:text-[#FF6B35] transition-colors" 
+                              onClick={(e) => { e.stopPropagation(); navigate(`/user/${rightCard.id}`); }}
+                              style={{ '--feed-description-truncated': cardLayouts[rightCard.id]?.['--feed-description-truncated'] ?? 0 }}
+                            >
+                                <p className="feed-page__card-bio text-[#1A1A1A] text-[16px] font-medium font-tt-norms text-left w-full ">
+                                    {rightCard.bio || '...'}
+                                </p>
+                            </div>
 
                             {/* Buttons */}
                             <div className="feed-page__card-actions feed-page__side-card-actions flex items-center gap-4 justify-center w-full my-2">
@@ -1012,7 +1116,7 @@ export default function Feed(){
                     key={`main-${card.id}-${cardTransition?.runId || 0}`}
                     ref={mainCardRef}
                     className={`feed-page__main-card relative z-20 w-[85%] max-w-[340px] md:w-1/4 bg-white rounded-[20px] shadow-2xl text-center flex flex-col items-center transition-all bg-opacity-100 min-h-[480px] pb-6 ${cardTransition ? 'is-feed-card-exiting' : ''} ${cardTransition?.direction === 'next' ? 'is-feed-card-exiting-left' : ''} ${cardTransition?.direction === 'prev' ? 'is-feed-card-exiting-right' : ''}`}
-                    style={card ? (cardLayouts[card.id] || defaultCardLayout) : defaultCardLayout}
+                    style={card ? (cardLayouts[card.id] || getStaticCardLayout(card)) : defaultCardLayout}
                  >
                     
                     {/* Top Image Section - U-shape */}
@@ -1038,7 +1142,10 @@ export default function Feed(){
                         </p>
 
                         {/* Tags */}
-                        <div className="feed-page__card-tags feed-page__main-card-tags flex flex-wrap justify-left gap-1 w-full  my-2 ">
+                        <div 
+                          className="feed-page__card-tags feed-page__main-card-tags flex flex-wrap justify-left gap-1 w-full  my-2 "
+                          style={{ display: cardLayouts[card.id]?.['--feed-visible-tag-rows'] === 0 ? 'none' : 'flex' }}
+                        >
                             {cardTags.map((t, i) => (
                                 <span key={i} className="border border-[#BDBDBD] font-tt-norms text-[#FF6B35] px-2 py-0.5 rounded-md text-[14px] font-bold bg-white">
                                     {t}
@@ -1047,9 +1154,15 @@ export default function Feed(){
                         </div>
 
                         {/* Bio */}
-                        <p className="feed-page__card-bio feed-page__main-card-bio text-[#1A1A1A] text-[16px] font-medium font-tt-norms text-left w-full ">
-                            {card.bio}
-                        </p>
+                        <div 
+                          className="feed-page__card-bio-container relative w-full cursor-pointer hover:text-[#FF6B35] transition-colors" 
+                          onClick={() => navigate(`/user/${card.id}`)}
+                          style={{ '--feed-description-truncated': cardLayouts[card.id]?.['--feed-description-truncated'] ?? 0 }}
+                        >
+                            <p className="feed-page__card-bio feed-page__main-card-bio text-[#1A1A1A] text-[16px] font-medium font-tt-norms text-left w-full ">
+                                {card.bio}
+                            </p>
+                        </div>
 
                         {/* Buttons */}
                         <div className="feed-page__card-actions flex items-center gap-4 justify-center w-full my-2">

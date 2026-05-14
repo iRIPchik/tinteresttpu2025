@@ -81,6 +81,16 @@ const getStoredUserId = () => {
   }
 };
 
+const resolveAttachmentUrl = (attachment) => {
+  if (!attachment) return '';
+  const url = attachment.url || attachment.Url || attachment.relativePath || attachment.RelativePath;
+  if (!url) return '';
+  if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('blob:')) {
+    return url;
+  }
+  return `${MESSENGER_API_BASE}${url.startsWith('/') ? '' : '/'}${url}`;
+};
+
 const formatChatTime = (value) => {
   if (!value) return '';
   const date = new Date(value);
@@ -101,18 +111,14 @@ const buildDisplayName = (profile) => {
 };
 
 const buildMessagePreview = (text, senderId, currentUserId, chatName) => {
-  const trimmed = (text || '').trim();
-  if (!trimmed) return '';
-  if (senderId && currentUserId && senderId === currentUserId) return `\u0412\u044b: ${trimmed}`;
-  if (senderId) return `${chatName}: ${trimmed}`;
-  return trimmed;
+  return (text || '').trim();
 };
 
 const buildChatItem = ({ profile, otherUserId, conversationId, createdAt, lastMessage, currentUserId, isBackend }) => {
   const name = buildDisplayName(profile);
   const message = lastMessage
     ? buildMessagePreview(lastMessage.text, lastMessage.senderId, currentUserId, name)
-    : (isBackend ? '...' : '');
+    : '';
   const timeSource = lastMessage?.createdAt || createdAt;
 
   return {
@@ -199,6 +205,34 @@ const buildMessageRows = (messages) => {
   return rows;
 };
 
+const getMessageMarginTop = (row, index, rows, currentUserId) => {
+  if (index === 0) return 0;
+  const prevRow = rows[index - 1];
+  if (prevRow.type === 'date') {
+    return 0; // Spacing is handled by date divider margin-bottom
+  }
+  
+  if (prevRow.type === 'message') {
+    const currentMsg = row.message;
+    const prevMsg = prevRow.message;
+    const currentIsOutgoing = isOutgoingMessage(currentMsg, currentUserId);
+    const prevIsOutgoing = isOutgoingMessage(prevMsg, currentUserId);
+    
+    if (currentIsOutgoing === prevIsOutgoing) {
+      const t1 = new Date(currentMsg.createdAt).getTime();
+      const t2 = new Date(prevMsg.createdAt).getTime();
+      if (!Number.isNaN(t1) && !Number.isNaN(t2)) {
+        const diffMs = Math.abs(t1 - t2);
+        return diffMs < 120000 ? 20 : 30; // 120000 ms is 2 minutes
+      }
+      return 30; // fallback
+    } else {
+      return 30; // different senders
+    }
+  }
+  return 0;
+};
+
 function Chats() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -210,6 +244,8 @@ function Chats() {
   }, [navigate]);
   const chatContainerRef = useRef(null);
   const prevScrollHeightRef = useRef(null);
+  const isNearBottomRef = useRef(true);
+  const lastSelectedChatIdRef = useRef(null);
   const [isLoadingHistory, setIsLoadingHistory] = useState(false);
   const [isLiked, setIsLiked] = useState(true);
   const [showBlockModal, setShowBlockModal] = useState(false);
@@ -228,7 +264,12 @@ function Chats() {
   const [messagesByChatId, setMessagesByChatId] = useState({});
   const [searchResultsByChatId, setSearchResultsByChatId] = useState({});
   const [blockedByChatId, setBlockedByChatId] = useState({});
+  const [hasMoreHistoryByChatId, setHasMoreHistoryByChatId] = useState({});
   const [messageText, setMessageText] = useState('');
+  const [selectedFiles, setSelectedFiles] = useState([]);
+  const [isDragging, setIsDragging] = useState(false);
+  const fileInputRef = useRef(null);
+  const [lightbox, setLightbox] = useState({ isOpen: false, images: [], currentIndex: 0 });
   const [searchQuery, setSearchQuery] = useState('');
   const [showSearchModal, setShowSearchModal] = useState(false);
   const [messageNotifications, setMessageNotifications] = useState([]);
@@ -434,10 +475,22 @@ function Chats() {
 
         if (!isActive) return;
 
-        setMessagesByChatId((prev) => ({
-          ...prev,
-          [conversationId]: mapped
-        }));
+        setMessagesByChatId((prev) => {
+          const current = prev[conversationId] || [];
+          const combined = [...current, ...mapped];
+          const uniqueMap = new Map();
+          combined.forEach(msg => {
+              if (msg && msg.id) {
+                  uniqueMap.set(msg.id, msg);
+              }
+          });
+          const deduplicated = Array.from(uniqueMap.values());
+          deduplicated.sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
+          return {
+              ...prev,
+              [conversationId]: deduplicated
+          };
+        });
 
         if (mapped.length > 0) {
           const lastMessage = mapped[mapped.length - 1];
@@ -552,6 +605,15 @@ function Chats() {
       isActive = false;
     };
   }, [selectedChat?.id, selectedChat?.otherUserId, selectedChat?.isBackend]);
+  
+  useEffect(() => {
+    if (messageText === '') {
+      const textarea = document.querySelector('.chats-input-field');
+      if (textarea) {
+        textarea.style.height = 'auto';
+      }
+    }
+  }, [messageText]);
 
   useEffect(() => {
     let isActive = true;
@@ -623,22 +685,32 @@ function Chats() {
 
   useLayoutEffect(() => {
     if (chatContainerRef.current) {
-        if (prevScrollHeightRef.current !== null) {
+        const hasChatChanged = selectedChat?.id !== lastSelectedChatIdRef.current;
+        lastSelectedChatIdRef.current = selectedChat?.id;
+
+        if (hasChatChanged) {
+            // New chat selected: always scroll to the bottom immediately
+            chatContainerRef.current.scrollTop = chatContainerRef.current.scrollHeight;
+            isNearBottomRef.current = true;
+            prevScrollHeightRef.current = null;
+        } else if (prevScrollHeightRef.current !== null) {
+            // Older history loaded: preserve the exact message position
             const newHeight = chatContainerRef.current.scrollHeight;
             const diff = newHeight - prevScrollHeightRef.current;
             if (diff > 0) {
                 chatContainerRef.current.scrollTop = diff;
             }
             prevScrollHeightRef.current = null;
-        } else {
-            // Auto-scroll to bottom on initial load or new message
+        } else if (isNearBottomRef.current) {
+            // New polling message arrived while user is at the bottom: keep at bottom
             chatContainerRef.current.scrollTop = chatContainerRef.current.scrollHeight;
         }
     }
   }, [messagesByChatId, selectedChat?.id]);
 
   const loadOlderMessages = async () => {
-    if (isLoadingHistory || !selectedChat?.isBackend || !selectedChat.id) return;
+    const hasMore = hasMoreHistoryByChatId[selectedChat.id] !== false;
+    if (isLoadingHistory || !selectedChat?.isBackend || !selectedChat.id || !hasMore) return;
     
     const currentMessages = messagesByChatId[selectedChat.id] || [];
     if (currentMessages.length === 0) return;
@@ -677,12 +749,26 @@ function Chats() {
                     attachments: message.attachments || []
                 }));
 
-                setMessagesByChatId((prev) => ({
-                    ...prev,
-                    [selectedChat.id]: [...mapped, ...(prev[selectedChat.id] || [])]
-                }));
+                setMessagesByChatId((prev) => {
+                    const existing = prev[selectedChat.id] || [];
+                    const combined = [...mapped, ...existing];
+                    const uniqueMap = new Map();
+                    combined.forEach(msg => {
+                        if (msg && msg.id) {
+                            uniqueMap.set(msg.id, msg);
+                        }
+                    });
+                    const deduplicated = Array.from(uniqueMap.values());
+                    deduplicated.sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
+                    return {
+                        ...prev,
+                        [selectedChat.id]: deduplicated
+                    };
+                });
             } else {
                  prevScrollHeightRef.current = null;
+                 // reached the absolute top of the chat history!
+                 setHasMoreHistoryByChatId((prev) => ({ ...prev, [selectedChat.id]: false }));
             }
         }
     } catch (e) {
@@ -694,31 +780,263 @@ function Chats() {
   };
 
   const handleScroll = (e) => {
+    const container = e.target;
     // If scrolled to top (with small threshold)
-    if (e.target.scrollTop < 10 && !isLoadingHistory) {
+    if (container.scrollTop < 10 && !isLoadingHistory) {
         loadOlderMessages();
     }
+
+    // Measure if the user is scrolled near the bottom (within 150px threshold)
+    const threshold = 150;
+    const distanceFromBottom = container.scrollHeight - container.clientHeight - container.scrollTop;
+    isNearBottomRef.current = distanceFromBottom <= threshold;
+  };
+
+  const handleFileChange = (e) => {
+    const files = Array.from(e.target.files || []);
+    addFiles(files);
+  };
+
+  const addFiles = (files) => {
+    const validImageFiles = files.filter(f => f.type.startsWith('image/'));
+    const mapped = validImageFiles.map(file => ({
+      file,
+      url: URL.createObjectURL(file)
+    }));
+    setSelectedFiles(prev => [...prev, ...mapped]);
+  };
+
+  const handleRemoveFile = (indexToRemove) => {
+    setSelectedFiles(prev => {
+      const target = prev[indexToRemove];
+      if (target && target.url) {
+        URL.revokeObjectURL(target.url);
+      }
+      return prev.filter((_, i) => i !== indexToRemove);
+    });
+  };
+
+  const handleDragEnter = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (selectedChat && !isBlocked) {
+      setIsDragging(true);
+    }
+  };
+
+  const handleDragOver = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+  };
+
+  const handleDragLeave = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+  };
+
+  const handleDrop = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+    if (selectedChat && !isBlocked) {
+      const files = Array.from(e.dataTransfer.files || []);
+      addFiles(files);
+    }
+  };
+
+  const openLightbox = (images, index = 0) => {
+    setLightbox({
+      isOpen: true,
+      images: images || [],
+      currentIndex: index
+    });
+  };
+
+  const closeLightbox = () => {
+    setLightbox({
+      isOpen: false,
+      images: [],
+      currentIndex: 0
+    });
+  };
+
+  const nextLightboxImage = () => {
+    setLightbox(prev => {
+      if (prev.images.length === 0) return prev;
+      return {
+        ...prev,
+        currentIndex: (prev.currentIndex + 1) % prev.images.length
+      };
+    });
+  };
+
+  const prevLightboxImage = () => {
+    setLightbox(prev => {
+      if (prev.images.length === 0) return prev;
+      return {
+        ...prev,
+        currentIndex: (prev.currentIndex - 1 + prev.images.length) % prev.images.length
+      };
+    });
+  };
+
+  const renderMessageAttachments = (message, isOutgoing, timeLabel) => {
+    const attachmentUrls = (message.attachments || []).map(resolveAttachmentUrl);
+    if (attachmentUrls.length === 0) return null;
+
+    const hasText = !!message.text;
+
+    if (attachmentUrls.length === 1) {
+      return (
+        <>
+          <div 
+            className={`message-media-container ${!hasText ? 'is-textless' : ''}`} 
+            onClick={() => openLightbox(attachmentUrls, 0)}
+          >
+            <img src={attachmentUrls[0]} alt="attachment" className="message-media-single" />
+            {!hasText && (
+              <div className="message-media-shutter">
+                <div className="message-media-time">
+                  <span>{timeLabel}</span>
+                  <i className={`message-media-check-icon bi ${isOutgoing ? 'bi-check2-all' : 'bi-check2'}`}></i>
+                </div>
+              </div>
+            )}
+          </div>
+          {hasText && (
+            <div className={`chats-bubble ${isOutgoing ? 'is-outgoing' : 'is-incoming'}`} style={{ marginTop: '4px' }}>
+              <p className="chats-bubble-text">{message.text}</p>
+              <div className="chats-bubble-meta">
+                  <span className="chats-bubble-time">{timeLabel}</span>
+                  <i className={`chats-bubble-status bi ${isOutgoing ? (message.isRead ? 'bi-check2-all is-read' : 'bi-check2-all is-unread') : 'bi-check2'}`}></i>
+              </div>
+            </div>
+          )}
+        </>
+      );
+    }
+
+    if (attachmentUrls.length === 2) {
+      return (
+        <>
+          <div 
+            className={`message-media-container ${!hasText ? 'is-textless' : ''}`}
+            onClick={() => openLightbox(attachmentUrls, 0)}
+          >
+            <div className="message-media-collage">
+              <div className="message-collage-left">
+                <img src={attachmentUrls[0]} alt="attachment 0" />
+              </div>
+              <div className="message-collage-right">
+                <div className="message-collage-tile">
+                  <img src={attachmentUrls[1]} alt="attachment 1" />
+                </div>
+              </div>
+            </div>
+            {!hasText && (
+              <div className="message-media-shutter">
+                <div className="message-media-time">
+                  <span>{timeLabel}</span>
+                  <i className={`message-media-check-icon bi ${isOutgoing ? 'bi-check2-all' : 'bi-check2'}`}></i>
+                </div>
+              </div>
+            )}
+          </div>
+          {hasText && (
+            <div className={`chats-bubble ${isOutgoing ? 'is-outgoing' : 'is-incoming'}`} style={{ marginTop: '4px' }}>
+              <p className="chats-bubble-text">{message.text}</p>
+              <div className="chats-bubble-meta">
+                  <span className="chats-bubble-time">{timeLabel}</span>
+                  <i className={`chats-bubble-status bi ${isOutgoing ? (message.isRead ? 'bi-check2-all is-read' : 'bi-check2-all is-unread') : 'bi-check2'}`}></i>
+              </div>
+            </div>
+          )}
+        </>
+      );
+    }
+
+    // 3 or more attachments
+    const remainingCount = attachmentUrls.length - 3;
+    return (
+      <>
+        <div className={`message-media-container ${!hasText ? 'is-textless' : ''}`}>
+          <div className="message-media-collage">
+            <div className="message-collage-left" onClick={() => openLightbox(attachmentUrls, 0)}>
+              <img src={attachmentUrls[0]} alt="attachment 0" />
+            </div>
+            <div className="message-collage-right">
+              <div className="message-collage-tile" onClick={() => openLightbox(attachmentUrls, 1)}>
+                <img src={attachmentUrls[1]} alt="attachment 1" />
+              </div>
+              <div className="message-collage-tile" style={{ position: 'relative' }} onClick={() => openLightbox(attachmentUrls, 2)}>
+                <img src={attachmentUrls[2]} alt="attachment 2" />
+                {remainingCount > 0 && (
+                  <div className="message-media-blur-overlay">
+                    +{remainingCount}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+          {!hasText && (
+            <div className="message-media-shutter">
+              <div className="message-media-time">
+                <span>{timeLabel}</span>
+                <i className={`message-media-check-icon bi ${isOutgoing ? 'bi-check2-all' : 'bi-check2'}`}></i>
+              </div>
+            </div>
+          )}
+        </div>
+        {hasText && (
+          <div className={`chats-bubble ${isOutgoing ? 'is-outgoing' : 'is-incoming'}`} style={{ marginTop: '4px' }}>
+            <p className="chats-bubble-text">{message.text}</p>
+            <div className="chats-bubble-meta">
+                <span className="chats-bubble-time">{timeLabel}</span>
+                <i className={`chats-bubble-status bi ${isOutgoing ? (message.isRead ? 'bi-check2-all is-read' : 'bi-check2-all is-unread') : 'bi-check2'}`}></i>
+            </div>
+          </div>
+        )}
+      </>
+    );
   };
 
   const handleSendMessage = async () => {
     const text = messageText.trim();
-    if (!text || !selectedChat || isBlocked) return;
+    if ((!text && selectedFiles.length === 0) || !selectedChat || isBlocked) return;
 
     const token = localStorage.getItem('token');
     if (!token) return;
 
     try {
-      if (!selectedChat.isBackend) {
-        if (!selectedChat.otherUserId) return;
+      const hasFiles = selectedFiles.length > 0;
+      let mappedMessage = null;
+      let conversationId = selectedChat.id;
 
-        const response = await fetch(`${MESSENGER_API_BASE}/api/conversations/direct/${selectedChat.otherUserId}/messages`, {
-          method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${token}`,
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({ text })
-        });
+      if (hasFiles) {
+        // Build formData for the first file + optional text
+        const formData = new FormData();
+        formData.append('Text', text);
+        formData.append('File', selectedFiles[0].file);
+
+        let response;
+        if (!selectedChat.isBackend) {
+          response = await fetch(`${MESSENGER_API_BASE}/api/conversations/direct/${selectedChat.otherUserId}/messages/with-attachment`, {
+            method: 'POST',
+            headers: {
+              'Authorization': `Bearer ${token}`
+            },
+            body: formData
+          });
+        } else {
+          response = await fetch(`${MESSENGER_API_BASE}/api/conversations/${selectedChat.id}/messages/with-attachment`, {
+            method: 'POST',
+            headers: {
+              'Authorization': `Bearer ${token}`
+            },
+            body: formData
+          });
+        }
 
         if (!response.ok) {
           if (response.status === 403) {
@@ -728,10 +1046,77 @@ function Chats() {
         }
 
         const message = await response.json();
-        const conversationId = message.conversationId || message.conversationID || message.ConversationId;
-        if (!conversationId) return;
+        conversationId = message.conversationId || message.conversationID || message.ConversationId || selectedChat.id;
 
-        const mappedMessage = {
+        // Fetch other files and attach them to the same message
+        const finalAttachments = [...(message.attachments || [])];
+        if (selectedFiles.length > 1) {
+          for (let i = 1; i < selectedFiles.length; i++) {
+            try {
+              const attFormData = new FormData();
+              attFormData.append('File', selectedFiles[i].file);
+
+              const attResponse = await fetch(`${MESSENGER_API_BASE}/api/conversations/${conversationId}/messages/${message.id}/attachments`, {
+                method: 'POST',
+                headers: {
+                  'Authorization': `Bearer ${token}`
+                },
+                body: attFormData
+              });
+
+              if (attResponse.ok) {
+                const attDto = await attResponse.json();
+                finalAttachments.push(attDto);
+              }
+            } catch (err) {
+              console.error('Failed to attach file index ' + i, err);
+            }
+          }
+        }
+
+        mappedMessage = {
+          id: message.id,
+          senderId: message.senderId,
+          text: message.text,
+          isRead: message.isRead,
+          createdAt: message.createdAt,
+          attachments: finalAttachments
+        };
+
+      } else {
+        // Send as pure JSON
+        let response;
+        if (!selectedChat.isBackend) {
+          response = await fetch(`${MESSENGER_API_BASE}/api/conversations/direct/${selectedChat.otherUserId}/messages`, {
+            method: 'POST',
+            headers: {
+              'Authorization': `Bearer ${token}`,
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ text })
+          });
+        } else {
+          response = await fetch(`${MESSENGER_API_BASE}/api/conversations/${selectedChat.id}/messages`, {
+            method: 'POST',
+            headers: {
+              'Authorization': `Bearer ${token}`,
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ text })
+          });
+        }
+
+        if (!response.ok) {
+          if (response.status === 403) {
+            setBlockedByChatId((prev) => ({ ...prev, [selectedChat.id]: true }));
+          }
+          return;
+        }
+
+        const message = await response.json();
+        conversationId = message.conversationId || message.conversationID || message.ConversationId || selectedChat.id;
+
+        mappedMessage = {
           id: message.id,
           senderId: message.senderId,
           text: message.text,
@@ -739,80 +1124,43 @@ function Chats() {
           createdAt: message.createdAt,
           attachments: message.attachments || []
         };
-
-        const newChat = {
-          ...selectedChat,
-          id: conversationId,
-          isBackend: true,
-          isPending: false,
-          message: buildMessagePreview(mappedMessage.text, mappedMessage.senderId, currentUserId, selectedChat.name),
-          activityAt: mappedMessage.createdAt,
-          time: formatChatTime(mappedMessage.createdAt),
-          unread: 0
-        };
-
-        setMessagesByChatId((prev) => ({
-          ...prev,
-          [conversationId]: [mappedMessage]
-        }));
-
-        setChatItems((prev) => {
-          const next = prev.filter((chat) => (
-            chat.id !== selectedChat.id && chat.otherUserId !== selectedChat.otherUserId
-          ));
-          return sortChatsByActivity([newChat, ...next]);
-        });
-
-        setSelectedChat(newChat);
-        setMessageText('');
-        return;
       }
 
-      const response = await fetch(`${MESSENGER_API_BASE}/api/conversations/${selectedChat.id}/messages`, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({ text })
+      // Revoke file URL objects
+      selectedFiles.forEach(sf => {
+        if (sf.url) URL.revokeObjectURL(sf.url);
       });
+      setSelectedFiles([]);
 
-      if (!response.ok) {
-        if (response.status === 403) {
-          setBlockedByChatId((prev) => ({ ...prev, [selectedChat.id]: true }));
-        }
-        return;
-      }
-
-      const message = await response.json();
-      const mappedMessage = {
-        id: message.id,
-        senderId: message.senderId,
-        text: message.text,
-        isRead: message.isRead,
-        createdAt: message.createdAt
+      const newChat = {
+        ...selectedChat,
+        id: conversationId,
+        isBackend: true,
+        isPending: false,
+        message: buildMessagePreview(mappedMessage.text, mappedMessage.senderId, currentUserId, selectedChat.name),
+        activityAt: mappedMessage.createdAt,
+        time: formatChatTime(mappedMessage.createdAt),
+        unread: 0
       };
 
       setMessagesByChatId((prev) => {
-        const current = prev[selectedChat.id] || [];
+        const current = prev[conversationId] || [];
         return {
           ...prev,
-          [selectedChat.id]: [...current, mappedMessage]
+          [conversationId]: [...current, mappedMessage]
         };
       });
 
-      setChatItems((prev) => sortChatsByActivity(prev.map((chat) => (
-        chat.id === selectedChat.id
-          ? {
-              ...chat,
-              message: buildMessagePreview(mappedMessage.text, mappedMessage.senderId, currentUserId, selectedChat.name),
-              time: formatChatTime(mappedMessage.createdAt),
-              activityAt: mappedMessage.createdAt
-            }
-          : chat
-      ))));
+      setChatItems((prev) => {
+        const next = prev.filter((chat) => (
+          chat.id !== selectedChat.id && chat.id !== conversationId && chat.otherUserId !== selectedChat.otherUserId
+        ));
+        return sortChatsByActivity([newChat, ...next]);
+      });
 
+      setSelectedChat(newChat);
       setMessageText('');
+
     } catch (error) {
       console.error('Send message error:', error);
     }
@@ -852,40 +1200,41 @@ function Chats() {
 
   const selectedAvatar = selectedChat?.avatar || FRONT_DEFAULT_AVATAR;
   const selectedName = selectedChat?.name || '';
+  const selectedStatus = selectedChat?.type === 'group' ? 'групповой чат' : (selectedChat?.id === 3 ? 'был в сети 5 минут назад' : 'был в сети вчера');
   const hasUnreadMessages = messageNotifications.length > 0;
 
   return (
-    <div className="bg-[#FFFBF5] min-h-screen flex flex-col font-['TT_Norms_Pro']">
+    <div className="profile-page chats-page">
       <Header activeHref="/chats" authenticated hasUnreadMessages={hasUnreadMessages} />
-      <main className="flex-grow w-full px-4 md:px-0 md:max-w-[82%] mx-auto pb-4 md:pb-0">
-        <div className="md:max-w-[1100px] w-full relative min-h-[90vh] md:min-h-0 md:h-auto flex flex-col pt-4 md:pt-0">
-            <div className="mb-3 flex-shrink-0">
-                <button onClick={() => navigate(-1)} className={`text-[#645D59] text-[16px] flex items-center gap-2 hover:text-[#FF6B35] transition w-fit bg-transparent border-none cursor-pointer p-0 ${selectedChat && window.innerWidth < 768 ? 'hidden' : ''}`}>
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" className="rotate-0">
-                        <path d="M19 12H5M5 12L12 19M5 12L12 5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                  </svg>
-                  Назад
-            </button>
+      <main className="flex-grow w-full layout-12 mx-auto pb-4 md:pb-0">
+        <div className="w-full relative min-h-[90vh] md:min-h-0 md:h-auto flex flex-col pt-4 md:pt-0">
+            <div className={`chats-back-container ${selectedChat ? 'hidden md:flex' : 'flex'}`}>
+                <button onClick={() => navigate(-1)} className="profile-page__back">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" className="rotate-0">
+                            <path d="M19 12H5M5 12L12 19M5 12L12 5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                      </svg>
+                      Назад
+                </button>
             </div>
 
-            <div className={`flex flex-col md:flex-row md:h-[540px] gap-5 overflow-hidden md:overflow-visible ${selectedChat ? 'h-full' : 'h-[88vh]'}`}>
+            <div className="chats-layout-wrapper">
                 {/* Sidebar */}
-                <div className={`w-full md:w-[320px] flex flex-col bg-white rounded-2xl overflow-hidden shadow-sm border-2 border-[#D1D1D1] ${selectedChat ? 'hidden md:flex' : 'flex'}`}>
-                    <div className="p-3 flex items-center gap-2 border-mb border-[#E0E0E0]">
-                        <button className="text-[#999] text-xl bg-transparent border-none cursor-pointer">
+                <div className={`chats-sidebar ${selectedChat ? 'hidden' : ''}`}>
+                    <div className="chats-sidebar-header">
+                        <button className="text-[#999] text-xl bg-transparent border-none cursor-pointer hidden">
                             
                         </button>
-                        <div className="flex-1 relative">
-                            <i className="bi bi-search absolute left-3 top-1/2 -translate-y-1/2 text-[#999]"></i>
+                        <div className="chats-sidebar-search-container">
+                            <i className="chats-sidebar-search-icon bi bi-search"></i>
                             <input 
                                 type="text" 
                                 placeholder="Поиск" 
-                                className="w-full pl-10 pr-4 py-2 rounded-full bg-[#F1ECE8] border-none text-sm outline-none"
+                                className="chats-sidebar-search-input"
                             />
                         </div>
                     </div>
 
-                    <div className="flex-1 overflow-y-auto min-h-[600px] md:min-h-0">
+                    <div className="chats-list-container">
                       {chatItems.map(chat => {
                             const unreadCount = chat.isBackend
                               ? (unreadByConversation[chat.id] || 0)
@@ -894,18 +1243,18 @@ function Chats() {
                         <div 
                           key={chat.id} 
                           onClick={() => { setSelectedChat(chat); setShowChatPanel(true); }}
-                          className={`flex items-center gap-3 p-3 cursor-pointer transition-colors ${selectedChat?.id === chat.id ? 'bg-[#F1ECE8]': 'hover:bg-[#EFEFEF]'}`}
+                          className={`chats-item ${selectedChat?.id === chat.id ? 'is-active' : ''}`}
                         >
-                                <img src={chat.avatar} alt={chat.name} className="w-10 h-10 rounded-full object-cover" />
-                                <div className="flex-1 min-w-0">
-                                    <div className="flex justify-between items-baseline mb-1">
-                                        <h3 className="text-sm font-bold text-[#2C2C2C] truncate">{chat.name}</h3>
-                                        <span className="text-xs text-[#999]">{chat.time}</span>
+                                <img src={chat.avatar} alt={chat.name} className="chats-item-avatar" />
+                                <div className="chats-item-info">
+                                    <div className="chats-item-header">
+                                        <h3 className="chats-item-name">{chat.name}</h3>
+                                        <span className="chats-item-time">{chat.time}</span>
                                     </div>
-                                    <div className="flex justify-between items-center">
-                                        <p className="text-xs text-[#666] truncate pr-2">{chat.message}</p>
+                                    <div className="chats-item-preview-row">
+                                        <p className="chats-item-message">{chat.message}</p>
                                         {unreadCount > 0 && (
-                                            <span className="bg-[#4CD964] text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full min-w-[18px] text-center">
+                                            <span className="chats-item-unread">
                                                 {unreadCount}
                                             </span>
                                         )}
@@ -918,10 +1267,23 @@ function Chats() {
                 </div>
 
                 {/* Chat Area */}
-                <div className={`flex-1 flex flex-col bg-white rounded-2xl overflow-hidden shadow-sm border-2 border-[#D1D1D1] ${!showChatPanel ? 'hidden md:flex' : 'flex'}`}>
+                <div 
+                    className={`chats-main-area ${!showChatPanel ? 'hidden' : ''}`}
+                    onDragEnter={handleDragEnter}
+                    onDragOver={handleDragOver}
+                    onDragLeave={handleDragLeave}
+                    onDrop={handleDrop}
+                    style={{ position: 'relative' }}
+                >
+                    {isDragging && (
+                        <div className="chats-drag-overlay">
+                            <i className="bi bi-cloud-arrow-up"></i>
+                            <span>Перетащите фотографии сюда для отправки</span>
+                        </div>
+                    )}
                     {/* Chat Header */}
-                    <div className="h-[60px] border-mb border-[#E0E0E0] flex items-center justify-between px-3 md:px-5 bg-white">
-                        <div className="flex items-center gap-3">
+                    <div className="chats-main-header">
+                        <div className="chats-main-header-info">
                             <button 
                                 onClick={() => setSelectedChat(null)} 
                                 className="md:hidden text-[#645D59] hover:text-[#FF6B35] bg-transparent border-none p-1 -ml-2"
@@ -930,23 +1292,26 @@ function Chats() {
                                     <path d="M19 12H5M5 12L12 19M5 12L12 5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
                                 </svg>
                             </button>
-                            <img src={selectedAvatar} alt={selectedName} className="w-10 h-10 rounded-full object-cover" />
-                            <div>
-                                <h3 className="text-sm font-bold text-[#2C2C2C]">{selectedName}</h3>
-                                {/* <p className="text-xs text-[#999]">был в сети 5 минут назад</p> */}
+                            <img src={selectedAvatar} alt={selectedName} className="chats-main-header-avatar" />
+                            <div className="chats-main-header-user-info">
+                                <h3 className="chats-main-header-name">{selectedName}</h3>
+                                <p className="chats-main-header-status">{selectedStatus}</p>
                             </div>
                         </div>
-                        <div className="flex gap-4 text-[#999] text-lg">
+                        <div className="chats-main-header-actions">
                             <button
                                 onClick={() => setShowSearchModal(true)}
-                                className="bg-transparent border-none cursor-pointer hover:text-[#333]"
+                                className="chats-header-btn"
                                 title="Поиск по сообщениям"
                             >
-                                <i className="bi bi-search"></i>
+                                <svg width="18.5" height="18.5" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                    <path d="M11 19C15.4183 19 19 15.4183 19 11C19 6.58172 15.4183 3 11 3C6.58172 3 3 6.58172 3 11C3 15.4183 6.58172 19 11 19Z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                                    <path d="M21 21L16.65 16.65" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                                </svg>
                             </button>
                             <button 
                                 onClick={() => setShowBlockModal(true)}
-                                className={`bg-transparent border-none cursor-pointer hover:text-[#FF6B35] ${isBlocked ? 'text-[#FF6B35]' : ''}`}
+                                className={`chats-header-btn ${isBlocked ? 'is-blocked' : ''}`}
                                 title={isBlocked ? "Разблокировать" : "Заблокировать"}
                             >
                                <svg width="19" height="19" viewBox="0 0 19 19" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -963,14 +1328,14 @@ function Chats() {
                     <div 
                         ref={chatContainerRef}
                         onScroll={handleScroll}
-                        className="flex-1 bg-[#FF6B35B2] p-4 overflow-y-auto flex flex-col relative gap-4 [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-[#FF6B35] [&::-webkit-scrollbar-thumb]:rounded-full scrollbar-thin scrollbar-color-[#FF6B35_transparent] min-h-[600px] md:min-h-0"
+                        className="chats-history-container"
                     >
-                        <div className="mt-auto flex flex-col gap-4">
-                        {messageRows.map((row) => {
+                        <div className="chats-messages-scroll-area">
+                        {messageRows.map((row, index) => {
                           if (row.type === 'date') {
                             return (
-                              <div key={row.id} className="flex justify-center my-2">
-                                  <span className="bg-[#00000020] text-white text-xs px-3 py-1 rounded-full">{row.label}</span>
+                              <div key={row.id} className="chats-date-divider-wrapper">
+                                  <span className="chats-date-divider-span">{row.label}</span>
                               </div>
                             );
                           }
@@ -980,70 +1345,122 @@ function Chats() {
                           const timeLabel = message.time || formatMessageTime(message.createdAt);
                           const showLike = !isOutgoing && message.id === firstIncomingId;
 
+                          // Compute dynamic vertical spacing margin
+                          const marginTop = getMessageMarginTop(row, index, messageRows, currentUserId);
+
                           return (
-                            <div key={message.id} className={`flex ${isOutgoing ? 'justify-end' : 'justify-start'}`}>
-                                <div
-                                  className={`${isOutgoing ? 'bg-[#E0FFD6] rounded-[12px_12px_0_12px]' : 'bg-white rounded-[12px_12px_12px_0]'} p-2 max-w-[70%] shadow-sm${isOutgoing ? '' : ' relative'}`}
-                                >
-                                    <p className="text-sm text-[#2C2C2C] mb-1 break-words">{message.text || ''}</p>
-                                    <div className="flex justify-end items-center gap-1">
-                                        {showLike && (
-                                            <button 
-                                                onClick={() => setIsLiked(!isLiked)}
-                                                className="border-none bg-transparent p-0 cursor-pointer flex items-center"
-                                            >
-                                                <i className={`bi ${isLiked ? 'bi-heart-fill text-[#FF0000]' : 'bi-heart text-[#999]'} text-xs mr-1`}></i>
-                                            </button>
-                                        )}
-                                        <span className={`text-[10px] ${isOutgoing ? 'text-[#55AA55]' : 'text-[#999]'}`}>{timeLabel}</span>
-                                        <i className={`bi ${isOutgoing ? (message.isRead ? 'bi-check2-all text-blue-500' : 'bi-check2-all text-[#55AA55]') : 'bi-check2 text-[#999]'} text-xs`}></i>
+                            <div 
+                              key={message.id} 
+                              className={`chats-bubble-wrapper ${isOutgoing ? 'is-outgoing' : 'is-incoming'}`}
+                              style={{ marginTop: `${marginTop}px` }}
+                            >
+                                {(() => {
+                                  const hasAttachments = message.attachments && message.attachments.length > 0;
+                                  if (hasAttachments) {
+                                    return renderMessageAttachments(message, isOutgoing, timeLabel);
+                                  }
+
+                                  return (
+                                    <div className={`chats-bubble ${isOutgoing ? 'is-outgoing' : 'is-incoming'}`}>
+                                        <p className="chats-bubble-text">{message.text || ''}</p>
+                                        <div className="chats-bubble-meta">
+                                            {showLike && (
+                                                <button 
+                                                    onClick={() => setIsLiked(!isLiked)}
+                                                    className="border-none bg-transparent p-0 cursor-pointer flex items-center"
+                                                >
+                                                    <i className={`bi ${isLiked ? 'bi-heart-fill text-[#FF0000]' : 'bi-heart text-[#999]'} text-xs mr-1`}></i>
+                                                </button>
+                                            )}
+                                            <span className="chats-bubble-time">{timeLabel}</span>
+                                            <i className={`chats-bubble-status bi ${isOutgoing ? (message.isRead ? 'bi-check2-all is-read' : 'bi-check2-all is-unread') : 'bi-check2'}`}></i>
+                                        </div>
                                     </div>
-                                </div>
+                                  );
+                                })()}
                             </div>
                           );
                         })}
                         </div>
                     </div>
 
+                    {/* Previews Above Input Bar */}
+                    {selectedFiles.length > 0 && (
+                        <div className="chat-previews-container">
+                            {selectedFiles.map((sf, idx) => (
+                                <div key={idx} className="chat-preview-item">
+                                    <img src={sf.url} alt="preview" className="chat-preview-image" />
+                                    <button 
+                                        type="button" 
+                                        className="chat-preview-remove"
+                                        onClick={() => handleRemoveFile(idx)}
+                                        title="Удалить"
+                                    >
+                                        <i className="bi bi-x"></i>
+                                    </button>
+                                </div>
+                            ))}
+                        </div>
+                    )}
+
                     {/* Input Area */}
-                    <div className="p-4 bg-[#FF6B35B2] flex items-center justify-center">
-                        <div className="w-full bg-white rounded-[20px] px-3 py-2 flex items-center gap-2 shadow-sm">
-                            <button className="text-[#999] text-xl bg-transparent border-none cursor-pointer hover:text-[#666] flex items-center justify-center p-1">
-                                <i className="bi bi-emoji-smile"></i>
+                    <div className="chats-input-bar-container">
+                        <div className="chats-input-wrapper">
+                            <button className="chats-input-emoji-btn" title="Выбрать эмодзи">
+                                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                    <path d="M8 15C11.866 15 15 11.866 15 8C15 4.13401 11.866 1 8 1C4.13401 1 1 4.13401 1 8C1 11.866 4.13401 15 8 15Z" stroke="#707991" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                                    <path d="M5.5 6.5V6.51" stroke="#707991" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                                    <path d="M10.5 6.5V6.51" stroke="#707991" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                                    <path d="M5 10C5 11.6569 6.34315 13 8 13C9.65685 13 11 11.6569 11 10" stroke="#707991" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                                </svg>
                             </button>
-                            <input 
-                                type="text" 
+                            <textarea
                                 placeholder={isBlocked ? "Пользователь заблокирован, вы не можете отправлять ему сообщения" : "Напишите сообщение..."} 
-                                className="flex-1 border-none outline-none text-sm text-[#333] h-full"
+                                className="chats-input-field"
                                 value={messageText}
-                                onChange={(e) => setMessageText(e.target.value)}
+                                onChange={(e) => {
+                                  setMessageText(e.target.value);
+                                  e.target.style.height = 'auto';
+                                  e.target.style.height = `${Math.min(e.target.scrollHeight, 119)}px`;
+                                }}
                                 onKeyDown={(e) => {
-                                  if (e.key === 'Enter') {
+                                  if (e.key === 'Enter' && !e.shiftKey) {
                                     e.preventDefault();
                                     handleSendMessage();
+                                    e.target.style.height = 'auto';
                                   }
                                 }}
                                 disabled={isBlocked}
+                                rows={1}
                             />
-                            <div className="flex items-center gap-2">
-                                <button
-                                    className="bg-transparent border-none cursor-pointer hover:opacity-80 flex items-center justify-center p-1"
-                                    title="Прикрепить файл"
-                                >
-                                    <svg width="15" height="18" viewBox="0 0 15 18" fill="none" xmlns="http://www.w3.org/2000/svg">
-<path d="M5.60619 16.1469C5.03775 16.785 4.24042 17.1722 3.38959 17.2235C2.53877 17.2748 1.70415 16.9859 1.06934 16.4204C0.43453 15.8548 0.0515319 15.059 0.00460027 14.2079C-0.0423314 13.3568 0.250648 12.5202 0.819086 11.8822L8.53496 3.22121C8.87602 2.83837 9.35442 2.60601 9.86492 2.57524C10.3754 2.54446 10.8762 2.71781 11.2571 3.05713C11.638 3.39645 11.8678 3.87396 11.8959 4.38461C11.9241 4.89525 11.7483 5.39721 11.4072 5.78004L5.40599 12.5164C5.2923 12.644 5.13283 12.7214 4.96267 12.7317C4.7925 12.7419 4.62558 12.6842 4.49862 12.571C4.37166 12.4579 4.29506 12.2988 4.28567 12.1286C4.27628 11.9583 4.33488 11.791 4.44857 11.6634L10.4498 4.9271C10.5635 4.79949 10.6221 4.63217 10.6127 4.46195C10.6033 4.29174 10.5267 4.13257 10.3998 4.01946C10.2728 3.90635 10.1059 3.84857 9.9357 3.85883C9.76554 3.86908 9.60607 3.94654 9.49238 4.07415L1.77651 12.7351C1.60763 12.9247 1.47755 13.1455 1.3937 13.3849C1.30985 13.6243 1.27387 13.8777 1.28781 14.1306C1.30176 14.3834 1.36535 14.6308 1.47496 14.8585C1.58458 15.0863 1.73806 15.29 1.92666 15.458C2.11525 15.6261 2.33527 15.7551 2.57413 15.8378C2.813 15.9205 3.06604 15.9552 3.31881 15.9399C3.57158 15.9247 3.81913 15.8598 4.04733 15.749C4.27552 15.6381 4.47989 15.4835 4.64877 15.294L12.3646 6.63299C12.9331 5.99492 13.2261 5.15833 13.1791 4.30726C13.1322 3.45618 12.7492 2.66034 12.1144 2.0948C11.4796 1.52926 10.645 1.24036 9.79414 1.29164C8.94331 1.34293 8.14598 1.7302 7.57754 2.36826L1.5763 9.10457C1.46262 9.23219 1.30315 9.30964 1.13299 9.3199C0.962821 9.33016 0.795897 9.27238 0.668935 9.15927C0.541973 9.04616 0.465373 8.88699 0.455986 8.71678C0.4466 8.54656 0.505197 8.37924 0.618884 8.25163L6.62012 1.51532C7.41593 0.622026 8.5322 0.0798451 9.72335 0.00804742C10.9145 -0.0637499 12.083 0.340716 12.9717 1.13247C13.8604 1.92422 14.3966 3.03841 14.4623 4.22991C14.528 5.42142 14.1179 6.59264 13.3221 7.48593L5.60619 16.1469Z" fill="#707991"/>
-</svg>
-                                </button>
-                                <button
-                                    onClick={handleSendMessage}
-                                    className="bg-transparent border-none cursor-pointer hover:opacity-80 flex items-center justify-center p-1"
-                                    disabled={isBlocked}
-                                >
-                                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-<path d="M12.8141 12.1971L5.2821 13.4531C5.19551 13.4675 5.11425 13.5045 5.04649 13.5604C4.97873 13.6162 4.92686 13.6889 4.8961 13.7711L2.2991 20.7281C2.0511 21.3681 2.7201 21.9781 3.3341 21.6711L21.3341 12.6711C21.4588 12.6088 21.5636 12.5131 21.6369 12.3946C21.7102 12.276 21.7491 12.1394 21.7491 12.0001C21.7491 11.8607 21.7102 11.7241 21.6369 11.6056C21.5636 11.4871 21.4588 11.3913 21.3341 11.3291L3.3341 2.32908C2.7201 2.02208 2.0511 2.63308 2.2991 3.27208L4.8971 10.2291C4.92772 10.3115 4.97952 10.3844 5.04729 10.4404C5.11506 10.4964 5.1964 10.5335 5.2831 10.5481L12.8151 11.8031C12.8615 11.8112 12.9035 11.8354 12.9337 11.8714C12.964 11.9075 12.9806 11.953 12.9806 12.0001C12.9806 12.0471 12.964 12.0927 12.9337 12.1287C12.9035 12.1648 12.8615 12.189 12.8151 12.1971H12.8141Z" fill="#D8B28B"/>
-</svg>
-                                </button>
-                            </div>
+                            <input 
+                                type="file" 
+                                ref={fileInputRef} 
+                                onChange={handleFileChange} 
+                                multiple 
+                                accept="image/*" 
+                                style={{ display: 'none' }} 
+                            />
+                            <button
+                                onClick={() => fileInputRef.current && fileInputRef.current.click()}
+                                className="chats-input-clip-btn"
+                                disabled={isBlocked}
+                                title="Прикрепить файл"
+                            >
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                    <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48" stroke="#707991" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                                </svg>
+                            </button>
+                            <button
+                                onClick={handleSendMessage}
+                                className="chats-input-send-btn"
+                                disabled={isBlocked}
+                                title="Отправить сообщение"
+                            >
+                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                    <path d="M12.8141 12.1971L5.2821 13.4531C5.19551 13.4675 5.11425 13.5045 5.04649 13.5604C4.97873 13.6162 4.92686 13.6889 4.8961 13.7711L2.2991 20.7281C2.0511 21.3681 2.7201 21.9781 3.3341 21.6711L21.3341 12.6711C21.4588 12.6088 21.5636 12.5131 21.6369 12.3946C21.7102 12.276 21.7491 12.1394 21.7491 12.0001C21.7491 11.8607 21.7102 11.7241 21.6369 11.6056C21.5636 11.4871 21.4588 11.3913 21.3341 11.3291L3.3341 2.32908C2.7201 2.02208 2.0511 2.63308 2.2991 3.27208L4.8971 10.2291C4.92772 10.3115 4.97952 10.3844 5.04729 10.4404C5.11506 10.4964 5.1964 10.5335 5.2831 10.5481L12.8151 11.8031C12.8615 11.8112 12.9035 11.8354 12.9337 11.8714C12.964 11.9075 12.9806 11.953 12.9806 12.0001C12.9806 12.0471 12.964 12.0927 12.9337 12.1287C12.9035 12.1648 12.8615 12.189 12.8151 12.1971H12.8141Z" fill="#D8B28B"/>
+                                </svg>
+                            </button>
                         </div>
                     </div>
                 </div>
@@ -1116,6 +1533,36 @@ function Chats() {
                     </button>
                 </div>
             </div>
+        </div>
+      )}
+      {/* Lightbox Pop-up Viewer */}
+      {lightbox.isOpen && (
+        <div className="lightbox-overlay" onClick={closeLightbox}>
+          <button className="lightbox-close" onClick={closeLightbox}>
+            <i className="bi bi-x"></i>
+          </button>
+          {lightbox.images.length > 1 && (
+            <>
+              <button 
+                className="lightbox-arrow arrow-left" 
+                onClick={(e) => { e.stopPropagation(); prevLightboxImage(); }}
+              >
+                <i className="bi bi-chevron-left"></i>
+              </button>
+              <button 
+                className="lightbox-arrow arrow-right" 
+                onClick={(e) => { e.stopPropagation(); nextLightboxImage(); }}
+              >
+                <i className="bi bi-chevron-right"></i>
+              </button>
+            </>
+          )}
+          <img 
+            src={lightbox.images[lightbox.currentIndex]} 
+            alt="fullscreen preview" 
+            className="lightbox-image" 
+            onClick={(e) => e.stopPropagation()} 
+          />
         </div>
       )}
 

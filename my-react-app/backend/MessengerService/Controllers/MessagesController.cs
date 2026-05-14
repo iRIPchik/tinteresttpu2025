@@ -1,4 +1,4 @@
-﻿using System.Security.Claims;
+using System.Security.Claims;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.AspNetCore.Authorization;
@@ -203,9 +203,13 @@ public class MessagesController : ControllerBase
             return Unauthorized();
         }
 
-        if (!TryNormalizeMessageText(request.Text, out var normalizedText, out var textError))
+        string normalizedText = string.Empty;
+        if (!string.IsNullOrWhiteSpace(request.Text))
         {
-            return BadRequest(textError);
+            if (!TryNormalizeMessageText(request.Text, out normalizedText, out var textError))
+            {
+                return BadRequest(textError);
+            }
         }
 
         if (!TryValidateImageUpload(request.File, out var fileError))
@@ -401,9 +405,13 @@ public class MessagesController : ControllerBase
             return StatusCode(403, "User is blocked.");
         }
 
-        if (!TryNormalizeMessageText(request.Text, out var normalizedText, out var textError))
+        string normalizedText = string.Empty;
+        if (!string.IsNullOrWhiteSpace(request.Text))
         {
-            return BadRequest(textError);
+            if (!TryNormalizeMessageText(request.Text, out normalizedText, out var textError))
+            {
+                return BadRequest(textError);
+            }
         }
 
         if (!TryValidateImageUpload(request.File, out var fileError))
