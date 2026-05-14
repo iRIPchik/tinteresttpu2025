@@ -978,7 +978,7 @@ public class MessagesController : ControllerBase
     public record SendMessageRequest(string Text);
     public class SendMessageWithAttachmentRequest
     {
-        public string Text { get; set; } = string.Empty;
+        public string? Text { get; set; }
         public IFormFile? File { get; set; }
     }
     public class AddAttachmentRequest

@@ -120,13 +120,7 @@ function Profile() {
   });
   
   const displayPhotos = (() => {
-    const photos = allPhotos.map((url, idx) => ({ id: idx, url, isPlaceholder: false }));
-    const slots = 5;
-    if (photos.length < slots) {
-      const placeholders = Array(slots - photos.length).fill({ id: null, url: null, isPlaceholder: true });
-      return [...photos, ...placeholders];
-    }
-    return photos;
+    return allPhotos.map((url, idx) => ({ id: idx, url, isPlaceholder: false }));
   })();
 
   // Dynamically measure how many items fit inside a single row of the photos container

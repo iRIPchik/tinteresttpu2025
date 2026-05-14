@@ -274,6 +274,8 @@ function Chats() {
   const [showSearchModal, setShowSearchModal] = useState(false);
   const [messageNotifications, setMessageNotifications] = useState([]);
   const notificationsPolling = useRef(null);
+  const lastMessageCountRef = useRef(0);
+  const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   const currentUserId = getStoredUserId();
   const unreadByConversation = useMemo(
     () => buildUnreadByConversation(messageNotifications),
@@ -688,6 +690,10 @@ function Chats() {
         const hasChatChanged = selectedChat?.id !== lastSelectedChatIdRef.current;
         lastSelectedChatIdRef.current = selectedChat?.id;
 
+        const currentCount = messagesByChatId[selectedChat?.id]?.length || 0;
+        const hasNewMessages = currentCount > lastMessageCountRef.current;
+        lastMessageCountRef.current = currentCount;
+
         if (hasChatChanged) {
             // New chat selected: always scroll to the bottom immediately
             chatContainerRef.current.scrollTop = chatContainerRef.current.scrollHeight;
@@ -701,7 +707,7 @@ function Chats() {
                 chatContainerRef.current.scrollTop = diff;
             }
             prevScrollHeightRef.current = null;
-        } else if (isNearBottomRef.current) {
+        } else if (hasNewMessages && isNearBottomRef.current) {
             // New polling message arrived while user is at the bottom: keep at bottom
             chatContainerRef.current.scrollTop = chatContainerRef.current.scrollHeight;
         }
@@ -889,9 +895,9 @@ function Chats() {
 
     if (attachmentUrls.length === 1) {
       return (
-        <>
+        <div className={`chats-attachment-group ${isOutgoing ? 'is-outgoing' : 'is-incoming'}`}>
           <div 
-            className={`message-media-container ${!hasText ? 'is-textless' : ''}`} 
+            className={`message-media-container ${!hasText ? 'is-textless' : ''} ${hasText ? 'has-text' : ''}`} 
             onClick={() => openLightbox(attachmentUrls, 0)}
           >
             <img src={attachmentUrls[0]} alt="attachment" className="message-media-single" />
@@ -899,106 +905,150 @@ function Chats() {
               <div className="message-media-shutter">
                 <div className="message-media-time">
                   <span>{timeLabel}</span>
-                  <i className={`message-media-check-icon bi ${isOutgoing ? 'bi-check2-all' : 'bi-check2'}`}></i>
+                  {isOutgoing && <i className={`message-media-check-icon bi ${message.isRead ? 'bi-check2-all is-read' : 'bi-check2-all is-unread'}`}></i>}
                 </div>
               </div>
             )}
           </div>
           {hasText && (
-            <div className={`chats-bubble ${isOutgoing ? 'is-outgoing' : 'is-incoming'}`} style={{ marginTop: '4px' }}>
+            <div className={`chats-bubble ${isOutgoing ? 'is-outgoing' : 'is-incoming'} attached-text-bubble`}>
               <p className="chats-bubble-text">{message.text}</p>
               <div className="chats-bubble-meta">
                   <span className="chats-bubble-time">{timeLabel}</span>
-                  <i className={`chats-bubble-status bi ${isOutgoing ? (message.isRead ? 'bi-check2-all is-read' : 'bi-check2-all is-unread') : 'bi-check2'}`}></i>
+                  {isOutgoing && <i className={`chats-bubble-status bi ${message.isRead ? 'bi-check2-all is-read' : 'bi-check2-all is-unread'}`}></i>}
               </div>
             </div>
           )}
-        </>
+        </div>
       );
     }
 
     if (attachmentUrls.length === 2) {
       return (
-        <>
+        <div className={`chats-attachment-group ${isOutgoing ? 'is-outgoing' : 'is-incoming'}`}>
           <div 
-            className={`message-media-container ${!hasText ? 'is-textless' : ''}`}
-            onClick={() => openLightbox(attachmentUrls, 0)}
+            className={`message-media-container ${!hasText ? 'is-textless' : ''} ${hasText ? 'has-text' : ''}`}
           >
-            <div className="message-media-collage">
-              <div className="message-collage-left">
+            <div className="collage-grid-2">
+              <div className="collage-tile" onClick={() => openLightbox(attachmentUrls, 0)}>
                 <img src={attachmentUrls[0]} alt="attachment 0" />
               </div>
-              <div className="message-collage-right">
-                <div className="message-collage-tile">
-                  <img src={attachmentUrls[1]} alt="attachment 1" />
-                </div>
+              <div className="collage-tile" onClick={() => openLightbox(attachmentUrls, 1)}>
+                <img src={attachmentUrls[1]} alt="attachment 1" />
               </div>
             </div>
             {!hasText && (
               <div className="message-media-shutter">
                 <div className="message-media-time">
                   <span>{timeLabel}</span>
-                  <i className={`message-media-check-icon bi ${isOutgoing ? 'bi-check2-all' : 'bi-check2'}`}></i>
+                  {isOutgoing && <i className={`message-media-check-icon bi ${message.isRead ? 'bi-check2-all is-read' : 'bi-check2-all is-unread'}`}></i>}
                 </div>
               </div>
             )}
           </div>
           {hasText && (
-            <div className={`chats-bubble ${isOutgoing ? 'is-outgoing' : 'is-incoming'}`} style={{ marginTop: '4px' }}>
+            <div className={`chats-bubble ${isOutgoing ? 'is-outgoing' : 'is-incoming'} attached-text-bubble`}>
               <p className="chats-bubble-text">{message.text}</p>
               <div className="chats-bubble-meta">
                   <span className="chats-bubble-time">{timeLabel}</span>
-                  <i className={`chats-bubble-status bi ${isOutgoing ? (message.isRead ? 'bi-check2-all is-read' : 'bi-check2-all is-unread') : 'bi-check2'}`}></i>
+                  {isOutgoing && <i className={`chats-bubble-status bi ${message.isRead ? 'bi-check2-all is-read' : 'bi-check2-all is-unread'}`}></i>}
               </div>
             </div>
           )}
-        </>
+        </div>
       );
     }
 
-    // 3 or more attachments
-    const remainingCount = attachmentUrls.length - 3;
-    return (
-      <>
-        <div className={`message-media-container ${!hasText ? 'is-textless' : ''}`}>
-          <div className="message-media-collage">
-            <div className="message-collage-left" onClick={() => openLightbox(attachmentUrls, 0)}>
-              <img src={attachmentUrls[0]} alt="attachment 0" />
-            </div>
-            <div className="message-collage-right">
-              <div className="message-collage-tile" onClick={() => openLightbox(attachmentUrls, 1)}>
+    if (attachmentUrls.length === 3) {
+      return (
+        <div className={`chats-attachment-group ${isOutgoing ? 'is-outgoing' : 'is-incoming'}`}>
+          <div className={`message-media-container ${!hasText ? 'is-textless' : ''} ${hasText ? 'has-text' : ''}`}>
+            <div className="collage-grid-3">
+              <div className="collage-tile tile-main" onClick={() => openLightbox(attachmentUrls, 0)}>
+                <img src={attachmentUrls[0]} alt="attachment 0" />
+              </div>
+              <div className="collage-tile" onClick={() => openLightbox(attachmentUrls, 1)}>
                 <img src={attachmentUrls[1]} alt="attachment 1" />
               </div>
-              <div className="message-collage-tile" style={{ position: 'relative' }} onClick={() => openLightbox(attachmentUrls, 2)}>
+              <div className="collage-tile" onClick={() => openLightbox(attachmentUrls, 2)}>
                 <img src={attachmentUrls[2]} alt="attachment 2" />
-                {remainingCount > 0 && (
-                  <div className="message-media-blur-overlay">
-                    +{remainingCount}
-                  </div>
-                )}
               </div>
+            </div>
+            {!hasText && (
+              <div className="message-media-shutter">
+                <div className="message-media-time">
+                  <span>{timeLabel}</span>
+                  {isOutgoing && <i className={`message-media-check-icon bi ${message.isRead ? 'bi-check2-all is-read' : 'bi-check2-all is-unread'}`}></i>}
+                </div>
+              </div>
+            )}
+          </div>
+          {hasText && (
+            <div className={`chats-bubble ${isOutgoing ? 'is-outgoing' : 'is-incoming'} attached-text-bubble`}>
+              <p className="chats-bubble-text">{message.text}</p>
+              <div className="chats-bubble-meta">
+                  <span className="chats-bubble-time">{timeLabel}</span>
+                  {isOutgoing && <i className={`chats-bubble-status bi ${message.isRead ? 'bi-check2-all is-read' : 'bi-check2-all is-unread'}`}></i>}
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    // 4 or more attachments
+    const remainingCount = attachmentUrls.length - 4;
+    return (
+      <div className={`chats-attachment-group ${isOutgoing ? 'is-outgoing' : 'is-incoming'}`}>
+        <div className={`message-media-container ${!hasText ? 'is-textless' : ''} ${hasText ? 'has-text' : ''}`}>
+          <div className="collage-grid-4">
+            <div className="collage-tile" onClick={() => openLightbox(attachmentUrls, 0)}>
+              <img src={attachmentUrls[0]} alt="attachment 0" />
+            </div>
+            <div className="collage-tile" onClick={() => openLightbox(attachmentUrls, 1)}>
+              <img src={attachmentUrls[1]} alt="attachment 1" />
+            </div>
+            <div className="collage-tile" onClick={() => openLightbox(attachmentUrls, 2)}>
+              <img src={attachmentUrls[2]} alt="attachment 2" />
+            </div>
+            <div className="collage-tile" style={{ position: 'relative' }} onClick={() => openLightbox(attachmentUrls, 3)}>
+              <img src={attachmentUrls[3]} alt="attachment 3" />
+              {remainingCount > 0 && (
+                <div className="message-media-blur-overlay">
+                  +{remainingCount + 1}
+                </div>
+              )}
             </div>
           </div>
           {!hasText && (
             <div className="message-media-shutter">
               <div className="message-media-time">
                 <span>{timeLabel}</span>
-                <i className={`message-media-check-icon bi ${isOutgoing ? 'bi-check2-all' : 'bi-check2'}`}></i>
+                {isOutgoing && <i className={`message-media-check-icon bi ${message.isRead ? 'bi-check2-all is-read' : 'bi-check2-all is-unread'}`}></i>}
               </div>
             </div>
           )}
         </div>
         {hasText && (
-          <div className={`chats-bubble ${isOutgoing ? 'is-outgoing' : 'is-incoming'}`} style={{ marginTop: '4px' }}>
+          <div className={`chats-bubble ${isOutgoing ? 'is-outgoing' : 'is-incoming'} attached-text-bubble`}>
             <p className="chats-bubble-text">{message.text}</p>
             <div className="chats-bubble-meta">
                 <span className="chats-bubble-time">{timeLabel}</span>
-                <i className={`chats-bubble-status bi ${isOutgoing ? (message.isRead ? 'bi-check2-all is-read' : 'bi-check2-all is-unread') : 'bi-check2'}`}></i>
+                {isOutgoing && <i className={`chats-bubble-status bi ${message.isRead ? 'bi-check2-all is-read' : 'bi-check2-all is-unread'}`}></i>}
             </div>
           </div>
         )}
-      </>
+      </div>
     );
+  };
+
+  const popularEmojis = [
+    '😀','😃','😄','😁','😆','😅','😂','🤣','😊','😇','🙂','🙃','😉','😌','😍','🥰','😘','😗','😙','😚','😋','😛','😝','😜','🤪','🤨','🧐','🤓','😎','🤩','🥳','😏','😒','😞','😔','😟','😕','🙁','☹️','😣','😖','😫','😩','🥺','😢','😭','😤','😠','😡','🤬','🤯','😳','🥵','🥶','😱','😨','😰','😥','😓','🤗','🤔','🤭','🤫','🤥','😶','😐','😑','😬','🙄','😯','😦','😧','😮','😲','🥱','😴','🤤','😪','😵','🤐','🥴','🤢','🤮','🤧','😷','🤒','🤕','🤑','🤠','😈','👿','👹','👺','🤡','💩','👻','💀','👽','👾','🤖','🎃','😺','😸','😹','😻','😼','😽','🙀','😿','😾','👋','🤚','🖐','✋','🖖','👌','🤏','✌️','🤞','🤟','🤘','🤙','👈','👉','👆','🖕','👇','☝️','👍','👎','✊','👊','🤛','🤜','👏','🙌','👐','🤲','🤝','🙏','❤️','🧡','💛','💚','💙','💜','🖤','🤍','🤎','💔','❣️','💕','💞','💓','💗','💖','💘','💝','🔥','✨','🌟','💫','💥','💯','🎉','🎊','🎈'
+  ];
+
+  const handleEmojiClick = (emoji) => {
+    setMessageText(prev => prev + emoji);
+    setShowEmojiPicker(false);
   };
 
   const handleSendMessage = async () => {
@@ -1016,7 +1066,9 @@ function Chats() {
       if (hasFiles) {
         // Build formData for the first file + optional text
         const formData = new FormData();
-        formData.append('Text', text);
+        if (text) {
+          formData.append('Text', text);
+        }
         formData.append('File', selectedFiles[0].file);
 
         let response;
@@ -1351,8 +1403,7 @@ function Chats() {
                           return (
                             <div 
                               key={message.id} 
-                              className={`chats-bubble-wrapper ${isOutgoing ? 'is-outgoing' : 'is-incoming'}`}
-                              style={{ marginTop: `${marginTop}px` }}
+                              className={`chats-bubble-wrapper ${isOutgoing ? 'is-outgoing' : 'is-incoming'} msg-spacing-${marginTop}`}
                             >
                                 {(() => {
                                   const hasAttachments = message.attachments && message.attachments.length > 0;
@@ -1373,7 +1424,7 @@ function Chats() {
                                                 </button>
                                             )}
                                             <span className="chats-bubble-time">{timeLabel}</span>
-                                            <i className={`chats-bubble-status bi ${isOutgoing ? (message.isRead ? 'bi-check2-all is-read' : 'bi-check2-all is-unread') : 'bi-check2'}`}></i>
+                                            {isOutgoing && <i className={`chats-bubble-status bi ${message.isRead ? 'bi-check2-all is-read' : 'bi-check2-all is-unread'}`}></i>}
                                         </div>
                                     </div>
                                   );
@@ -1384,83 +1435,106 @@ function Chats() {
                         </div>
                     </div>
 
-                    {/* Previews Above Input Bar */}
-                    {selectedFiles.length > 0 && (
-                        <div className="chat-previews-container">
-                            {selectedFiles.map((sf, idx) => (
-                                <div key={idx} className="chat-preview-item">
-                                    <img src={sf.url} alt="preview" className="chat-preview-image" />
-                                    <button 
-                                        type="button" 
-                                        className="chat-preview-remove"
-                                        onClick={() => handleRemoveFile(idx)}
-                                        title="Удалить"
-                                    >
-                                        <i className="bi bi-x"></i>
-                                    </button>
-                                </div>
-                            ))}
-                        </div>
-                    )}
+                    {/* Bottom Area: Previews + Input Bar */}
+                    <div className="chats-bottom-area">
+                        {selectedFiles.length > 0 && (
+                            <div className="chat-previews-container">
+                                {selectedFiles.map((sf, idx) => (
+                                    <div key={idx} className="chat-preview-item">
+                                        <img src={sf.url} alt="preview" className="chat-preview-image" />
+                                        <button 
+                                            type="button" 
+                                            className="chat-preview-remove"
+                                            onClick={() => handleRemoveFile(idx)}
+                                            title="Удалить"
+                                        >
+                                            <i className="bi bi-x"></i>
+                                        </button>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
 
-                    {/* Input Area */}
-                    <div className="chats-input-bar-container">
-                        <div className="chats-input-wrapper">
-                            <button className="chats-input-emoji-btn" title="Выбрать эмодзи">
-                                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                    <path d="M8 15C11.866 15 15 11.866 15 8C15 4.13401 11.866 1 8 1C4.13401 1 1 4.13401 1 8C1 11.866 4.13401 15 8 15Z" stroke="#707991" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-                                    <path d="M5.5 6.5V6.51" stroke="#707991" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                                    <path d="M10.5 6.5V6.51" stroke="#707991" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                                    <path d="M5 10C5 11.6569 6.34315 13 8 13C9.65685 13 11 11.6569 11 10" stroke="#707991" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-                                </svg>
-                            </button>
-                            <textarea
-                                placeholder={isBlocked ? "Пользователь заблокирован, вы не можете отправлять ему сообщения" : "Напишите сообщение..."} 
-                                className="chats-input-field"
-                                value={messageText}
-                                onChange={(e) => {
-                                  setMessageText(e.target.value);
-                                  e.target.style.height = 'auto';
-                                  e.target.style.height = `${Math.min(e.target.scrollHeight, 119)}px`;
-                                }}
-                                onKeyDown={(e) => {
-                                  if (e.key === 'Enter' && !e.shiftKey) {
-                                    e.preventDefault();
-                                    handleSendMessage();
-                                    e.target.style.height = 'auto';
-                                  }
-                                }}
-                                disabled={isBlocked}
-                                rows={1}
-                            />
-                            <input 
-                                type="file" 
-                                ref={fileInputRef} 
-                                onChange={handleFileChange} 
-                                multiple 
-                                accept="image/*" 
-                                style={{ display: 'none' }} 
-                            />
-                            <button
-                                onClick={() => fileInputRef.current && fileInputRef.current.click()}
-                                className="chats-input-clip-btn"
-                                disabled={isBlocked}
-                                title="Прикрепить файл"
-                            >
-                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                    <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48" stroke="#707991" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                                </svg>
-                            </button>
-                            <button
-                                onClick={handleSendMessage}
-                                className="chats-input-send-btn"
-                                disabled={isBlocked}
-                                title="Отправить сообщение"
-                            >
-                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                    <path d="M12.8141 12.1971L5.2821 13.4531C5.19551 13.4675 5.11425 13.5045 5.04649 13.5604C4.97873 13.6162 4.92686 13.6889 4.8961 13.7711L2.2991 20.7281C2.0511 21.3681 2.7201 21.9781 3.3341 21.6711L21.3341 12.6711C21.4588 12.6088 21.5636 12.5131 21.6369 12.3946C21.7102 12.276 21.7491 12.1394 21.7491 12.0001C21.7491 11.8607 21.7102 11.7241 21.6369 11.6056C21.5636 11.4871 21.4588 11.3913 21.3341 11.3291L3.3341 2.32908C2.7201 2.02208 2.0511 2.63308 2.2991 3.27208L4.8971 10.2291C4.92772 10.3115 4.97952 10.3844 5.04729 10.4404C5.11506 10.4964 5.1964 10.5335 5.2831 10.5481L12.8151 11.8031C12.8615 11.8112 12.9035 11.8354 12.9337 11.8714C12.964 11.9075 12.9806 11.953 12.9806 12.0001C12.9806 12.0471 12.964 12.0927 12.9337 12.1287C12.9035 12.1648 12.8615 12.189 12.8151 12.1971H12.8141Z" fill="#D8B28B"/>
-                                </svg>
-                            </button>
+                        {/* Input Area */}
+                        <div className="chats-input-bar-container">
+                            <div className="chats-input-wrapper">
+                                <div className="relative flex items-center">
+                                    <button 
+                                        type="button"
+                                        onClick={() => setShowEmojiPicker(!showEmojiPicker)}
+                                        className="chats-input-emoji-btn cursor-pointer bg-transparent border-none p-0 flex items-center justify-center" 
+                                        title="Выбрать эмодзи"
+                                    >
+                                        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                            <path d="M8 15C11.866 15 15 11.866 15 8C15 4.13401 11.866 1 8 1C4.13401 1 1 4.13401 1 8C1 11.866 4.13401 15 8 15Z" stroke="#707991" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                                            <path d="M5.5 6.5V6.51" stroke="#707991" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                                            <path d="M10.5 6.5V6.51" stroke="#707991" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                                            <path d="M5 10C5 11.6569 6.34315 13 8 13C9.65685 13 11 11.6569 11 10" stroke="#707991" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                                        </svg>
+                                    </button>
+                                    {showEmojiPicker && (
+                                        <div className="absolute bottom-[calc(100%+15px)] left-0 bg-[#FFFFFF] border border-[#E2E8F0] shadow-2xl rounded-2xl p-3 w-[280px] max-h-[220px] overflow-y-auto z-50 grid grid-cols-7 gap-1">
+                                            {popularEmojis.map((emoji, idx) => (
+                                                <button
+                                                    key={idx}
+                                                    type="button"
+                                                    onClick={() => handleEmojiClick(emoji)}
+                                                    className="hover:bg-[#F1F5F9] text-xl rounded-lg p-1 transition-colors flex items-center justify-center border-none bg-transparent cursor-pointer"
+                                                >
+                                                    {emoji}
+                                                </button>
+                                            ))}
+                                        </div>
+                                    )}
+                                </div>
+                                <textarea
+                                    placeholder={isBlocked ? "Пользователь заблокирован, вы не можете отправлять ему сообщения" : "Напишите сообщение..."} 
+                                    className="chats-input-field"
+                                    value={messageText}
+                                    onChange={(e) => {
+                                      setMessageText(e.target.value);
+                                      e.target.style.height = 'auto';
+                                      e.target.style.height = `${Math.min(e.target.scrollHeight, 119)}px`;
+                                    }}
+                                    onKeyDown={(e) => {
+                                      if (e.key === 'Enter' && !e.shiftKey) {
+                                        e.preventDefault();
+                                        handleSendMessage();
+                                        e.target.style.height = 'auto';
+                                      }
+                                    }}
+                                    disabled={isBlocked}
+                                    rows={1}
+                                />
+                                <input 
+                                    type="file" 
+                                    ref={fileInputRef} 
+                                    onChange={handleFileChange} 
+                                    multiple 
+                                    accept="image/*" 
+                                    style={{ display: 'none' }} 
+                                />
+                                <button
+                                    onClick={() => fileInputRef.current && fileInputRef.current.click()}
+                                    className="chats-input-clip-btn"
+                                    disabled={isBlocked}
+                                    title="Прикрепить файл"
+                                >
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                        <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48" stroke="#707991" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                                    </svg>
+                                </button>
+                                <button
+                                    onClick={handleSendMessage}
+                                    className="chats-input-send-btn"
+                                    disabled={isBlocked}
+                                    title="Отправить сообщение"
+                                >
+                                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                        <path d="M12.8141 12.1971L5.2821 13.4531C5.19551 13.4675 5.11425 13.5045 5.04649 13.5604C4.97873 13.6162 4.92686 13.6889 4.8961 13.7711L2.2991 20.7281C2.0511 21.3681 2.7201 21.9781 3.3341 21.6711L21.3341 12.6711C21.4588 12.6088 21.5636 12.5131 21.6369 12.3946C21.7102 12.276 21.7491 12.1394 21.7491 12.0001C21.7491 11.8607 21.7102 11.7241 21.6369 11.6056C21.5636 11.4871 21.4588 11.3913 21.3341 11.3291L3.3341 2.32908C2.7201 2.02208 2.0511 2.63308 2.2991 3.27208L4.8971 10.2291C4.92772 10.3115 4.97952 10.3844 5.04729 10.4404C5.11506 10.4964 5.1964 10.5335 5.2831 10.5481L12.8151 11.8031C12.8615 11.8112 12.9035 11.8354 12.9337 11.8714C12.964 11.9075 12.9806 11.953 12.9806 12.0001C12.9806 12.0471 12.964 12.0927 12.9337 12.1287C12.9035 12.1648 12.8615 12.189 12.8151 12.1971H12.8141Z" fill="#D8B28B"/>
+                                    </svg>
+                                </button>
+                            </div>
                         </div>
                     </div>
                 </div>

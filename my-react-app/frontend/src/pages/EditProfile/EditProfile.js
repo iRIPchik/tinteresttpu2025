@@ -408,13 +408,7 @@ function EditProfile() {
   };
 
   const displayPhotos = (() => {
-    const photos = [...galleryPhotos];
-    const slots = 5;
-    if (photos.length < slots) {
-      const placeholders = Array(slots - photos.length).fill({ id: null, url: null, isPlaceholder: true });
-      return [...photos, ...placeholders];
-    }
-    return photos;
+    return [...galleryPhotos];
   })();
 
   // Dynamically measure how many items fit inside a single row of the photos container
