@@ -5,6 +5,7 @@ import 'bootstrap-icons/font/bootstrap-icons.css';
 import Header from '../../components/Header';
 import { resolveAvatarThumbUrl, withAvatarFallback } from '../../utils/avatar';
 import { API_BASE } from '../../config';
+import useOnboardingGuard from '../../hooks/useOnboardingGuard';
 
 const GRID_ROWS_PER_PAGE = 4;
 const SEARCH_GRID_BREAKPOINTS = {
@@ -35,6 +36,7 @@ const INTERESTS_MAP = {
 
 function Search() {
   const navigate = useNavigate();
+  const { loading: onboardingLoading } = useOnboardingGuard();
   const [items, setItems] = useState([]);
   const [likeAnimations, setLikeAnimations] = useState({});
   const [searchInput, setSearchInput] = useState('');

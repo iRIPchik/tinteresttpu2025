@@ -1,4 +1,4 @@
-﻿using MailKit.Net.Smtp;
+using MailKit.Net.Smtp;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.WebUtilities;
@@ -126,40 +126,11 @@ public class AccountController : ControllerBase
         if (!result.Succeeded)
             return BadRequest(ToUserFriendlyErrors(result.Errors));
 
-        // Генерация токена подтверждения email
+        // Автоматическое подтверждение email (отправка письма отключена)
         var token = await _userManager.GenerateEmailConfirmationTokenAsync(user);
-        var encoded = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(token));
-        var baseUrl = ResolvePublicBaseUrl();
-        var callbackUrl = $"{baseUrl}/api/account/confirm-email?userId={Uri.EscapeDataString(user.Id)}&token={Uri.EscapeDataString(encoded)}";
+        await _userManager.ConfirmEmailAsync(user, token);
 
-        // Отправка письма с подтверждением
-        try
-        {
-            await _emailSender.SendConfirmationAsync(model.Email, callbackUrl);
-        }
-        catch (Exception ex) when (
-            ex is SmtpFailedRecipientException ||
-            ex is SmtpCommandException ||
-            ex.Message.Contains("does not exist", StringComparison.OrdinalIgnoreCase) ||
-            ex.Message.Contains("Mailbox unavailable", StringComparison.OrdinalIgnoreCase))
-        {
-            await _userManager.DeleteAsync(user);
-            return BadRequest("Указанный email не существует или недоступен. Проверьте правильность адреса.");
-        }
-        catch (SmtpException)
-        {
-            // await _userManager.DeleteAsync(user);
-            // return BadRequest("Не удалось отправить письмо на этот адрес. Попробуйте другой email.");
-             return Ok(new { message = "Регистрация успешна! (Email не отправлен: заглушка)" });
-        }
-        catch (Exception ex)
-        {
-            // await _userManager.DeleteAsync(user);
-            // return StatusCode(500, "Внутренняя ошибка сервера. Попробуйте позже.");
-             return Ok(new { message = $"Регистрация успешна! (Ошибка email: {ex.Message})" });
-        }
-
-        return Ok(new { message = "Регистрация успешна! Проверьте почту и подтвердите email." });
+        return Ok(new { message = "Регистрация успешна!" });
     }
 
     //
@@ -172,8 +143,9 @@ public class AccountController : ControllerBase
         if (user == null || !await _userManager.CheckPasswordAsync(user, model.Password))
             return Unauthorized("Неверный email или пароль");
 
-        if (!user.EmailConfirmed)
-            return BadRequest("Email не подтверждён");
+        // Проверка подтверждения email отключена
+        // if (!user.EmailConfirmed)
+        //     return BadRequest("Email не подтверждён");
 
         var token = GenerateJwtToken(user);
         return Ok(new AuthResponseDto
@@ -181,7 +153,9 @@ public class AccountController : ControllerBase
             Token = token,
             UserId = user.Id,
             Email = user.Email!,
-            Nickname = user.Nickname
+            Nickname = user.Nickname,
+            AvatarUrl = user.AvatarUrl,
+            IsOnboardingCompleted = user.IsOnboardingCompleted
         });
     }
 

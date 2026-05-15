@@ -20,7 +20,7 @@ public class StorageController : ControllerBase
 
     [HttpPost("upload")]
     [RequestSizeLimit(25 * 1024 * 1024)]
-    public async Task<IActionResult> Upload([FromForm] IFormFile? file, [FromQuery] string folder = "uploads", [FromQuery] string? subfolder = null)
+    public async Task<IActionResult> Upload([FromForm] IFormFile? file, [FromQuery] string folder = "uploads", [FromQuery] string? subfolder = null, [FromQuery] bool preserveFileName = false)
     {
         if (file == null || file.Length == 0)
         {
@@ -43,7 +43,7 @@ public class StorageController : ControllerBase
 
         Directory.CreateDirectory(targetFolder);
 
-        var fileName = $"{Guid.NewGuid():N}{ext}";
+        var fileName = preserveFileName ? Path.GetFileName(file.FileName) : $"{Guid.NewGuid():N}{ext}";
         var fullPath = Path.Combine(targetFolder, fileName);
 
         await using (var stream = new FileStream(fullPath, FileMode.Create))

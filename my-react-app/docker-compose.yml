@@ -42,6 +42,7 @@ services:
       InternalAuth__ApiKey: ${NOTIFICATION_INTERNAL_API_KEY:-dev-internal-api-key-change-me-please-0123456789abcdef0123456789}
       MessengerService__BaseUrl: http://messenger:7032
       MessengerService__InternalApiKey: ${NOTIFICATION_INTERNAL_API_KEY:-dev-internal-api-key-change-me-please-0123456789abcdef0123456789}
+      StorageService__BaseUrl: http://storageservice:7034
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000,http://localhost:3001,http://127.0.0.1:3001,http://localhost:3002,http://127.0.0.1:3002,http://localhost:3003,http://127.0.0.1:3003}
       App__BaseUrl: ${APP_BASE_URL:-http://localhost:3000}
       # Defaults for local dev: emails are captured by MailHog (http://localhost:8025).
@@ -100,6 +101,7 @@ services:
       TInterestApi__BaseUrl: http://api:7031
       TInterestApi__InternalApiKey: ${NOTIFICATION_INTERNAL_API_KEY:-dev-internal-api-key-change-me-please-0123456789abcdef0123456789}
       InternalAuth__ApiKey: ${NOTIFICATION_INTERNAL_API_KEY:-dev-internal-api-key-change-me-please-0123456789abcdef0123456789}
+      StorageService__BaseUrl: http://storageservice:7034
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000,http://localhost:3001,http://127.0.0.1:3001,http://localhost:3002,http://127.0.0.1:3002,http://localhost:3003,http://127.0.0.1:3003}
       DOTNET_WATCH_POLLING_FILE_WATCHER: "1"
     ports:
@@ -114,6 +116,25 @@ services:
     volumes:
       - ./backend/MessengerService:/src
 
+  storageservice:
+    build:
+      context: ./backend/StorageService
+      dockerfile: Dockerfile
+      target: dev
+    container_name: tinterest-storage
+    command: ["dotnet", "run", "--project", "StorageService.csproj", "--urls", "http://0.0.0.0:7034"]
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://0.0.0.0:7034
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000,http://localhost:3001,http://127.0.0.1:3001,http://localhost:3002,http://127.0.0.1:3002,http://localhost:3003,http://127.0.0.1:3003}
+      DOTNET_WATCH_POLLING_FILE_WATCHER: "1"
+    ports:
+      - "7034:7034"
+    volumes:
+      - ./backend/StorageService:/src
+      - tinterest-storage-data:/src/storage
+      - ./backend/TInterestAPI/wwwroot/avatars:/src/storage/avatars
+
   frontend:
     build:
       context: ./frontend
@@ -122,6 +143,7 @@ services:
         REACT_APP_API_URL: ${REACT_APP_API_URL:-}
         REACT_APP_MESSENGER_API_URL: ${REACT_APP_MESSENGER_API_URL:-/messenger}
         REACT_APP_NOTIFICATION_API_URL: ${REACT_APP_NOTIFICATION_API_URL:-/notifications}
+        REACT_APP_STORAGE_API_URL: ${REACT_APP_STORAGE_API_URL:-http://localhost:7034}
     container_name: tinterest-frontend
     ports:
       - "3000:80"
@@ -129,6 +151,8 @@ services:
       - api
       - messenger
       - notificationservice
+      - storageservice
 
 volumes:
   tinterest-db:
+  tinterest-storage-data:

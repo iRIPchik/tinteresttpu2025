@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -43,14 +43,18 @@ public class ProfileController : ControllerBase
         "image/webp"
     };
 
+    private readonly IHttpClientFactory _httpClientFactory;
+
     public ProfileController(
         UserManager<ApplicationUser> userManager,
         IWebHostEnvironment env,
-        AppDbContext db)
+        AppDbContext db,
+        IHttpClientFactory httpClientFactory)
     {
         _userManager = userManager;
         _env = env;
         _db = db;
+        _httpClientFactory = httpClientFactory;
     }
 
 
@@ -143,7 +147,10 @@ public class ProfileController : ControllerBase
             AvatarUrl = user.AvatarUrl ?? "/avatars/default-avatar.jpg",
             PhotosCount = avatars.Count,
             Photos = avatars.Select(a => new { a.Id, a.Url, a.IsPrimary, a.CreatedAt, a.FocalPointX, a.FocalPointY }).ToArray(),
-            user.RegisteredAt
+            user.RegisteredAt,
+            user.IsOnboardingCompleted,
+            IsOnline = (DateTime.UtcNow - user.LastSeenAt).TotalMinutes < 2,
+            user.LastSeenAt
         });
     }
 
@@ -177,7 +184,9 @@ public class ProfileController : ControllerBase
                 user.FirstName,
                 user.LastName,
                 user.Nickname,
-                AvatarUrl = user.AvatarUrl ?? "/avatars/default-avatar.jpg"
+                AvatarUrl = user.AvatarUrl ?? "/avatars/default-avatar.jpg",
+                IsOnline = (DateTime.UtcNow - user.LastSeenAt).TotalMinutes < 2,
+                user.LastSeenAt
             });
         }
 
@@ -270,7 +279,9 @@ public class ProfileController : ControllerBase
             MutualFriendsCount = mutualFriendsCount,
             PhotosCount = avatars.Count,
             Photos = avatars.Select(a => new { a.Id, a.Url, a.IsPrimary, a.CreatedAt, a.FocalPointX, a.FocalPointY }).ToArray(),
-            Onboarding = onboarding
+            Onboarding = onboarding,
+            IsOnline = (DateTime.UtcNow - user.LastSeenAt).TotalMinutes < 2,
+            user.LastSeenAt
         });
     }
 
@@ -494,9 +505,7 @@ public class ProfileController : ControllerBase
         if (existingCount + files.Count > 10)
             return BadRequest("Максимум 10 аватаров");
 
-        var avatarsPath = Path.Combine(_env.WebRootPath, "avatars", user.Id);
-        Directory.CreateDirectory(avatarsPath);
-
+        var client = _httpClientFactory.CreateClient("StorageService");
         var createdEntities = new List<UserAvatar>();
 
         foreach (var file in files)
@@ -509,14 +518,37 @@ public class ProfileController : ControllerBase
             }
 
             var ext = Path.GetExtension(file.FileName).ToLowerInvariant();
-
             var fileName = $"{Guid.NewGuid():N}{ext}";
-            var fullPath = Path.Combine(avatarsPath, fileName);
+            string? url = null;
 
-            using (var stream = new FileStream(fullPath, FileMode.Create))
-                await file.CopyToAsync(stream);
+            try
+            {
+                using var content = new MultipartFormDataContent();
+                using var fileStream = file.OpenReadStream();
+                using var streamContent = new StreamContent(fileStream);
+                content.Add(streamContent, "file", fileName);
 
-            var url = $"/avatars/{user.Id}/{fileName}";
+                var uploadUrl = $"/api/storage/upload?folder=avatars&subfolder={user.Id}&preserveFileName=true";
+                var response = await client.PostAsync(uploadUrl, content);
+
+                if (response.IsSuccessStatusCode)
+                {
+                    var result = await response.Content.ReadFromJsonAsync<StorageUploadResponse>();
+                    if (result != null && !string.IsNullOrWhiteSpace(result.Url))
+                    {
+                        url = result.Url;
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to upload avatar to StorageService: {ex}");
+            }
+
+            if (string.IsNullOrWhiteSpace(url))
+            {
+                return BadRequest("Не удалось загрузить файл в микросервис хранилища.");
+            }
 
             var avatar = new UserAvatar
             {
@@ -656,7 +688,14 @@ public class ProfileController : ControllerBase
 
         var wasPrimary = avatar.IsPrimary;
 
-        // удаляем файл с диска
+        // удаляем файл через StorageService (если доступен), либо с диска
+        var client = _httpClientFactory.CreateClient("StorageService");
+        try
+        {
+            await client.DeleteAsync($"/api/storage/delete?path={Uri.EscapeDataString(avatar.Url)}");
+        }
+        catch { /* best effort */ }
+
         var relative = avatar.Url.TrimStart('/').Replace("/", Path.DirectorySeparatorChar.ToString());
         var rootPath = Path.GetFullPath(Path.Combine(_env.WebRootPath, "avatars"));
         var fullPath = Path.GetFullPath(Path.Combine(_env.WebRootPath, relative));
@@ -833,4 +872,10 @@ public class SetAvatarFocusDto
 {
     public double X { get; set; }
     public double Y { get; set; }
+}
+
+public class StorageUploadResponse
+{
+    public string? Url { get; set; }
+    public string? FileName { get; set; }
 }

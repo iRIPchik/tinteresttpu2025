@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
@@ -15,7 +15,8 @@ builder.Services.AddControllers();
 // База данных для диалогов и сообщений.
 builder.Services.AddDbContext<MessengerDbContext>(options =>
 {
-    options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection"));
+    options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection"))
+           .ConfigureWarnings(warnings => warnings.Ignore(Microsoft.EntityFrameworkCore.Diagnostics.RelationalEventId.PendingModelChangesWarning));
 });
 
 // CORS для React-фронтенда.
@@ -109,6 +110,13 @@ builder.Services.AddHttpClient("NotificationService", client =>
 builder.Services.AddHttpClient("TInterestApi", client =>
 {
     var baseUrl = builder.Configuration["TInterestApi:BaseUrl"] ?? "http://localhost:7031";
+    client.BaseAddress = new Uri(baseUrl);
+});
+
+// HTTP-клиент для вызовов микросервиса хранилища.
+builder.Services.AddHttpClient("StorageService", client =>
+{
+    var baseUrl = builder.Configuration["StorageService:BaseUrl"] ?? "http://localhost:7034";
     client.BaseAddress = new Uri(baseUrl);
 });
 

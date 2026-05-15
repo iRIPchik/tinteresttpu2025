@@ -6,9 +6,11 @@ import 'bootstrap-icons/font/bootstrap-icons.css';
 import Foto_профиль from './Фото_профиль.jpeg';
 import { resolveAvatarUrl } from '../../utils/avatar';
 import { API_BASE } from '../../config';
+import useOnboardingGuard from '../../hooks/useOnboardingGuard';
 
 function Profile() {
   const navigate = useNavigate();
+  const { loading: onboardingLoading } = useOnboardingGuard();
   const [userData, setUserData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [friendsCount, setFriendsCount] = useState(null);

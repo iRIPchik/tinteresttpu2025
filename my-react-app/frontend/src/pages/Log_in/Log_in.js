@@ -54,7 +54,13 @@ function Log_in() {
       localStorage.setItem('user', JSON.stringify(data));
 
       primeFeedData();
-      navigate('/profile');
+      
+      // Если анкета не пройдена — перенаправляем на анкету
+      if (!data.isOnboardingCompleted) {
+        navigate('/new-questionnaire');
+      } else {
+        navigate('/profile');
+      }
     } catch (err) {
       console.error('Login error:', err);
       if (err.message === 'Failed to fetch') {

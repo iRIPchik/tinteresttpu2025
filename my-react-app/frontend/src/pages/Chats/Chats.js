@@ -3,7 +3,8 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import Header from '../../components/Header';
 import Footer from '../../components/Footer';
 import 'bootstrap-icons/font/bootstrap-icons.css';
-import { FRONT_DEFAULT_AVATAR, resolveAvatarUrl } from '../../utils/avatar';
+import { FRONT_DEFAULT_AVATAR, resolveAvatarUrl, withAvatarFallback } from '../../utils/avatar';
+import defaultAvatar from '../Profile/Фото_профиль.jpeg';
 import Вова from './Вова.jpg'
 import Котеры from './Котеры.jpg'
 import Оля from './Оля.jpg'
@@ -13,17 +14,18 @@ import Книги_это_любовь from './Книги_это_любовь.jpg
 import Настя from './Настя.jpg'
 import фото from './фото.jpg'
 import { API_BASE, MESSENGER_API_BASE, NOTIFICATION_API_BASE } from '../../config';
+import useOnboardingGuard from '../../hooks/useOnboardingGuard';
 
 const demoChats = [
-  { id: 1, name: 'Клуб анонимных игроманов', message: 'Никита: Я сегодня занят', time: '19:48', unread: 1, avatar: 'https://placehold.co/50x50/8BABD8/white?text=K', type: 'group' },
-  { id: 2, name: 'Котеры', message: 'Аня: У меня есть печеньки :D', time: '18:30', unread: 2, avatar: Котеры, type: 'group' },
-  { id: 3, name: 'Владимир', message: 'Я с радостью. Сегодня в 18:00 😊', time: '18:16', active: true, avatar: Вова },
-  { id: 4, name: 'Настя', message: 'Я уехала жить в Лондон 🎉🚀', time: '18:02', avatar: Настя },
-  { id: 5, name: 'Машуля', message: 'Зацени мем))', time: '17:42', avatar: Машуля },
-  { id: 6, name: 'Книги — это любовь', message: 'Илья: Всем советую почитать Мастер и Маргарита 😌', time: '17:08', avatar: Книги_это_любовь, type: 'group' },
-  { id: 7, name: 'Артемий', message: 'Наши выиграли со счётом 4:2', time: '16:15', avatar: 'https://placehold.co/50x50/90EE90/white?text=A' },
-  { id: 8, name: 'Оля', message: 'Я на месте 💜', time: 'Ср', avatar: Оля },
-  { id: 9, name: 'Союз кистей и мысли', message: <span>Эмили: <img src={фото} alt="фото" className="w-4 h-4 inline-block object-cover rounded-sm mx-1"/> Афигенно</span>, time: 'Чт', avatar: Союз_кистей_и_мысли, type: 'group' },
+  { id: 1, name: 'Клуб анонимных игроманов', message: <span><span className="chats-item-sender-name">Никита: </span>Я сегодня занят</span>, time: '19:48', unread: 1, avatar: 'https://placehold.co/50x50/8BABD8/white?text=K', type: 'group' },
+  { id: 2, name: 'Котеры', message: <span><span className="chats-item-sender-name">Аня: </span>У меня есть печеньки :D</span>, time: '18:30', unread: 2, avatar: Котеры, type: 'group' },
+  { id: 3, name: 'Владимир', message: <span><span className="chats-item-sender-name">Владимир: </span>Я с радостью. Сегодня в 18:00 😊</span>, time: '18:16', active: true, avatar: Вова },
+  { id: 4, name: 'Настя', message: <span><span className="chats-item-sender-name">Вы: </span>Я уехала жить в Лондон 🎉🚀</span>, time: '18:02', avatar: Настя },
+  { id: 5, name: 'Машуля', message: <span><span className="chats-item-sender-name">Вы: </span>Зацени мем))</span>, time: '17:42', avatar: Машуля },
+  { id: 6, name: 'Книги — это любовь', message: <span><span className="chats-item-sender-name">Илья: </span>Всем советую почитать Мастер и Маргарита 😌</span>, time: '17:08', avatar: Книги_это_любовь, type: 'group' },
+  { id: 7, name: 'Артемий', message: <span><span className="chats-item-sender-name">Артемий: </span>Наши выиграли со счётом 4:2</span>, time: '16:15', avatar: 'https://placehold.co/50x50/90EE90/white?text=A' },
+  { id: 8, name: 'Оля', message: <span><span className="chats-item-sender-name">Оля: </span>Я на месте 💜</span>, time: 'Ср', avatar: Оля },
+  { id: 9, name: 'Союз кистей и мысли', message: <span><span className="chats-item-sender-name">Эмили: </span><img src={фото} alt="фото" className="w-4 h-4 inline-block object-cover rounded-sm mx-1"/> Афигенно</span>, time: 'Чт', avatar: Союз_кистей_и_мысли, type: 'group' },
 ];
 
 const demoMessages = [
@@ -88,6 +90,9 @@ const resolveAttachmentUrl = (attachment) => {
   if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('blob:')) {
     return url;
   }
+  if (process.env.NODE_ENV !== 'development') {
+    return url.startsWith('/') ? url : `/${url}`;
+  }
   return `${MESSENGER_API_BASE}${url.startsWith('/') ? '' : '/'}${url}`;
 };
 
@@ -111,7 +116,45 @@ const buildDisplayName = (profile) => {
 };
 
 const buildMessagePreview = (text, senderId, currentUserId, chatName) => {
-  return (text || '').trim();
+  const content = (text || '').trim();
+  if (!content) return '';
+
+  // Check if it's an outgoing message
+  if (senderId === currentUserId) {
+    return <span><span className="chats-item-sender-name">Вы: </span>{content}</span>;
+  }
+
+  // Prefix with sender name for incoming messages
+  if (chatName) {
+    return <span><span className="chats-item-sender-name">{chatName}: </span>{content}</span>;
+  }
+
+  return content;
+};
+
+const formatUserStatus = (isOnline, lastSeenAt) => {
+  if (isOnline) return 'в сети';
+  if (!lastSeenAt) return 'был(а) недавно';
+  
+  const date = new Date(lastSeenAt);
+  if (Number.isNaN(date.getTime())) return 'был(а) недавно';
+
+  const now = new Date();
+  const diffMs = now - date;
+  const diffMinutes = Math.floor(diffMs / 60000);
+  const diffHours = Math.floor(diffMinutes / 60);
+  const diffDays = Math.floor(diffHours / 24);
+
+  if (diffMinutes < 60) {
+    return `был(а) в сети ${diffMinutes} мин. назад`;
+  } else if (diffHours < 24) {
+    return `был(а) в сети ${diffHours} ч. назад`;
+  } else if (diffDays === 1) {
+    return 'был(а) в сети вчера';
+  } else {
+    const options = { day: 'numeric', month: 'long' };
+    return `был(а) в сети ${date.toLocaleDateString('ru-RU', options)}`;
+  }
 };
 
 const buildChatItem = ({ profile, otherUserId, conversationId, createdAt, lastMessage, currentUserId, isBackend }) => {
@@ -132,7 +175,9 @@ const buildChatItem = ({ profile, otherUserId, conversationId, createdAt, lastMe
     type: 'direct',
     otherUserId,
     isBackend,
-    isPending: !isBackend
+    isPending: !isBackend,
+    isOnline: profile?.isOnline || false,
+    lastSeenAt: profile?.lastSeenAt || null
   };
 };
 
@@ -223,11 +268,11 @@ const getMessageMarginTop = (row, index, rows, currentUserId) => {
       const t2 = new Date(prevMsg.createdAt).getTime();
       if (!Number.isNaN(t1) && !Number.isNaN(t2)) {
         const diffMs = Math.abs(t1 - t2);
-        return diffMs < 120000 ? 20 : 30; // 120000 ms is 2 minutes
+        return diffMs < 120000 ? 5 : 8; // 5px for close, 8px for large gap
       }
-      return 30; // fallback
+      return 8; // fallback
     } else {
-      return 30; // different senders
+      return 8; // different senders
     }
   }
   return 0;
@@ -236,6 +281,7 @@ const getMessageMarginTop = (row, index, rows, currentUserId) => {
 function Chats() {
   const navigate = useNavigate();
   const location = useLocation();
+  const { loading: onboardingLoading } = useOnboardingGuard();
   useEffect(() => {
     const token = localStorage.getItem('token');
     if (!token) {
@@ -251,14 +297,20 @@ function Chats() {
   const [showBlockModal, setShowBlockModal] = useState(false);
   const [chatItems, setChatItems] = useState([]);
   const [selectedChat, setSelectedChat] = useState(null);
-  const [showChatPanel, setShowChatPanel] = useState(window.innerWidth >= 768);
+  const [showChatPanel, setShowChatPanel] = useState(false); // Default to list on mobile
+  const [showScrollToBottom, setShowScrollToBottom] = useState(false);
+  const [chatFilterQuery, setChatFilterQuery] = useState('');
 
   useEffect(() => {
-    // when a chat is selected, ensure panel is visible (desktop and mobile behavior)
+    // When a chat is selected, save it to sessionStorage and manage panel visibility
     if (selectedChat) {
+      sessionStorage.setItem('lastSelectedChatId', selectedChat.id);
       setShowChatPanel(true);
-    } else if (window.innerWidth < 768) {
-      setShowChatPanel(false);
+    } else {
+      // If we are on desktop, we might still want the panel, but on mobile definitely not
+      if (window.innerWidth < 768) {
+        setShowChatPanel(false);
+      }
     }
   }, [selectedChat]);
   const [messagesByChatId, setMessagesByChatId] = useState({});
@@ -299,6 +351,51 @@ function Chats() {
   const messageRows = buildMessageRows(displayMessages);
   const firstIncomingId = displayMessages.find((message) => !isOutgoingMessage(message, currentUserId))?.id;
   const isBlocked = selectedChat ? Boolean(blockedByChatId[selectedChat.id]) : false;
+
+  const [isSearching, setIsSearching] = useState(false);
+  const [inlineSearchQuery, setInlineSearchQuery] = useState('');
+  const [currentSearchIndex, setCurrentSearchIndex] = useState(0);
+
+  const matchedMessageIds = useMemo(() => {
+    if (!inlineSearchQuery.trim() || !activeMessages) return [];
+    const q = inlineSearchQuery.toLowerCase().trim();
+    return activeMessages
+      .filter(m => m.text && m.text.toLowerCase().includes(q))
+      .map(m => m.id);
+  }, [inlineSearchQuery, activeMessages]);
+
+  useEffect(() => {
+    setCurrentSearchIndex(0);
+  }, [inlineSearchQuery]);
+
+  const scrollToMessageId = (id) => {
+    const el = document.getElementById(`msg-${id}`);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  };
+
+  const handlePrevMatch = () => {
+    if (matchedMessageIds.length === 0) return;
+    const nextIndex = (currentSearchIndex - 1 + matchedMessageIds.length) % matchedMessageIds.length;
+    setCurrentSearchIndex(nextIndex);
+    scrollToMessageId(matchedMessageIds[nextIndex]);
+  };
+
+  const handleNextMatch = () => {
+    if (matchedMessageIds.length === 0) return;
+    const nextIndex = (currentSearchIndex + 1) % matchedMessageIds.length;
+    setCurrentSearchIndex(nextIndex);
+    scrollToMessageId(matchedMessageIds[nextIndex]);
+  };
+
+  const handleJumpToBottom = () => {
+    if (chatContainerRef.current) {
+      chatContainerRef.current.scrollTop = chatContainerRef.current.scrollHeight;
+      setShowScrollToBottom(false);
+      isNearBottomRef.current = true;
+    }
+  };
 
    // NEW: Auto-sync conversations for any existing mutual likes
    useEffect(() => {
@@ -379,13 +476,24 @@ function Chats() {
 
         const sortedChats = sortChatsByActivity(chatsFromApi);
 
+        const isReload = performance.getEntriesByType("navigation")[0]?.type === 'reload';
+        const lastChatId = sessionStorage.getItem('lastSelectedChatId');
+
         if (!isActive) return;
         setChatItems(sortedChats);
         
         if (pendingChat) {
           setSelectedChat(pendingChat);
+        } else if (isReload && lastChatId) {
+          const restored = sortedChats.find(c => String(c.id) === String(lastChatId));
+          if (restored) {
+            setSelectedChat(restored);
+          } else {
+            setSelectedChat(null);
+          }
         } else {
-          setSelectedChat(sortedChats[0] || null);
+          // New navigation from another page: always show list
+          setSelectedChat(null);
         }
       } catch (error) {
         console.error('Messenger load error:', error);
@@ -795,7 +903,9 @@ function Chats() {
     // Measure if the user is scrolled near the bottom (within 150px threshold)
     const threshold = 150;
     const distanceFromBottom = container.scrollHeight - container.clientHeight - container.scrollTop;
-    isNearBottomRef.current = distanceFromBottom <= threshold;
+    const nearBottom = distanceFromBottom <= threshold;
+    isNearBottomRef.current = nearBottom;
+    setShowScrollToBottom(!nearBottom);
   };
 
   const handleFileChange = (e) => {
@@ -887,6 +997,12 @@ function Chats() {
     });
   };
 
+  const handleImageLoad = () => {
+    if (chatContainerRef.current && isNearBottomRef.current) {
+      chatContainerRef.current.scrollTop = chatContainerRef.current.scrollHeight;
+    }
+  };
+
   const renderMessageAttachments = (message, isOutgoing, timeLabel) => {
     const attachmentUrls = (message.attachments || []).map(resolveAttachmentUrl);
     if (attachmentUrls.length === 0) return null;
@@ -900,7 +1016,7 @@ function Chats() {
             className={`message-media-container ${!hasText ? 'is-textless' : ''} ${hasText ? 'has-text' : ''}`} 
             onClick={() => openLightbox(attachmentUrls, 0)}
           >
-            <img src={attachmentUrls[0]} alt="attachment" className="message-media-single" />
+            <img onLoad={handleImageLoad} src={attachmentUrls[0]} alt="attachment" className="message-media-single" />
             {!hasText && (
               <div className="message-media-shutter">
                 <div className="message-media-time">
@@ -931,10 +1047,10 @@ function Chats() {
           >
             <div className="collage-grid-2">
               <div className="collage-tile" onClick={() => openLightbox(attachmentUrls, 0)}>
-                <img src={attachmentUrls[0]} alt="attachment 0" />
+                <img onLoad={handleImageLoad} src={attachmentUrls[0]} alt="attachment 0" />
               </div>
               <div className="collage-tile" onClick={() => openLightbox(attachmentUrls, 1)}>
-                <img src={attachmentUrls[1]} alt="attachment 1" />
+                <img onLoad={handleImageLoad} src={attachmentUrls[1]} alt="attachment 1" />
               </div>
             </div>
             {!hasText && (
@@ -965,13 +1081,13 @@ function Chats() {
           <div className={`message-media-container ${!hasText ? 'is-textless' : ''} ${hasText ? 'has-text' : ''}`}>
             <div className="collage-grid-3">
               <div className="collage-tile tile-main" onClick={() => openLightbox(attachmentUrls, 0)}>
-                <img src={attachmentUrls[0]} alt="attachment 0" />
+                <img onLoad={handleImageLoad} src={attachmentUrls[0]} alt="attachment 0" />
               </div>
               <div className="collage-tile" onClick={() => openLightbox(attachmentUrls, 1)}>
-                <img src={attachmentUrls[1]} alt="attachment 1" />
+                <img onLoad={handleImageLoad} src={attachmentUrls[1]} alt="attachment 1" />
               </div>
               <div className="collage-tile" onClick={() => openLightbox(attachmentUrls, 2)}>
-                <img src={attachmentUrls[2]} alt="attachment 2" />
+                <img onLoad={handleImageLoad} src={attachmentUrls[2]} alt="attachment 2" />
               </div>
             </div>
             {!hasText && (
@@ -1003,16 +1119,16 @@ function Chats() {
         <div className={`message-media-container ${!hasText ? 'is-textless' : ''} ${hasText ? 'has-text' : ''}`}>
           <div className="collage-grid-4">
             <div className="collage-tile" onClick={() => openLightbox(attachmentUrls, 0)}>
-              <img src={attachmentUrls[0]} alt="attachment 0" />
+              <img onLoad={handleImageLoad} src={attachmentUrls[0]} alt="attachment 0" />
             </div>
             <div className="collage-tile" onClick={() => openLightbox(attachmentUrls, 1)}>
-              <img src={attachmentUrls[1]} alt="attachment 1" />
+              <img onLoad={handleImageLoad} src={attachmentUrls[1]} alt="attachment 1" />
             </div>
             <div className="collage-tile" onClick={() => openLightbox(attachmentUrls, 2)}>
-              <img src={attachmentUrls[2]} alt="attachment 2" />
+              <img onLoad={handleImageLoad} src={attachmentUrls[2]} alt="attachment 2" />
             </div>
             <div className="collage-tile" style={{ position: 'relative' }} onClick={() => openLightbox(attachmentUrls, 3)}>
-              <img src={attachmentUrls[3]} alt="attachment 3" />
+              <img onLoad={handleImageLoad} src={attachmentUrls[3]} alt="attachment 3" />
               {remainingCount > 0 && (
                 <div className="message-media-blur-overlay">
                   +{remainingCount + 1}
@@ -1048,7 +1164,6 @@ function Chats() {
 
   const handleEmojiClick = (emoji) => {
     setMessageText(prev => prev + emoji);
-    setShowEmojiPicker(false);
   };
 
   const handleSendMessage = async () => {
@@ -1195,6 +1310,7 @@ function Chats() {
         unread: 0
       };
 
+      isNearBottomRef.current = true;
       setMessagesByChatId((prev) => {
         const current = prev[conversationId] || [];
         return {
@@ -1252,16 +1368,25 @@ function Chats() {
 
   const selectedAvatar = selectedChat?.avatar || FRONT_DEFAULT_AVATAR;
   const selectedName = selectedChat?.name || '';
-  const selectedStatus = selectedChat?.type === 'group' ? 'групповой чат' : (selectedChat?.id === 3 ? 'был в сети 5 минут назад' : 'был в сети вчера');
+  const selectedStatus = selectedChat?.type === 'group' ? 'групповой чат' : formatUserStatus(selectedChat?.isOnline, selectedChat?.lastSeenAt);
   const hasUnreadMessages = messageNotifications.length > 0;
 
   return (
-    <div className="profile-page chats-page">
+    <div className="profile-page search-page chats-page">
       <Header activeHref="/chats" authenticated hasUnreadMessages={hasUnreadMessages} />
-      <main className="flex-grow w-full layout-12 mx-auto pb-4 md:pb-0">
-        <div className="w-full relative min-h-[90vh] md:min-h-0 md:h-auto flex flex-col pt-4 md:pt-0">
-            <div className={`chats-back-container ${selectedChat ? 'hidden md:flex' : 'flex'}`}>
-                <button onClick={() => navigate(-1)} className="profile-page__back">
+      <main className="search-page__main flex-grow mx-auto pb-4 md:pb-0">
+        <div className="w-full relative h-auto flex flex-col pt-0">
+            <div className="search-page__back flex">
+                <button 
+                    onClick={() => {
+                        if (selectedChat && window.innerWidth < 768) {
+                            setSelectedChat(null);
+                        } else {
+                            navigate(-1);
+                        }
+                    }} 
+                    className="search-page__back-button"
+                >
                       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" className="rotate-0">
                             <path d="M19 12H5M5 12L12 19M5 12L12 5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
                       </svg>
@@ -1271,23 +1396,31 @@ function Chats() {
 
             <div className="chats-layout-wrapper">
                 {/* Sidebar */}
-                <div className={`chats-sidebar ${selectedChat ? 'hidden' : ''}`}>
+                <div className={`chats-sidebar ${selectedChat ? 'hidden md:flex' : 'flex'}`}>
                     <div className="chats-sidebar-header">
                         <button className="text-[#999] text-xl bg-transparent border-none cursor-pointer hidden">
                             
                         </button>
                         <div className="chats-sidebar-search-container">
-                            <i className="chats-sidebar-search-icon bi bi-search"></i>
+                            <svg width="17" height="17" viewBox="29 13 14 13" fill="none" xmlns="http://www.w3.org/2000/svg" className="chats-sidebar-search-icon">
+                                <path d="M34.4148 12.9929C35.3967 12.9929 36.3591 13.2673 37.1933 13.7851C38.0275 14.303 38.7004 15.0437 39.136 15.9236C39.5716 16.8036 39.7526 17.7878 39.6585 18.7652C39.5645 19.7425 39.1991 20.6741 38.6037 21.4549L41.935 24.7876C42.0609 24.914 42.1341 25.0836 42.1395 25.2619C42.145 25.4403 42.0823 25.614 41.9643 25.7479C41.8463 25.8817 41.6817 25.9656 41.5041 25.9826C41.3265 25.9995 41.149 25.9482 41.0079 25.839L40.9418 25.7807L37.6092 22.4494C36.944 22.9566 36.1677 23.2981 35.3444 23.4456C34.5211 23.5932 33.6744 23.5426 32.8746 23.2979C32.0747 23.0533 31.3446 22.6218 30.7447 22.0389C30.1447 21.4561 29.6922 20.7388 29.4245 19.9464C29.1568 19.1539 29.0817 18.3091 29.2053 17.4819C29.329 16.6546 29.6478 15.8687 30.1355 15.1892C30.6232 14.5097 31.2657 13.956 32.0099 13.5741C32.754 13.1922 33.5784 12.993 34.4148 12.9929ZM34.4148 14.3976C33.3903 14.3976 32.4078 14.8046 31.6833 15.5291C30.9589 16.2535 30.5519 17.2361 30.5519 18.2606C30.5519 19.2851 30.9589 20.2677 31.6833 20.9921C32.4078 21.7166 33.3903 22.1235 34.4148 22.1235C35.4394 22.1235 36.4219 21.7166 37.1464 20.9921C37.8708 20.2677 38.2778 19.2851 38.2778 18.2606C38.2778 17.2361 37.8708 16.2535 37.1464 15.5291C36.4219 14.8046 35.4394 14.3976 34.4148 14.3976Z" fill="currentColor"/>
+                            </svg>
                             <input 
                                 type="text" 
                                 placeholder="Поиск" 
+                                value={chatFilterQuery}
+                                onChange={(e) => setChatFilterQuery(e.target.value)}
                                 className="chats-sidebar-search-input"
                             />
                         </div>
                     </div>
 
                     <div className="chats-list-container">
-                      {chatItems.map(chat => {
+                      {chatItems.filter(chat => {
+                          if (!chatFilterQuery.trim()) return true;
+                          const q = chatFilterQuery.toLowerCase().trim();
+                          return (chat.name && chat.name.toLowerCase().includes(q));
+                      }).map(chat => {
                             const unreadCount = chat.isBackend
                               ? (unreadByConversation[chat.id] || 0)
                               : (chat.unread || 0);
@@ -1297,14 +1430,26 @@ function Chats() {
                           onClick={() => { setSelectedChat(chat); setShowChatPanel(true); }}
                           className={`chats-item ${selectedChat?.id === chat.id ? 'is-active' : ''}`}
                         >
-                                <img src={chat.avatar} alt={chat.name} className="chats-item-avatar" />
+                                <div className="relative flex-shrink-0">
+                                    <img src={chat.avatar} alt={chat.name} className="chats-item-avatar" />
+                                    {chat.isOnline && (
+                                        <span className="absolute bottom-0 right-0 block w-3 h-3 rounded-full bg-[#10B981] border-2 border-white"></span>
+                                    )}
+                                </div>
                                 <div className="chats-item-info">
                                     <div className="chats-item-header">
                                         <h3 className="chats-item-name">{chat.name}</h3>
                                         <span className="chats-item-time">{chat.time}</span>
                                     </div>
                                     <div className="chats-item-preview-row">
-                                        <p className="chats-item-message">{chat.message}</p>
+                                        <p className="chats-item-message">
+                                            {typeof chat.message === 'string' && chat.message.includes(': ') ? (
+                                                <>
+                                                    <span className="chats-item-sender-name">{chat.message.split(': ')[0]}: </span>
+                                                    {chat.message.split(': ').slice(1).join(': ')}
+                                                </>
+                                            ) : chat.message}
+                                        </p>
                                         {unreadCount > 0 && (
                                             <span className="chats-item-unread">
                                                 {unreadCount}
@@ -1320,7 +1465,7 @@ function Chats() {
 
                 {/* Chat Area */}
                 <div 
-                    className={`chats-main-area ${!showChatPanel ? 'hidden' : ''}`}
+                    className={`chats-main-area ${!selectedChat ? 'hidden md:flex' : 'flex'}`}
                     onDragEnter={handleDragEnter}
                     onDragOver={handleDragOver}
                     onDragLeave={handleDragLeave}
@@ -1336,44 +1481,95 @@ function Chats() {
                     {/* Chat Header */}
                     <div className="chats-main-header">
                         <div className="chats-main-header-info">
-                            <button 
-                                onClick={() => setSelectedChat(null)} 
-                                className="md:hidden text-[#645D59] hover:text-[#FF6B35] bg-transparent border-none p-1 -ml-2"
+                            <div 
+                                onClick={() => {
+                                    if (selectedChat?.otherUserId) navigate(`/user/${selectedChat.otherUserId}`);
+                                    else if (selectedChat?.id) navigate(`/user/${selectedChat.id}`);
+                                }}
+                                className="flex items-center gap-[7px] cursor-pointer hover:opacity-80 transition-opacity"
+                                title="Перейти в профиль"
                             >
-                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                    <path d="M19 12H5M5 12L12 19M5 12L12 5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                                </svg>
-                            </button>
-                            <img src={selectedAvatar} alt={selectedName} className="chats-main-header-avatar" />
-                            <div className="chats-main-header-user-info">
-                                <h3 className="chats-main-header-name">{selectedName}</h3>
-                                <p className="chats-main-header-status">{selectedStatus}</p>
+                                <img src={selectedAvatar} alt={selectedName} className="chats-main-header-avatar m-0" />
+                                <div className="chats-main-header-user-info m-0">
+                                    <h3 className="chats-main-header-name">{selectedName}</h3>
+                                    <p className="chats-main-header-status flex items-center">
+                                        {selectedChat?.isOnline && (
+                                            <span className="inline-block w-2 h-2 rounded-full bg-[#10B981] mr-1.5 animate-pulse"></span>
+                                        )}
+                                        {selectedStatus}
+                                    </p>
+                                </div>
                             </div>
                         </div>
-                        <div className="chats-main-header-actions">
-                            <button
-                                onClick={() => setShowSearchModal(true)}
-                                className="chats-header-btn"
-                                title="Поиск по сообщениям"
-                            >
-                                <svg width="18.5" height="18.5" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                    <path d="M11 19C15.4183 19 19 15.4183 19 11C19 6.58172 15.4183 3 11 3C6.58172 3 3 6.58172 3 11C3 15.4183 6.58172 19 11 19Z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                                    <path d="M21 21L16.65 16.65" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                                </svg>
-                            </button>
-                            <button 
-                                onClick={() => setShowBlockModal(true)}
-                                className={`chats-header-btn ${isBlocked ? 'is-blocked' : ''}`}
-                                title={isBlocked ? "Разблокировать" : "Заблокировать"}
-                            >
-                               <svg width="19" height="19" viewBox="0 0 19 19" fill="none" xmlns="http://www.w3.org/2000/svg">
-<path d="M9.25 17.3438C7.1034 17.3438 5.04473 16.491 3.52685 14.9731C2.00898 13.4553 1.15625 11.3966 1.15625 9.25C1.15625 7.1034 2.00898 5.04473 3.52685 3.52685C5.04473 2.00898 7.1034 1.15625 9.25 1.15625C11.3966 1.15625 13.4553 2.00898 14.9731 3.52685C16.491 5.04473 17.3438 7.1034 17.3438 9.25C17.3438 11.3966 16.491 13.4553 14.9731 14.9731C13.4553 16.491 11.3966 17.3438 9.25 17.3438ZM9.25 18.5C11.7033 18.5 14.056 17.5254 15.7907 15.7907C17.5254 14.056 18.5 11.7033 18.5 9.25C18.5 6.79675 17.5254 4.44397 15.7907 2.70926C14.056 0.974551 11.7033 0 9.25 0C6.79675 0 4.44397 0.974551 2.70926 2.70926C0.974551 4.44397 0 6.79675 0 9.25C0 11.7033 0.974551 14.056 2.70926 15.7907C4.44397 17.5254 6.79675 18.5 9.25 18.5Z" fill="#707991"/>
-<path d="M15.4856 3.01434C15.3993 2.92776 15.2967 2.85907 15.1837 2.8122C15.0708 2.76534 14.9497 2.74121 14.8274 2.74121C14.7051 2.74121 14.584 2.76534 14.4711 2.8122C14.3581 2.85907 14.2555 2.92776 14.1692 3.01434L3.01288 14.1706C2.92644 14.2571 2.85787 14.3597 2.81109 14.4726C2.76431 14.5856 2.74023 14.7066 2.74023 14.8289C2.74023 14.9511 2.76431 15.0722 2.81109 15.1851C2.85787 15.298 2.92644 15.4006 3.01288 15.4871C3.18745 15.6617 3.42422 15.7597 3.6711 15.7597C3.79334 15.7597 3.91439 15.7357 4.02733 15.6889C4.14027 15.6421 4.24288 15.5735 4.32932 15.4871L15.4856 4.33079C15.5722 4.24443 15.6409 4.14183 15.6878 4.02888C15.7346 3.91594 15.7588 3.79485 15.7588 3.67256C15.7588 3.55028 15.7346 3.42919 15.6878 3.31624C15.6409 3.2033 15.5722 3.1007 15.4856 3.01434Z" fill="#707991"/>
-</svg>
+                            {/* Actions buttons */}
+                            <div className="flex items-center gap-1.5 md:gap-2">
+                                {isSearching && (
+                                    <div className="chats-inline-search-container animate-fadeIn">
+                                        <button 
+                                            onClick={() => setIsSearching(false)} 
+                                            className="chats-inline-search-close-btn"
+                                            title="Закрыть поиск"
+                                        >
+                                            <i className="bi bi-x-lg"></i>
+                                        </button>
+                                        <input 
+                                            type="text" 
+                                            placeholder="Поиск" 
+                                            value={inlineSearchQuery} 
+                                            onChange={(e) => setInlineSearchQuery(e.target.value)} 
+                                            className="chats-inline-search-input" 
+                                            autoFocus 
+                                        />
+                                        {matchedMessageIds.length > 0 && (
+                                            <span className="chats-inline-search-meta">
+                                                {currentSearchIndex + 1}/{matchedMessageIds.length}
+                                            </span>
+                                        )}
+                                        <div className="flex items-center gap-1">
+                                            <button 
+                                                onClick={handlePrevMatch} 
+                                                disabled={matchedMessageIds.length === 0} 
+                                                className="chats-inline-search-btn" 
+                                                title="Вверх"
+                                            >
+                                                <i className="bi bi-chevron-up"></i>
+                                            </button>
+                                            <button 
+                                                onClick={handleNextMatch} 
+                                                disabled={matchedMessageIds.length === 0} 
+                                                className="chats-inline-search-btn" 
+                                                title="Вниз"
+                                            >
+                                                <i className="bi bi-chevron-down"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                )}
 
-
-                            </button>
-                        </div>
+                                {!isSearching && (
+                                    <button
+                                        onClick={() => setIsSearching(true)}
+                                        className="chats-header-btn"
+                                        title="Поиск по сообщениям"
+                                    >
+                                        <svg width="18.5" height="18.5" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                            <path d="M11 19C15.4183 19 19 15.4183 19 11C19 6.58172 15.4183 3 11 3C6.58172 3 3 6.58172 3 11C3 15.4183 6.58172 19 11 19Z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                                            <path d="M21 21L16.65 16.65" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                                        </svg>
+                                    </button>
+                                )}
+                                
+                                <button 
+                                    onClick={() => setShowBlockModal(true)}
+                                    className={`chats-header-btn ${isBlocked ? 'is-blocked' : ''}`}
+                                    title={isBlocked ? "Разблокировать" : "Заблокировать"}
+                                >
+                                   <svg width="19" height="19" viewBox="0 0 19 19" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                    <path d="M9.25 17.3438C7.1034 17.3438 5.04473 16.491 3.52685 14.9731C2.00898 13.4553 1.15625 11.3966 1.15625 9.25C1.15625 7.1034 2.00898 5.04473 3.52685 3.52685C5.04473 2.00898 7.1034 1.15625 9.25 1.15625C11.3966 1.15625 13.4553 2.00898 14.9731 3.52685C16.491 5.04473 17.3438 7.1034 17.3438 9.25C17.3438 11.3966 16.491 13.4553 14.9731 14.9731C13.4553 16.491 11.3966 17.3438 9.25 17.3438ZM9.25 18.5C11.7033 18.5 14.056 17.5254 15.7907 15.7907C17.5254 14.056 18.5 11.7033 18.5 9.25C18.5 6.79675 17.5254 4.44397 15.7907 2.70926C14.056 0.974551 11.7033 0 9.25 0C6.79675 0 4.44397 0.974551 2.70926 2.70926C0.974551 4.44397 0 6.79675 0 9.25C0 11.7033 0.974551 14.056 2.70926 15.7907C4.44397 17.5254 6.79675 18.5 9.25 18.5Z" fill="#707991"/>
+                                    <path d="M15.4856 3.01434C15.3993 2.92776 15.2967 2.85907 15.1837 2.8122C15.0708 2.76534 14.9497 2.74121 14.8274 2.74121C14.7051 2.74121 14.584 2.76534 14.4711 2.8122C14.3581 2.85907 14.2555 2.92776 14.1692 3.01434L3.01288 14.1706C2.92644 14.2571 2.85787 14.3597 2.81109 14.4726C2.76431 14.5856 2.74023 14.7066 2.74023 14.8289C2.74023 14.9511 2.76431 15.0722 2.81109 15.1851C2.85787 15.298 2.92644 15.4006 3.01288 15.4871C3.18745 15.6617 3.42422 15.7597 3.6711 15.7597C3.79334 15.7597 3.91439 15.7357 4.02733 15.6889C4.14027 15.6421 4.24288 15.5735 4.32932 15.4871L15.4856 4.33079C15.5722 4.24443 15.6409 4.14183 15.6878 4.02888C15.7346 3.91594 15.7588 3.79485 15.7588 3.67256C15.7588 3.55028 15.7346 3.42919 15.6878 3.31624C15.6409 3.2033 15.5722 3.1007 15.4856 3.01434Z" fill="#707991"/>
+                                    </svg>
+                                </button>
+                            </div>
                     </div>
 
                     {/* Chat Messages */}
@@ -1399,12 +1595,27 @@ function Chats() {
 
                           // Compute dynamic vertical spacing margin
                           const marginTop = getMessageMarginTop(row, index, messageRows, currentUserId);
+                          const isMatched = matchedMessageIds.includes(message.id);
+                          const isCurrentMatch = matchedMessageIds[currentSearchIndex] === message.id;
+
+                          const currentUserData = JSON.parse(localStorage.getItem('user') || '{}');
+                          const currentUserAvatar = currentUserData.avatarUrl ? resolveAvatarUrl(currentUserData.avatarUrl) : FRONT_DEFAULT_AVATAR;
+                          const messageAvatar = isOutgoing ? currentUserAvatar : selectedAvatar;
+
+                          // Grouping logic: hide avatar if previous message is from the same sender
+                          const prevRow = index > 0 ? messageRows[index - 1] : null;
+                          const isSameSender = prevRow && prevRow.type === 'message' && prevRow.message.senderId === message.senderId;
+                          const hideAvatar = isSameSender;
 
                           return (
                             <div 
+                              id={`msg-${message.id}`}
                               key={message.id} 
-                              className={`chats-bubble-wrapper ${isOutgoing ? 'is-outgoing' : 'is-incoming'} msg-spacing-${marginTop}`}
+                              className={`chats-bubble-wrapper ${isOutgoing ? 'is-outgoing' : 'is-incoming'} msg-spacing-${marginTop} ${isMatched ? (isCurrentMatch ? 'ring-2 ring-[#FF6B35] ring-offset-2 rounded-2xl' : 'ring-2 ring-[#FFD166] ring-offset-2 rounded-2xl') : ''}`}
                             >
+                                <div className="chats-message-avatar-container">
+                                    {!hideAvatar && <img src={messageAvatar} alt="avatar" className="chats-message-avatar" onError={withAvatarFallback(defaultAvatar)} />}
+                                </div>
                                 {(() => {
                                   const hasAttachments = message.attachments && message.attachments.length > 0;
                                   if (hasAttachments) {
@@ -1435,28 +1646,37 @@ function Chats() {
                         </div>
                     </div>
 
-                    {/* Bottom Area: Previews + Input Bar */}
-                    <div className="chats-bottom-area">
-                        {selectedFiles.length > 0 && (
-                            <div className="chat-previews-container">
-                                {selectedFiles.map((sf, idx) => (
-                                    <div key={idx} className="chat-preview-item">
-                                        <img src={sf.url} alt="preview" className="chat-preview-image" />
-                                        <button 
-                                            type="button" 
-                                            className="chat-preview-remove"
-                                            onClick={() => handleRemoveFile(idx)}
-                                            title="Удалить"
-                                        >
-                                            <i className="bi bi-x"></i>
-                                        </button>
-                                    </div>
-                                ))}
-                            </div>
-                        )}
-
-                        {/* Input Area */}
-                        <div className="chats-input-bar-container">
+                        {/* Bottom Area: Previews + Input Bar */}
+                        <div className="chats-bottom-area">
+                            {/* Input Area */}
+                            <div className="chats-input-bar-container" style={{ position: 'relative' }}>
+                            {selectedFiles.length > 0 && (
+                                <div className="chat-previews-container">
+                                    {selectedFiles.map((sf, idx) => (
+                                        <div key={idx} className="chat-preview-item">
+                                            <img src={sf.url} alt="preview" className="chat-preview-image" />
+                                            <button 
+                                                type="button" 
+                                                className="chat-preview-remove"
+                                                onClick={() => handleRemoveFile(idx)}
+                                                title="Удалить"
+                                            >
+                                                <i className="bi bi-x"></i>
+                                            </button>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                            {showScrollToBottom && (
+                                <button
+                                    type="button"
+                                    onClick={handleJumpToBottom}
+                                    className="chats-scroll-to-bottom animate-fadeIn"
+                                    title="Вниз"
+                                >
+                                    <i className="bi bi-arrow-down"></i>
+                                </button>
+                            )}
                             <div className="chats-input-wrapper">
                                 <div className="relative flex items-center">
                                     <button 
@@ -1473,7 +1693,7 @@ function Chats() {
                                         </svg>
                                     </button>
                                     {showEmojiPicker && (
-                                        <div className="absolute bottom-[calc(100%+15px)] left-0 bg-[#FFFFFF] border border-[#E2E8F0] shadow-2xl rounded-2xl p-3 w-[280px] max-h-[220px] overflow-y-auto z-50 grid grid-cols-7 gap-1">
+                                        <div className="absolute bottom-[calc(100%+15px)] left-0 bg-[#FFFFFF] border border-[#E2E8F0] shadow-2xl rounded-2xl p-2 w-[187px] max-h-[147px] overflow-y-auto z-50 grid grid-cols-5 gap-1">
                                             {popularEmojis.map((emoji, idx) => (
                                                 <button
                                                     key={idx}
@@ -1514,26 +1734,28 @@ function Chats() {
                                     accept="image/*" 
                                     style={{ display: 'none' }} 
                                 />
-                                <button
-                                    onClick={() => fileInputRef.current && fileInputRef.current.click()}
-                                    className="chats-input-clip-btn"
-                                    disabled={isBlocked}
-                                    title="Прикрепить файл"
-                                >
-                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                        <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48" stroke="#707991" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                                    </svg>
-                                </button>
-                                <button
-                                    onClick={handleSendMessage}
-                                    className="chats-input-send-btn"
-                                    disabled={isBlocked}
-                                    title="Отправить сообщение"
-                                >
-                                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                        <path d="M12.8141 12.1971L5.2821 13.4531C5.19551 13.4675 5.11425 13.5045 5.04649 13.5604C4.97873 13.6162 4.92686 13.6889 4.8961 13.7711L2.2991 20.7281C2.0511 21.3681 2.7201 21.9781 3.3341 21.6711L21.3341 12.6711C21.4588 12.6088 21.5636 12.5131 21.6369 12.3946C21.7102 12.276 21.7491 12.1394 21.7491 12.0001C21.7491 11.8607 21.7102 11.7241 21.6369 11.6056C21.5636 11.4871 21.4588 11.3913 21.3341 11.3291L3.3341 2.32908C2.7201 2.02208 2.0511 2.63308 2.2991 3.27208L4.8971 10.2291C4.92772 10.3115 4.97952 10.3844 5.04729 10.4404C5.11506 10.4964 5.1964 10.5335 5.2831 10.5481L12.8151 11.8031C12.8615 11.8112 12.9035 11.8354 12.9337 11.8714C12.964 11.9075 12.9806 11.953 12.9806 12.0001C12.9806 12.0471 12.964 12.0927 12.9337 12.1287C12.9035 12.1648 12.8615 12.189 12.8151 12.1971H12.8141Z" fill="#D8B28B"/>
-                                    </svg>
-                                </button>
+                                <div className="chats-input-actions-right">
+                                    <button
+                                        onClick={() => fileInputRef.current && fileInputRef.current.click()}
+                                        className="chats-input-clip-btn"
+                                        disabled={isBlocked}
+                                        title="Прикрепить файл"
+                                    >
+                                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                            <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48" stroke="#707991" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                                        </svg>
+                                    </button>
+                                    <button
+                                        onClick={handleSendMessage}
+                                        className="chats-input-send-btn"
+                                        disabled={isBlocked}
+                                        title="Отправить сообщение"
+                                    >
+                                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                            <path d="M12.8141 12.1971L5.2821 13.4531C5.19551 13.4675 5.11425 13.5045 5.04649 13.5604C4.97873 13.6162 4.92686 13.6889 4.8961 13.7711L2.2991 20.7281C2.0511 21.3681 2.7201 21.9781 3.3341 21.6711L21.3341 12.6711C21.4588 12.6088 21.5636 12.5131 21.6369 12.3946C21.7102 12.276 21.7491 12.1394 21.7491 12.0001C21.7491 11.8607 21.7102 11.7241 21.6369 11.6056C21.5636 11.4871 21.4588 11.3913 21.3341 11.3291L3.3341 2.32908C2.7201 2.02208 2.0511 2.63308 2.2991 3.27208L4.8971 10.2291C4.92772 10.3115 4.97952 10.3844 5.04729 10.4404C5.11506 10.4964 5.1964 10.5335 5.2831 10.5481L12.8151 11.8031C12.8615 11.8112 12.9035 11.8354 12.9337 11.8714C12.964 11.9075 12.9806 11.953 12.9806 12.0001C12.9806 12.0471 12.964 12.0927 12.9337 12.1287C12.9035 12.1648 12.8615 12.189 12.8151 12.1971H12.8141Z" fill="#D8B28B"/>
+                                        </svg>
+                                    </button>
+                                </div>
                             </div>
                         </div>
                     </div>

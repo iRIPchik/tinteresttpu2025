@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity;
 using TInterestAPI.Models;
 using TInterestAPI.Services;
 using TInterestAPI.Data; // ← добавь эту строку
@@ -82,4 +82,9 @@ public class ApplicationUser : IdentityUser
     // Заполняется автоматически.
     // 
     public DateTime RegisteredAt { get; set; } = DateTime.UtcNow;
+
+    //
+    // Время последней активности пользователя (UTC).
+    // 
+    public DateTime LastSeenAt { get; set; } = DateTime.UtcNow;
 }

@@ -279,6 +279,7 @@ $env:TAG="2026-05-12"
 docker build -t "$env:REGISTRY/tinterest-api:$env:TAG" .\my-react-app\backend\TInterestAPI
 docker build -t "$env:REGISTRY/tinterest-messenger:$env:TAG" .\my-react-app\backend\MessengerService
 docker build -t "$env:REGISTRY/tinterest-notifications:$env:TAG" .\my-react-app\backend\NotificationService
+docker build -t "$env:REGISTRY/tinterest-storage:$env:TAG" .\my-react-app\backend\StorageService
 docker build -t "$env:REGISTRY/tinterest-frontend:$env:TAG" .\my-react-app\frontend
 ```
 
@@ -294,6 +295,7 @@ docker login
 docker push "$env:REGISTRY/tinterest-api:$env:TAG"
 docker push "$env:REGISTRY/tinterest-messenger:$env:TAG"
 docker push "$env:REGISTRY/tinterest-notifications:$env:TAG"
+docker push "$env:REGISTRY/tinterest-storage:$env:TAG"
 docker push "$env:REGISTRY/tinterest-frontend:$env:TAG"
 ```
 
@@ -304,6 +306,7 @@ kubectl -n tinterest set image deployment/api api="$env:REGISTRY/tinterest-api:$
 kubectl -n tinterest set image deployment/api seed-avatars="$env:REGISTRY/tinterest-api:$env:TAG"
 kubectl -n tinterest set image deployment/messenger messenger="$env:REGISTRY/tinterest-messenger:$env:TAG"
 kubectl -n tinterest set image deployment/notificationservice notificationservice="$env:REGISTRY/tinterest-notifications:$env:TAG"
+kubectl -n tinterest set image deployment/storageservice storageservice="$env:REGISTRY/tinterest-storage:$env:TAG"
 kubectl -n tinterest set image deployment/frontend frontend="$env:REGISTRY/tinterest-frontend:$env:TAG"
 ```
 
@@ -313,6 +316,7 @@ kubectl -n tinterest set image deployment/frontend frontend="$env:REGISTRY/tinte
 kubectl rollout status -n tinterest deploy/api
 kubectl rollout status -n tinterest deploy/messenger
 kubectl rollout status -n tinterest deploy/notificationservice
+kubectl rollout status -n tinterest deploy/storageservice
 kubectl rollout status -n tinterest deploy/frontend
 ```
 

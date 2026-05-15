@@ -4,10 +4,12 @@ import Header from '../../components/Header';
 import Footer from '../../components/Footer';
 import { resolveAvatarUrl } from '../../utils/avatar';
 import { API_BASE } from '../../config';
+import useOnboardingGuard from '../../hooks/useOnboardingGuard';
 
 export default function UserProfile() {
   const { userId } = useParams();
   const navigate = useNavigate();
+  const { loading: onboardingLoading } = useOnboardingGuard();
   const photosContainerRef = useRef(null);
   const [userData, setUserData] = useState(null);
   const [loading, setLoading] = useState(true);

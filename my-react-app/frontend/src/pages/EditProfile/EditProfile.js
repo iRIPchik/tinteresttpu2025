@@ -6,6 +6,7 @@ import 'bootstrap-icons/font/bootstrap-icons.css';
 import ProfilePhotoPlaceholder from '../Profile/Фото_профиль.jpeg';
 import { resolveAvatarUrl } from '../../utils/avatar';
 import { API_BASE } from '../../config';
+import useOnboardingGuard from '../../hooks/useOnboardingGuard';
 
 const popularCities = [
   "Москва", "Санкт-Петербург", "Новосибирск", "Екатеринбург", "Казань", 
@@ -59,6 +60,7 @@ const AutoWidthInput = ({ value, onChange, placeholder, className, style }) => {
 
 function EditProfile() {
   const navigate = useNavigate();
+  const { loading: onboardingLoading } = useOnboardingGuard();
   const [showPhotoMenu, setShowPhotoMenu] = useState(false);
   const [showPhotoModal, setShowPhotoModal] = useState(false);
   

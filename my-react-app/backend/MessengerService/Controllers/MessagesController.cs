@@ -292,6 +292,17 @@ public class MessagesController : ControllerBase
             Directory.CreateDirectory(messageFolder);
             System.IO.File.Move(tempPath, finalPath);
 
+            var client = _httpClientFactory.CreateClient("StorageService");
+            try
+            {
+                using var content = new MultipartFormDataContent();
+                using var fileStream = System.IO.File.OpenRead(finalPath);
+                using var streamContent = new StreamContent(fileStream);
+                content.Add(streamContent, "file", storedFileName);
+                await client.PostAsync($"/api/storage/upload?folder=uploads&subfolder=messages/{message.Id:N}&preserveFileName=true", content);
+            }
+            catch { /* best effort */ }
+
             await transaction.CommitAsync();
         }
         catch (Exception ex)
@@ -478,6 +489,17 @@ public class MessagesController : ControllerBase
         {
             Directory.CreateDirectory(messageFolder);
             System.IO.File.Move(tempPath, finalPath);
+
+            var client = _httpClientFactory.CreateClient("StorageService");
+            try
+            {
+                using var content = new MultipartFormDataContent();
+                using var fileStream = System.IO.File.OpenRead(finalPath);
+                using var streamContent = new StreamContent(fileStream);
+                content.Add(streamContent, "file", storedFileName);
+                await client.PostAsync($"/api/storage/upload?folder=uploads&subfolder=messages/{message.Id:N}&preserveFileName=true", content);
+            }
+            catch { /* best effort */ }
         }
         catch (Exception ex)
         {
@@ -643,6 +665,17 @@ public class MessagesController : ControllerBase
         {
             Directory.CreateDirectory(messageFolder);
             System.IO.File.Move(tempPath, finalPath);
+
+            var client = _httpClientFactory.CreateClient("StorageService");
+            try
+            {
+                using var content = new MultipartFormDataContent();
+                using var fileStream = System.IO.File.OpenRead(finalPath);
+                using var streamContent = new StreamContent(fileStream);
+                content.Add(streamContent, "file", storedFileName);
+                await client.PostAsync($"/api/storage/upload?folder=uploads&subfolder=messages/{messageId:N}&preserveFileName=true", content);
+            }
+            catch { /* best effort */ }
         }
         catch (Exception ex)
         {

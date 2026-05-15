@@ -16,8 +16,8 @@
   [string[]]$MaleAvatarPool = @(),
   [string[]]$FemaleAvatarPool = @(),
   [string[]]$SecondaryAvatarPool = @(),
-  [int]$SecondaryMin = 0,
-  [int]$SecondaryMax = 0,
+  [int]$SecondaryMin = 2,
+  [int]$SecondaryMax = 8,
   [int]$LikesMin = 0,
   [int]$LikesMax = 6,
   [int]$MutualLikesPercent = 30,
@@ -124,15 +124,18 @@ if ($AvatarPool.Count -eq 0) {
 }
 
 if ($MaleAvatarPool.Count -eq 0) {
-  $MaleAvatarPool = Resolve-AvatarPool $MaleAvatarRoot
+  $mRoot = if ([string]::IsNullOrWhiteSpace($MaleAvatarRoot)) { Join-Path $wwwroot "avatars\male" } else { $MaleAvatarRoot }
+  $MaleAvatarPool = Resolve-AvatarPool $mRoot
 }
 
 if ($FemaleAvatarPool.Count -eq 0) {
-  $FemaleAvatarPool = Resolve-AvatarPool $FemaleAvatarRoot
+  $fRoot = if ([string]::IsNullOrWhiteSpace($FemaleAvatarRoot)) { Join-Path $wwwroot "avatars\female" } else { $FemaleAvatarRoot }
+  $FemaleAvatarPool = Resolve-AvatarPool $fRoot
 }
 
 if ($SecondaryAvatarPool.Count -eq 0) {
-  $SecondaryAvatarPool = Resolve-AvatarPool $SecondaryAvatarRoot
+  $sRoot = if ([string]::IsNullOrWhiteSpace($SecondaryAvatarRoot)) { Join-Path $wwwroot "avatars\secondary" } else { $SecondaryAvatarRoot }
+  $SecondaryAvatarPool = Resolve-AvatarPool $sRoot
 }
 
 if ($AvatarPool.Count -eq 0) {
@@ -147,16 +150,16 @@ if ($FemaleAvatarPool.Count -eq 0) {
   $FemaleAvatarPool = $AvatarPool
 }
 
-if ($MaleAvatarPool.Count -gt 15) {
-  $MaleAvatarPool = @($MaleAvatarPool | Get-Random -Count 15)
+if ($MaleAvatarPool.Count -gt 100) {
+  $MaleAvatarPool = @($MaleAvatarPool | Get-Random -Count 100)
 }
 
-if ($FemaleAvatarPool.Count -gt 15) {
-  $FemaleAvatarPool = @($FemaleAvatarPool | Get-Random -Count 15)
+if ($FemaleAvatarPool.Count -gt 100) {
+  $FemaleAvatarPool = @($FemaleAvatarPool | Get-Random -Count 100)
 }
 
-if ($SecondaryAvatarPool.Count -gt 30) {
-  $SecondaryAvatarPool = @($SecondaryAvatarPool | Get-Random -Count 30)
+if ($SecondaryAvatarPool.Count -gt 200) {
+  $SecondaryAvatarPool = @($SecondaryAvatarPool | Get-Random -Count 200)
 }
 
 function Pick-One {
@@ -446,3 +449,4 @@ for ($i = $StartIndex; $i -lt ($StartIndex + $Count); $i++) {
     if ($bodyText) { Write-Host $bodyText } else { Write-Host $_.Exception.Message }
   }
 }
+

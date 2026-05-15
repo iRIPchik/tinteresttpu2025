@@ -88,6 +88,8 @@ spec:
                 secretKeyRef:
                   name: app-secret
                   key: INTERNAL_API_KEY
+            - name: StorageService__BaseUrl
+              value: http://storageservice:7034
           envFrom:
             - configMapRef:
                 name: app-config
@@ -99,13 +101,6 @@ spec:
             initialDelaySeconds: 10
             periodSeconds: 10
             failureThreshold: 6
-          volumeMounts:
-            - name: api-avatars
-              mountPath: /app/wwwroot/avatars
-      volumes:
-        - name: api-avatars
-          persistentVolumeClaim:
-            claimName: api-avatars
 ---
 apiVersion: v1
 kind: Service
@@ -243,6 +238,8 @@ spec:
                 secretKeyRef:
                   name: app-secret
                   key: INTERNAL_API_KEY
+            - name: StorageService__BaseUrl
+              value: http://storageservice:7034
           envFrom:
             - configMapRef:
                 name: app-config
@@ -254,13 +251,6 @@ spec:
             initialDelaySeconds: 10
             periodSeconds: 10
             failureThreshold: 6
-          volumeMounts:
-            - name: messenger-uploads
-              mountPath: /app/uploads
-      volumes:
-        - name: messenger-uploads
-          persistentVolumeClaim:
-            claimName: messenger-uploads
 ---
 apiVersion: v1
 kind: Service
@@ -274,3 +264,52 @@ spec:
     - name: http
       port: 7032
       targetPort: 7032
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: storageservice
+  namespace: tinterest
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: storageservice
+  template:
+    metadata:
+      labels:
+        app: storageservice
+    spec:
+      containers:
+        - name: storageservice
+          image: ghcr.io/YOUR_LOGIN/tinterest-storage:latest
+          ports:
+            - containerPort: 7034
+          env:
+            - name: ASPNETCORE_URLS
+              value: http://0.0.0.0:7034
+          volumeMounts:
+            - name: api-avatars
+              mountPath: /app/storage/avatars
+            - name: messenger-uploads
+              mountPath: /app/storage/uploads
+      volumes:
+        - name: api-avatars
+          persistentVolumeClaim:
+            claimName: api-avatars
+        - name: messenger-uploads
+          persistentVolumeClaim:
+            claimName: messenger-uploads
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: storageservice
+  namespace: tinterest
+spec:
+  selector:
+    app: storageservice
+  ports:
+    - name: http
+      port: 7034
+      targetPort: 7034

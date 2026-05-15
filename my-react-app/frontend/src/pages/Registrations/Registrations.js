@@ -75,7 +75,7 @@ function Registrations() {
         throw new Error(errorData || 'Ошибка регистрации');
       }
 
-      alert('Регистрация успешна! Проверьте email для подтверждения.');
+      alert('Регистрация успешна! Теперь войдите в аккаунт.');
       navigate('/log_in');
     } catch (err) {
       console.error('Registration error:', err);

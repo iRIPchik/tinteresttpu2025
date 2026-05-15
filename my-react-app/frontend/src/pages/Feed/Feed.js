@@ -6,6 +6,7 @@ import { primeFeedData, getMatchSessionId, setMatchSessionId } from '../../utils
 import { useNavigate } from 'react-router-dom';
 import { resolveAvatarThumbUrl, withAvatarFallback } from '../../utils/avatar';
 import { API_BASE } from '../../config';
+import useOnboardingGuard from '../../hooks/useOnboardingGuard';
 
 const uniqueById = (items) => {
   if (!Array.isArray(items) || items.length === 0) return [];
@@ -63,6 +64,7 @@ const mergeUniqueById = (left, right, blockedIds = new Set()) => {
 
 export default function Feed(){
   const navigate = useNavigate();
+  const { loading: onboardingLoading } = useOnboardingGuard();
   const [feed, setFeed] = useState([]); // fresh cards from server
   const [history, setHistory] = useState([]); // previously viewed (oldest first)
   const [historyOffset, setHistoryOffset] = useState(0);

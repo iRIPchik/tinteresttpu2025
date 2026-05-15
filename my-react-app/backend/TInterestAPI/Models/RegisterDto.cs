@@ -1,4 +1,4 @@
-﻿namespace TInterestAPI.Models;
+namespace TInterestAPI.Models;
 
 //
 // DTO для регистрации пользователя.
@@ -51,4 +51,10 @@ public class AuthResponseDto
 
     //Никнейм пользователя.
     public string Nickname { get; set; } = string.Empty;
+
+    //URL аватара.
+    public string? AvatarUrl { get; set; }
+
+    //Пройдена ли анкета (онбординг).
+    public bool IsOnboardingCompleted { get; set; }
 }

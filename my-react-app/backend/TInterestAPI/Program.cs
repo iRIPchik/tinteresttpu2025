@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
@@ -7,6 +7,7 @@ using System.Text;
 using TInterestAPI.Data;
 using TInterestAPI.Models;
 using TInterestAPI.Services;
+using TInterestAPI.Middlewares;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -24,7 +25,8 @@ builder.Services.AddSession(options =>
 builder.Services.AddDbContext<AppDbContext>(opt =>
 {
     opt.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection"))
-       .EnableDetailedErrors();
+       .EnableDetailedErrors()
+       .ConfigureWarnings(warnings => warnings.Ignore(Microsoft.EntityFrameworkCore.Diagnostics.RelationalEventId.PendingModelChangesWarning));
 
     if (builder.Environment.IsDevelopment())
     {
@@ -33,11 +35,11 @@ builder.Services.AddDbContext<AppDbContext>(opt =>
     }
 });
 
-
 // ──────────────────────────────────────────────────────────────
 // IDENTITY
 // ──────────────────────────────────────────────────────────────
 builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
+
 {
     options.SignIn.RequireConfirmedEmail = true;
     options.Password.RequireDigit = true;
@@ -98,6 +100,13 @@ builder.Services.AddHttpClient("NotificationService", client =>
 builder.Services.AddHttpClient("MessengerService", client =>
 {
     var baseUrl = builder.Configuration["MessengerService:BaseUrl"] ?? "http://localhost:7032";
+    client.BaseAddress = new Uri(baseUrl);
+});
+
+// HTTP-клиент для вызовов сервиса хранилища.
+builder.Services.AddHttpClient("StorageService", client =>
+{
+    var baseUrl = builder.Configuration["StorageService:BaseUrl"] ?? "http://localhost:7034";
     client.BaseAddress = new Uri(baseUrl);
 });
 
@@ -237,6 +246,8 @@ app.UseSession();
 app.UseAuthentication();
 app.UseAuthorization();
 
+app.UseUserActivity();
+
 app.MapControllers();
 
 // ──────────────────────────────────────────────────────────────
@@ -269,6 +280,24 @@ if (shouldApplyMigrations)
             {
                 Console.WriteLine("Database is up to date, no migrations needed");
             }
+
+            // Гарантированное заполнение справочника Clusters при старте
+            var existingClusters = await context.Clusters.Select(c => c.Id).ToListAsync();
+            foreach (var cl in TInterestAPI.Services.OnboardingData.Clusters)
+            {
+                if (!existingClusters.Contains(cl.Id))
+                {
+                    context.Clusters.Add(new TInterestAPI.Data.Cluster
+                    {
+                        Id = cl.Id,
+                        Code = cl.Code,
+                        Name = cl.Name,
+                        Family = cl.Family.ToString()
+                    });
+                }
+            }
+            await context.SaveChangesAsync();
+            Console.WriteLine("Clusters seeded successfully");
 
             break;
         }
