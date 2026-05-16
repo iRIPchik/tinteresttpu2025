@@ -1486,7 +1486,7 @@ function Chats() {
                                     if (selectedChat?.otherUserId) navigate(`/user/${selectedChat.otherUserId}`);
                                     else if (selectedChat?.id) navigate(`/user/${selectedChat.id}`);
                                 }}
-                                className="flex items-center gap-[7px] cursor-pointer hover:opacity-80 transition-opacity"
+                                className="chats-main-header-profile-link hover:opacity-80 transition-opacity"
                                 title="Перейти в профиль"
                             >
                                 <img src={selectedAvatar} alt={selectedName} className="chats-main-header-avatar m-0" />
@@ -1494,7 +1494,7 @@ function Chats() {
                                     <h3 className="chats-main-header-name">{selectedName}</h3>
                                     <p className="chats-main-header-status flex items-center">
                                         {selectedChat?.isOnline && (
-                                            <span className="inline-block w-2 h-2 rounded-full bg-[#10B981] mr-1.5 animate-pulse"></span>
+                                            <span className="chats-online-indicator animate-pulse"></span>
                                         )}
                                         {selectedStatus}
                                     </p>
@@ -1693,13 +1693,13 @@ function Chats() {
                                         </svg>
                                     </button>
                                     {showEmojiPicker && (
-                                        <div className="absolute bottom-[calc(100%+15px)] left-0 bg-[#FFFFFF] border border-[#E2E8F0] shadow-2xl rounded-2xl p-2 w-[187px] max-h-[147px] overflow-y-auto z-50 grid grid-cols-5 gap-1">
+                                        <div className="chats-emoji-picker">
                                             {popularEmojis.map((emoji, idx) => (
                                                 <button
                                                     key={idx}
                                                     type="button"
                                                     onClick={() => handleEmojiClick(emoji)}
-                                                    className="hover:bg-[#F1F5F9] text-xl rounded-lg p-1 transition-colors flex items-center justify-center border-none bg-transparent cursor-pointer"
+                                                    className="chats-emoji-btn"
                                                 >
                                                     {emoji}
                                                 </button>
