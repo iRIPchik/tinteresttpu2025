@@ -126,9 +126,19 @@ public class AccountController : ControllerBase
         if (!result.Succeeded)
             return BadRequest(ToUserFriendlyErrors(result.Errors));
 
-        // Автоматическое подтверждение email (отправка письма отключена)
         var token = await _userManager.GenerateEmailConfirmationTokenAsync(user);
-        await _userManager.ConfirmEmailAsync(user, token);
+        var encoded = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(token));
+        var baseUrl = ResolvePublicBaseUrl();
+        var callbackUrl = $"{baseUrl}/api/account/confirm-email?userId={Uri.EscapeDataString(user.Id)}&token={Uri.EscapeDataString(encoded)}";
+
+        try
+        {
+            await _emailSender.SendConfirmationAsync(user.Email!, callbackUrl);
+        }
+        catch (Exception)
+        {
+            // If email fails, user is registered but won't be able to log in without confirmation
+        }
 
         return Ok(new { message = "Регистрация успешна!" });
     }
@@ -143,9 +153,8 @@ public class AccountController : ControllerBase
         if (user == null || !await _userManager.CheckPasswordAsync(user, model.Password))
             return Unauthorized("Неверный email или пароль");
 
-        // Проверка подтверждения email отключена
-        // if (!user.EmailConfirmed)
-        //     return BadRequest("Email не подтверждён");
+        if (!user.EmailConfirmed)
+            return BadRequest("Email не подтверждён");
 
         var token = GenerateJwtToken(user);
         return Ok(new AuthResponseDto

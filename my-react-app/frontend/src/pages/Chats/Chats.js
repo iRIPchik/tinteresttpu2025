@@ -1611,7 +1611,7 @@ function Chats() {
                             <div 
                               id={`msg-${message.id}`}
                               key={message.id} 
-                              className={`chats-bubble-wrapper ${isOutgoing ? 'is-outgoing' : 'is-incoming'} msg-spacing-${marginTop} ${isMatched ? (isCurrentMatch ? 'ring-2 ring-[#FF6B35] ring-offset-2 rounded-2xl' : 'ring-2 ring-[#FFD166] ring-offset-2 rounded-2xl') : ''}`}
+                              className={`chats-bubble-wrapper ${isOutgoing ? 'is-outgoing' : 'is-incoming'} msg-spacing-${marginTop} ${isMatched ? (isCurrentMatch ? 'search-match-current' : 'search-match-other') : ''}`}
                             >
                                 <div className="chats-message-avatar-container">
                                     {!hideAvatar && <img src={messageAvatar} alt="avatar" className="chats-message-avatar" onError={withAvatarFallback(defaultAvatar)} />}

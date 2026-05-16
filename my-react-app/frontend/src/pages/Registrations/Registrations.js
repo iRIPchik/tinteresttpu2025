@@ -22,6 +22,7 @@ function Registrations() {
   const [error, setError] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [showSuccessModal, setShowSuccessModal] = useState(false);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -75,8 +76,7 @@ function Registrations() {
         throw new Error(errorData || 'Ошибка регистрации');
       }
 
-      alert('Регистрация успешна! Теперь войдите в аккаунт.');
-      navigate('/log_in');
+      setShowSuccessModal(true);
     } catch (err) {
       console.error('Registration error:', err);
       if (err.message === 'Failed to fetch') {
@@ -244,6 +244,18 @@ function Registrations() {
       </main>
 
       <Footer variant="auth" />
+
+      {showSuccessModal && (
+        <div className="registration-modal-overlay">
+          <div className="registration-modal">
+            <h2>Регистрация почти завершена!</h2>
+            <p>На вашу почту отправлено письмо со ссылкой для подтверждения. Пожалуйста, подтвердите почту, чтобы войти в аккаунт.</p>
+            <button onClick={() => navigate('/log_in')} className="registration-modal-btn">
+              Понятно
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

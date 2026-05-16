@@ -272,3 +272,57 @@
     line-height: 1.2;
   }
 }
+
+/* Registration Modal */
+.registration-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: 1rem;
+}
+
+.registration-modal {
+  background: #fff;
+  border-radius: var(--registration-input-radius, 0.5rem);
+  padding: clamp(1.5rem, 3vw, 2.5rem);
+  max-width: 400px;
+  width: 100%;
+  text-align: center;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+  font-family: var(--font-family-base, Arial, sans-serif);
+}
+
+.registration-modal h2 {
+  margin: 0 0 1rem;
+  font-size: clamp(1.25rem, 2.5vw, 1.75rem);
+  color: var(--color-accent, #FF6B35);
+  font-weight: 700;
+}
+
+.registration-modal p {
+  margin: 0 0 1.5rem;
+  font-size: clamp(0.875rem, 1.5vw, 1rem);
+  color: var(--color-text-main, #1a1a1a);
+  line-height: 1.5;
+}
+
+.registration-modal-btn {
+  background: var(--color-primary, #FF6B35);
+  color: #fff;
+  border: none;
+  padding: 0.75rem 1.5rem;
+  border-radius: var(--registration-input-radius, 0.5rem);
+  font-size: 1rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+  width: 100%;
+}
+
+.registration-modal-btn:hover {
+  background: #ea5f2e;
+}
