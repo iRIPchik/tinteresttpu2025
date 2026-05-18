@@ -10,6 +10,8 @@ using System.Text.RegularExpressions;
 using TInterestAPI.Data;
 using TInterestAPI.Models;
 using TInterestAPI.Services;
+using SixLabors.ImageSharp;
+using SixLabors.ImageSharp.Processing;
 
 
 namespace TInterestAPI.Controllers;
@@ -25,7 +27,7 @@ public class ProfileController : ControllerBase
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly IWebHostEnvironment _env;
     private readonly AppDbContext _db;
-    private const long MaxAvatarBytes = 5 * 1024 * 1024;
+    private const long MaxAvatarBytes = 100 * 1024 * 1024;
     private static readonly HashSet<string> AllowedAvatarExtensions = new(StringComparer.OrdinalIgnoreCase)
     {
         ".jpg",
@@ -342,10 +344,10 @@ public class ProfileController : ControllerBase
                 calculatedAge--;
             }
 
-            if (calculatedAge < 18)
-                return BadRequest("Возраст должен быть не менее 18 лет.");
-            if (calculatedAge > 100)
-                return BadRequest("Возраст не может быть больше 100 лет.");
+            if (calculatedAge < 14)
+                return BadRequest("Возраст должен быть не менее 14 лет.");
+            if (calculatedAge > 150)
+                return BadRequest("Возраст не может быть больше 150 лет.");
 
             user.BirthDate = birthDate;
         }
@@ -491,7 +493,7 @@ public class ProfileController : ControllerBase
 
     // ✅ Загрузка одного или нескольких аватаров
     [HttpPost("avatars")]
-    [RequestSizeLimit(25 * 1024 * 1024)]
+    [RequestSizeLimit(500 * 1024 * 1024)]
     public async Task<IActionResult> UploadAvatars(
     [FromForm] IFormFileCollection files,
     [FromQuery] bool makePrimary = false)
@@ -517,15 +519,42 @@ public class ProfileController : ControllerBase
                 return BadRequest(error);
             }
 
-            var ext = Path.GetExtension(file.FileName).ToLowerInvariant();
-            var fileName = $"{Guid.NewGuid():N}{ext}";
+            var fileName = $"{Guid.NewGuid():N}.webp"; // Всегда сохраняем как WebP
             string? url = null;
 
             try
             {
+                using var ms = new MemoryStream();
+                
+                if (file.ContentType == "image/webp" || file.FileName.EndsWith(".webp", StringComparison.OrdinalIgnoreCase))
+                {
+                    // Файл уже в формате WebP (сжат на клиенте). Просто копируем байты!
+                    using var fileStream = file.OpenReadStream();
+                    await fileStream.CopyToAsync(ms);
+                }
+                else
+                {
+                    // Файл в другом формате. Обрабатываем на сервере.
+                    using var fileStream = file.OpenReadStream();
+                    using var image = SixLabors.ImageSharp.Image.Load(fileStream);
+                    
+                    // Исправляем ориентацию на основе EXIF (чтобы фото не переворачивалось)
+                    image.Mutate(x => x.AutoOrient());
+                    
+                    // Уменьшаем размер до максимум 1920px по большей стороне
+                    image.Mutate(x => x.Resize(new SixLabors.ImageSharp.Processing.ResizeOptions
+                    {
+                        Size = new SixLabors.ImageSharp.Size(1920, 1920),
+                        Mode = SixLabors.ImageSharp.Processing.ResizeMode.Max
+                    }));
+
+                    image.Save(ms, new SixLabors.ImageSharp.Formats.Webp.WebpEncoder { Quality = 80 });
+                }
+                
+                ms.Position = 0;
+
                 using var content = new MultipartFormDataContent();
-                using var fileStream = file.OpenReadStream();
-                using var streamContent = new StreamContent(fileStream);
+                using var streamContent = new StreamContent(ms);
                 content.Add(streamContent, "file", fileName);
 
                 var uploadUrl = $"/api/storage/upload?folder=avatars&subfolder={user.Id}&preserveFileName=true";
@@ -763,7 +792,7 @@ public class ProfileController : ControllerBase
 
         if (file.Length > MaxAvatarBytes)
         {
-            error = "Каждый файл максимум 5 МБ";
+            error = "Каждый файл максимум 100 МБ";
             return false;
         }
 

@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import Header from '../../components/Header';
 import Footer from '../../components/Footer';
 import { resolveAvatarUrl } from '../../utils/avatar';
 import { API_BASE } from '../../config';
@@ -21,22 +20,52 @@ export default function UserProfile() {
   const [isDescriptionOverflowing, setIsDescriptionOverflowing] = useState(false);
   const descriptionRef = useRef(null);
 
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      if (descriptionRef.current) {
-        const lineHeight = window.innerWidth <= 767.84 ? (window.innerWidth * 16.5 / 360) : (Math.min(window.innerWidth, 2560) * 30 / 1920);
-        const maxHeight = lineHeight * 7;
-        if (descriptionRef.current.scrollHeight > maxHeight + 5) {
-          setIsDescriptionOverflowing(true);
-        } else {
-          setIsDescriptionOverflowing(false);
-        }
-      }
-    }, 150);
-    return () => clearTimeout(timer);
-  }, [userData]);
+  const [lightbox, setLightbox] = useState({
+    isOpen: false,
+    images: [],
+    currentIndex: 0
+  });
+
+  const openLightbox = (images, index = 0) => {
+    setLightbox({
+      isOpen: true,
+      images: images || [],
+      currentIndex: index
+    });
+  };
+
+  const closeLightbox = () => {
+    setLightbox({
+      isOpen: false,
+      images: [],
+      currentIndex: 0
+    });
+  };
+
+  const nextLightboxImage = () => {
+    setLightbox(prev => ({
+      ...prev,
+      currentIndex: (prev.currentIndex + 1) % prev.images.length
+    }));
+  };
+
+  const prevLightboxImage = () => {
+    setLightbox(prev => ({
+      ...prev,
+      currentIndex: (prev.currentIndex - 1 + prev.images.length) % prev.images.length
+    }));
+  };
 
   useEffect(() => {
+    let isActive = true;
+
+    setLoading(true);
+    setError(null);
+    setUserData(null);
+    setShowAllPhotos(false);
+    setIsDescriptionExpanded(false);
+    setIsDescriptionOverflowing(false);
+
     const fetchProfile = async () => {
       const token = localStorage.getItem('token');
       
@@ -62,7 +91,7 @@ export default function UserProfile() {
         }
 
         if (response.status === 404) {
-             throw new Error('Пользователь не найден');
+             throw new Error('User not found');
         }
 
         if (!response.ok) {
@@ -70,18 +99,28 @@ export default function UserProfile() {
         }
 
         const data = await response.json();
-        setUserData(data);
+        if (isActive) {
+          setUserData(data);
+        }
       } catch (error) {
         console.error('Error fetching profile:', error);
-        setError(error.message);
+        if (isActive) {
+          setError(error.message);
+        }
       } finally {
-        setLoading(false);
+        if (isActive) {
+          setLoading(false);
+        }
       }
     };
 
     if (userId) {
         fetchProfile();
     }
+
+    return () => {
+      isActive = false;
+    };
   }, [userId, navigate]);
 
   const { 
@@ -204,19 +243,12 @@ export default function UserProfile() {
 
   return (
     <div className="profile-page user-profile-page">
-      <Header activeHref={null} authenticated />
       
       <main className="profile-page__canvas">
-        <button className="profile-page__back profile-page__back-button" type="button" onClick={() => navigate(-1)}>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden>
-            <path d="M19 12H5M5 12L12 19M5 12L12 5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-          </svg>
-          Назад
-        </button>
 
         <section className="profile-layout user-profile-layout" aria-label="Профиль пользователя">
           <aside className={`profile-card user-profile-card ${hasPhotosSection ? 'user-profile-card--with-photos' : 'user-profile-card--compact'}`}>
-            <div className="profile-card__avatar-wrap">
+            <div className="profile-card__avatar-wrap" onClick={() => openLightbox([resolveAvatarUrl(avatarUrl)], 0)} style={{cursor: 'pointer'}}>
               <img 
                 src={resolveAvatarUrl(avatarUrl)} 
                 alt={fullName} 
@@ -311,7 +343,12 @@ export default function UserProfile() {
                         {content}
                       </button>
                     ) : (
-                      <div className="profile-photos__item" key={`${photo}-${index}`}>
+                      <div 
+                        className="profile-photos__item" 
+                        key={`${photo}-${index}`}
+                        onClick={() => openLightbox(userPhotos, index)}
+                        style={{cursor: 'pointer'}}
+                      >
                         {content}
                       </div>
                     );
@@ -323,6 +360,37 @@ export default function UserProfile() {
         </section>
       </main>
       
+      {/* Lightbox Pop-up Viewer */}
+      {lightbox.isOpen && (
+        <div className="lightbox-overlay" onClick={closeLightbox}>
+          <button className="lightbox-close" onClick={closeLightbox}>
+            <i className="bi bi-x"></i>
+          </button>
+          {lightbox.images.length > 1 && (
+            <>
+              <button 
+                className="lightbox-arrow arrow-left" 
+                onClick={(e) => { e.stopPropagation(); prevLightboxImage(); }}
+              >
+                <i className="bi bi-chevron-left"></i>
+              </button>
+              <button 
+                className="lightbox-arrow arrow-right" 
+                onClick={(e) => { e.stopPropagation(); nextLightboxImage(); }}
+              >
+                <i className="bi bi-chevron-right"></i>
+              </button>
+            </>
+          )}
+          <img 
+            src={lightbox.images[lightbox.currentIndex]} 
+            alt="fullscreen preview" 
+            className="lightbox-image" 
+            onClick={(e) => e.stopPropagation()} 
+          />
+        </div>
+      )}
+
       <Footer />
     </div>
   );

@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import Footer from '../../components/Footer';
-import Header from '../../components/Header';
 import { API_BASE } from '../../config';
 import './Registrations.css';
 
@@ -23,6 +22,7 @@ function Registrations() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [showSuccessModal, setShowSuccessModal] = useState(false);
+  const [isRegistering, setIsRegistering] = useState(false);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -56,6 +56,8 @@ function Registrations() {
       }
 
       const nickname = `@${nicknameBody}`;
+      setIsRegistering(true);
+
       const response = await fetch(`${API_BASE}/api/Account/register`, {
         method: 'POST',
         headers: {
@@ -84,12 +86,13 @@ function Registrations() {
       } else {
         setError(err.message);
       }
+    } finally {
+      setIsRegistering(false);
     }
   };
 
   return (
     <div className="registration-page">
-      <Header activeHref="/registrations" authenticated={false} />
 
       <main className="registration-main">
         <h1 className="registration-title">Регистрация</h1>
@@ -238,21 +241,30 @@ function Registrations() {
           </form>
 
           <p className="registration-login-link">
-            Уже есть аккаунт? <a href="/log_in">Войти</a>
+            Уже есть аккаунт? <Link to="/log_in">Войти</Link>
           </p>
         </div>
       </main>
 
       <Footer variant="auth" />
 
-      {showSuccessModal && (
+      {(isRegistering || showSuccessModal) && (
         <div className="registration-modal-overlay">
           <div className="registration-modal">
-            <h2>Регистрация почти завершена!</h2>
-            <p>На вашу почту отправлено письмо со ссылкой для подтверждения. Пожалуйста, подтвердите почту, чтобы войти в аккаунт.</p>
-            <button onClick={() => navigate('/log_in')} className="registration-modal-btn">
-              Понятно
-            </button>
+            {isRegistering ? (
+              <>
+                <h2>Регистрируем...</h2>
+                <p style={{ textAlign: 'center' }}>Пожалуйста, подождите, мы создаем ваш аккаунт.</p>
+              </>
+            ) : (
+              <>
+                <h2>Регистрация успешна!</h2>
+                <p style={{ textAlign: 'center' }}>Теперь вы можете войти в свой аккаунт.</p>
+                <button onClick={() => navigate('/log_in')} className="registration-modal-btn">
+                  Войти
+                </button>
+              </>
+            )}
           </div>
         </div>
       )}

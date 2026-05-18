@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import Header from '../../components/Header/Header';
 import Footer from '../../components/Footer';
 import 'bootstrap-icons/font/bootstrap-icons.css';
 import Foto_профиль from './Фото_профиль.jpeg';
@@ -27,6 +26,42 @@ function Profile() {
     return document.documentElement.getAttribute('data-theme') === 'dark';
   });
 
+  const [lightbox, setLightbox] = useState({
+    isOpen: false,
+    images: [],
+    currentIndex: 0
+  });
+
+  const openLightbox = (images, index = 0) => {
+    setLightbox({
+      isOpen: true,
+      images: images || [],
+      currentIndex: index
+    });
+  };
+
+  const closeLightbox = () => {
+    setLightbox({
+      isOpen: false,
+      images: [],
+      currentIndex: 0
+    });
+  };
+
+  const nextLightboxImage = () => {
+    setLightbox(prev => ({
+      ...prev,
+      currentIndex: (prev.currentIndex + 1) % prev.images.length
+    }));
+  };
+
+  const prevLightboxImage = () => {
+    setLightbox(prev => ({
+      ...prev,
+      currentIndex: (prev.currentIndex - 1 + prev.images.length) % prev.images.length
+    }));
+  };
+
   const toggleTheme = () => {
     const nextTheme = isDarkMode ? 'light' : 'dark';
     document.documentElement.setAttribute('data-theme', nextTheme);
@@ -36,21 +71,8 @@ function Profile() {
   const description = userData?.description || userData?.bio || "";
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      if (descRef.current) {
-        const lineHeight = window.innerWidth <= 767.84 ? (window.innerWidth * 16.5 / 360) : (Math.min(window.innerWidth, 2560) * 30 / 1920);
-        const maxHeight = lineHeight * 7;
-        if (descRef.current.scrollHeight > maxHeight + 5) {
-          setIsDescOverflowing(true);
-        } else {
-          setIsDescOverflowing(false);
-        }
-      }
-    }, 150);
-    return () => clearTimeout(timer);
-  }, [description, userData]);
+    let isActive = true;
 
-  useEffect(() => {
     const fetchProfile = async () => {
       const token = localStorage.getItem('token');
       
@@ -80,30 +102,41 @@ function Profile() {
         }
 
         const data = await response.json();
+        if (!isActive) return;
         setUserData(data);
 
         try {
           const likesResp = await fetch(`${API_BASE}/api/Likes/mutual-likes`, {
             headers: { 'Authorization': `Bearer ${token}` }
           });
+          if (!isActive) return;
           if (likesResp.ok) {
             const likes = await likesResp.json();
-            setFriendsCount(Array.isArray(likes) ? likes.length : data.friendsCount ?? 0);
-          } else {
+            if (isActive) {
+              setFriendsCount(Array.isArray(likes) ? likes.length : data.friendsCount ?? 0);
+            }
+          } else if (isActive) {
             setFriendsCount(data.friendsCount ?? 0);
           }
         } catch (e) {
           console.warn('Failed to fetch mutual likes', e);
-          setFriendsCount(data.friendsCount ?? 0);
+          if (isActive) {
+            setFriendsCount(data.friendsCount ?? 0);
+          }
         }
       } catch (error) {
         console.error('Error fetching profile:', error);
       } finally {
-        setLoading(false);
+        if (isActive) {
+          setLoading(false);
+        }
       }
     };
 
     fetchProfile();
+    return () => {
+      isActive = false;
+    };
   }, [navigate]);
 
   const handleLogout = () => {
@@ -228,20 +261,12 @@ function Profile() {
 
   return (
     <div className="profile-page">
-      <Header activeHref="/profile" authenticated />
       
       <div className="profile-page__canvas">
-        <button onClick={() => navigate(-1)} className="profile-page__back">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M19 12H5M5 12L12 19M5 12L12 5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-          </svg>
-          <span>Назад</span>
-        </button>
-
-        <div className="profile-layout">
+<div className="profile-layout">
           {/* Left Column Card */}
           <div className="profile-card">
-            <div className="profile-card__avatar-wrap">
+            <div className="profile-card__avatar-wrap" onClick={() => openLightbox([avatarUrl], 0)} style={{cursor: 'pointer'}}>
               <img 
                 src={avatarUrl} 
                 alt="Avatar" 
@@ -364,10 +389,12 @@ function Profile() {
                       onClick={() => {
                         if (isMore) {
                           setIsExpanded(true);
+                        } else if (photo.url) {
+                          openLightbox(allPhotos, idx);
                         }
                       }}
                       style={{
-                        cursor: isMore ? 'pointer' : 'default',
+                        cursor: (isMore || photo.url) ? 'pointer' : 'default',
                         position: 'relative'
                       }}
                     >
@@ -402,6 +429,37 @@ function Profile() {
               <button onClick={() => setShowLogoutModal(false)}>Нет, остаться</button>
             </div>
           </div>
+        </div>
+      )}
+
+      {/* Lightbox Pop-up Viewer */}
+      {lightbox.isOpen && (
+        <div className="lightbox-overlay" onClick={closeLightbox}>
+          <button className="lightbox-close" onClick={closeLightbox}>
+            <i className="bi bi-x"></i>
+          </button>
+          {lightbox.images.length > 1 && (
+            <>
+              <button 
+                className="lightbox-arrow arrow-left" 
+                onClick={(e) => { e.stopPropagation(); prevLightboxImage(); }}
+              >
+                <i className="bi bi-chevron-left"></i>
+              </button>
+              <button 
+                className="lightbox-arrow arrow-right" 
+                onClick={(e) => { e.stopPropagation(); nextLightboxImage(); }}
+              >
+                <i className="bi bi-chevron-right"></i>
+              </button>
+            </>
+          )}
+          <img 
+            src={lightbox.images[lightbox.currentIndex]} 
+            alt="fullscreen preview" 
+            className="lightbox-image" 
+            onClick={(e) => e.stopPropagation()} 
+          />
         </div>
       )}
 

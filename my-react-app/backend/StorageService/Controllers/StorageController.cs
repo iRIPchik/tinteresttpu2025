@@ -19,7 +19,7 @@ public class StorageController : ControllerBase
     }
 
     [HttpPost("upload")]
-    [RequestSizeLimit(25 * 1024 * 1024)]
+    [RequestSizeLimit(100 * 1024 * 1024)]
     public async Task<IActionResult> Upload([FromForm] IFormFile? file, [FromQuery] string folder = "uploads", [FromQuery] string? subfolder = null, [FromQuery] bool preserveFileName = false)
     {
         if (file == null || file.Length == 0)

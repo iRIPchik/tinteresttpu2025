@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState, useLayoutEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import Header from '../../components/Header';
 import Footer from '../../components/Footer';
 import 'bootstrap-icons/font/bootstrap-icons.css';
 import { FRONT_DEFAULT_AVATAR, resolveAvatarUrl, withAvatarFallback } from '../../utils/avatar';
@@ -208,7 +207,7 @@ const formatDateLabel = (value) => {
 
 const isOutgoingMessage = (message, currentUserId) => {
   if (message?.senderId && currentUserId) {
-    return message.senderId === currentUserId;
+    return String(message.senderId) === String(currentUserId);
   }
   return message?.direction === 'out';
 };
@@ -320,6 +319,7 @@ function Chats() {
   const [messageText, setMessageText] = useState('');
   const [selectedFiles, setSelectedFiles] = useState([]);
   const [isDragging, setIsDragging] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
   const fileInputRef = useRef(null);
   const [lightbox, setLightbox] = useState({ isOpen: false, images: [], currentIndex: 0 });
   const [searchQuery, setSearchQuery] = useState('');
@@ -1166,6 +1166,46 @@ function Chats() {
     setMessageText(prev => prev + emoji);
   };
 
+  const compressImage = (file, maxWidth, maxHeight) => {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.src = URL.createObjectURL(file);
+      img.onload = () => {
+        let width = img.width;
+        let height = img.height;
+
+        if (width > height) {
+          if (width > maxWidth) {
+            height *= maxWidth / width;
+            width = maxWidth;
+          }
+        } else {
+          if (height > maxHeight) {
+            width *= maxHeight / height;
+            height = maxHeight;
+          }
+        }
+
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, width, height);
+
+        canvas.toBlob((blob) => {
+          const webpName = file.name.replace(/\.[^/.]+$/, "") + ".webp";
+          resolve(new File([blob], webpName, { type: 'image/webp', lastModified: Date.now() }));
+        }, 'image/webp', 0.85);
+        
+        URL.revokeObjectURL(img.src);
+      };
+      img.onerror = (e) => {
+        URL.revokeObjectURL(img.src);
+        reject(e);
+      };
+    });
+  };
+
   const handleSendMessage = async () => {
     const text = messageText.trim();
     if ((!text && selectedFiles.length === 0) || !selectedChat || isBlocked) return;
@@ -1179,12 +1219,29 @@ function Chats() {
       let conversationId = selectedChat.id;
 
       if (hasFiles) {
+        setIsUploading(true);
+        
+        const compressedFiles = await Promise.all(
+          selectedFiles.map(async sf => {
+            if (sf.file && sf.file.type.startsWith('image/')) {
+              try {
+                const compressed = await compressImage(sf.file, 1920, 1920);
+                return { ...sf, file: compressed };
+              } catch (err) {
+                console.error('Failed to compress image:', err);
+                return sf;
+              }
+            }
+            return sf;
+          })
+        );
+
         // Build formData for the first file + optional text
         const formData = new FormData();
         if (text) {
           formData.append('Text', text);
         }
-        formData.append('File', selectedFiles[0].file);
+        formData.append('File', compressedFiles[0].file);
 
         let response;
         if (!selectedChat.isBackend) {
@@ -1217,11 +1274,11 @@ function Chats() {
 
         // Fetch other files and attach them to the same message
         const finalAttachments = [...(message.attachments || [])];
-        if (selectedFiles.length > 1) {
-          for (let i = 1; i < selectedFiles.length; i++) {
+        if (compressedFiles.length > 1) {
+          for (let i = 1; i < compressedFiles.length; i++) {
             try {
               const attFormData = new FormData();
-              attFormData.append('File', selectedFiles[i].file);
+              attFormData.append('File', compressedFiles[i].file);
 
               const attResponse = await fetch(`${MESSENGER_API_BASE}/api/conversations/${conversationId}/messages/${message.id}/attachments`, {
                 method: 'POST',
@@ -1331,6 +1388,8 @@ function Chats() {
 
     } catch (error) {
       console.error('Send message error:', error);
+    } finally {
+      setIsUploading(false);
     }
   };
 
@@ -1373,7 +1432,6 @@ function Chats() {
 
   return (
     <div className="profile-page search-page chats-page">
-      <Header activeHref="/chats" authenticated hasUnreadMessages={hasUnreadMessages} />
       <main className="search-page__main flex-grow mx-auto pb-4 md:pb-0">
         <div className="w-full relative h-auto flex flex-col pt-0">
             <div className="search-page__back flex">
@@ -1472,7 +1530,9 @@ function Chats() {
                     onDrop={handleDrop}
                     style={{ position: 'relative' }}
                 >
-                    {isDragging && (
+                    {selectedChat ? (
+                        <>
+                            {isDragging && (
                         <div className="chats-drag-overlay">
                             <i className="bi bi-cloud-arrow-up"></i>
                             <span>Перетащите фотографии сюда для отправки</span>
@@ -1653,8 +1713,23 @@ function Chats() {
                             {selectedFiles.length > 0 && (
                                 <div className="chat-previews-container">
                                     {selectedFiles.map((sf, idx) => (
-                                        <div key={idx} className="chat-preview-item">
+                                        <div key={idx} className="chat-preview-item" style={{ position: 'relative' }}>
                                             <img src={sf.url} alt="preview" className="chat-preview-image" />
+                                            {isUploading && (
+                                                <div className="chat-preview-uploading-overlay">
+                                                    <svg className="progress-ring" viewBox="0 0 30 30" style={{ width: '50%', height: '50%' }}>
+                                                        <circle
+                                                            className="progress-ring__circle"
+                                                            stroke="white"
+                                                            strokeWidth="3"
+                                                            fill="transparent"
+                                                            r="12"
+                                                            cx="15"
+                                                            cy="15"
+                                                        />
+                                                    </svg>
+                                                </div>
+                                            )}
                                             <button 
                                                 type="button" 
                                                 className="chat-preview-remove"
@@ -1759,6 +1834,12 @@ function Chats() {
                             </div>
                         </div>
                     </div>
+                        </>
+                    ) : (
+                        <div className="chats-empty-state">
+                            <span>Выберите чат</span>
+                        </div>
+                    )}
                 </div>
             </div>
         </div>

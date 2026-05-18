@@ -1,0 +1,110 @@
+html[data-theme='dark'] {
+  /* Глобальный цвет заголовков для Header, Profile, Search, Feed, Sympathies и общей типографики в темной теме. */
+  --figma-heading: #FFF3E9;
+  /* Глобальный фон приложения для всех страниц в темном режиме. */
+  --figma-background: #1A1A1A;
+  /* Основной насыщенный цвет текста для общих компонентов в темной теме. */
+  --figma-base: #FFF3E9;
+  /* Общий темный цвет границ для карточек, инпутов и оболочек на экранах profile/auth/questionnaire. */
+  --figma-border: #393939;
+  /* Акцентный цвет для важных изменений состояния и активных действий по всему проекту. */
+  --figma-changes: #FF6B35;
+  /* Приглушенный цвет вспомогательного текста в темной теме. */
+  --figma-text-muted: #BDBDBD;
+  /* Мягкий приглушенный цвет заголовков и счетчиков в темной теме. */
+  --figma-heading-muted: #D9D9D9;
+  /* Цвет заглушек изображений и неактивных визуальных элементов. */
+  --figma-image: #666666;
+
+  /* Теплая темная персиковая поверхность для мягких блоков и карточек, связанных с profile/search. */
+  --color-peach-100: #3A2A1F;
+  /* Более глубокая теплая поверхность для вторичных темных фонов и навигационных зон. */
+  --color-cream-50: #2A2422;
+
+  /* Основная приподнятая поверхность карточек для dark Profile, Footer, модалок и shell-компонентов. */
+  --color-surface: #36302C;
+  /* Более мягкая вложенная поверхность для табов, nav-контейнеров и внутренних панелей в темной теме. */
+  --color-surface-soft: #2A2422;
+  /* Базовый токен фонового цвета приложения для всех страниц в темной теме. */
+  --color-bg: #1A1A1A;
+  /* Теплый фоновый токен для page-wrapper'ов вроде Profile и Questionnaire в темной теме. */
+  --color-bg-warm: #1A1A1A;
+  /* Hover-цвет для primary CTA-кнопок в auth/profile/questionnaire flow. */
+  --color-primary-hover: #FF8A50;
+  /* Акцентный цвет границы для выделенных контролов и активных состояний в темной теме. */
+  --color-border-accent: #FF6B35;
+  /* Основной читаемый цвет текста для всего контента в темной теме. */
+  --color-text-main: #FFF3E9;
+  /* Усиленный читаемый цвет текста для заголовков и акцентных значений в темной теме. */
+  --color-text-strong: #FFF3E9;
+
+  /* Цвет заголовка блока фотографий на странице EditProfile. */
+  --dark-edit-profile-photos-title: #FFFFFF;
+
+  /* Цвет неактивной дорожки переключателя на страницах Profile/EditProfile/UserProfile. */
+  --dark-profile-switch-track-off: rgba(255, 243, 233, 0.25);
+  /* Цвет ползунка переключателя на страницах Profile/EditProfile/UserProfile. */
+  --dark-profile-switch-thumb: rgba(255, 243, 233, 0.9);
+  /* Цвет активной дорожки переключателя на страницах Profile/EditProfile/UserProfile. */
+  --dark-profile-switch-track-on: rgba(255, 107, 53, 0.85);
+  /* Вторичный цвет текста для описаний, мета-данных, инпутов и вспомогательных строк на страницах Profile/EditProfile/UserProfile. */
+  --dark-profile-muted-text: rgba(255, 243, 233, 0.8);
+  /* Цвет placeholder-текста для textarea и подсказок инпутов на странице EditProfile. */
+  --dark-profile-placeholder-text: rgba(255, 243, 233, 0.5);
+  /* Фон рамки аватара под контролами редактирования фото на странице EditProfile. */
+  --dark-profile-avatar-frame: #393939;
+  /* Темная overlay-подложка над действиями с аватаром на странице EditProfile. */
+  --dark-profile-avatar-overlay: rgba(26, 26, 26, 0.65);
+  /* Hover-фон кнопки сохранения на странице EditProfile. */
+  --dark-profile-save-button-hover: #E55A2B;
+  /* Цвет backdrop-подложки модалки выхода на профильных страницах. */
+  --dark-profile-modal-backdrop: rgba(0, 0, 0, 0.7);
+  /* Конечный цвет fade-out градиента у обрезанного about-текста на страницах Profile/UserProfile. */
+  --dark-profile-about-fade-end: #171717;
+  /* Цвет about-текста в мобильной версии страницы UserProfile. */
+  --dark-user-profile-about-text: rgba(255, 255, 255, 0.8);
+
+  /* Цвет подсказки анкеты на desktop/tablet странице NewQuestionnaire. */
+  --dark-questionnaire-hint: rgba(255, 243, 233, 0.7);
+  /* Цвет подсказки анкеты на mobile странице NewQuestionnaire. */
+  --dark-questionnaire-hint-mobile: rgba(255, 243, 233, 0.8);
+  /* Фон disabled-кнопки next на странице NewQuestionnaire. */
+  --dark-questionnaire-disabled-bg: #333333;
+  /* Цвет текста disabled-кнопки next на странице NewQuestionnaire. */
+  --dark-questionnaire-disabled-text: rgba(255, 255, 255, 0.3);
+  /* Цвет мобильного заголовка анкеты на странице NewQuestionnaire. */
+  --dark-questionnaire-title-mobile: #FFFAF5;
+  /* Базовый фон плитки варианта ответа на странице NewQuestionnaire. */
+  --dark-questionnaire-brick-bg: #1E1E1E;
+  /* Базовая граница плитки варианта ответа на странице NewQuestionnaire. */
+  --dark-questionnaire-brick-border: #444444;
+  /* Базовый цвет текста плитки варианта ответа на странице NewQuestionnaire. */
+  --dark-questionnaire-brick-text: #FFFAF5;
+  /* Hover-фон для невыбранных плиток на странице NewQuestionnaire. */
+  --dark-questionnaire-brick-hover: #2A2A2A;
+  /* Заливка выбранной плитки на странице NewQuestionnaire. */
+  --dark-questionnaire-brick-selected-bg: rgba(255, 107, 53, 0.8);
+  /* Граница выбранной плитки на странице NewQuestionnaire. */
+  --dark-questionnaire-brick-selected-border: #555555;
+  /* Цвет текста выбранной плитки на desktop/tablet странице NewQuestionnaire. */
+  --dark-questionnaire-brick-selected-text: #1A1A1A;
+  /* Цвет текста выбранной плитки на mobile странице NewQuestionnaire. */
+  --dark-questionnaire-brick-selected-text-mobile: #FFFAF5;
+}
+
+html[data-theme='dark'] .profile-page {
+  /* Основной фон страницы для Profile, EditProfile и UserProfile. */
+  --profile-bg: var(--color-bg-warm);
+  /* Поверхность карточек для Profile, EditProfile и UserProfile. */
+  --profile-surface: var(--color-surface);
+  /* Акцентный цвет действий и кнопок на Profile, EditProfile и UserProfile. */
+  --profile-accent: var(--color-primary);
+  /* Поверхность навигации и табов внутри профильных страниц. */
+  --profile-nav-bg: var(--color-surface-soft);
+  /* Основной цвет текста на профильных страницах. */
+  --profile-text: var(--color-text-main);
+  /* Приглушенный цвет подписей и вспомогательного текста на Profile, EditProfile и UserProfile. */
+  --profile-muted: #BDBDBD;
+  /* Цвет destructive-акцента на профильных действиях в темной теме. */
+  --profile-danger: #FF6B35;
+}

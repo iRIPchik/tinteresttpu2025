@@ -15,6 +15,9 @@ export const resolveAvatarUrl = (url) => {
   if (/^https?:\/\//i.test(trimmed)) return trimmed;
 
   if (trimmed.startsWith('/')) {
+    if (trimmed.startsWith('/storage/avatars/')) {
+      return `${API_BASE}${trimmed.replace('/storage/', '/')}`;
+    }
     if (trimmed.startsWith('/avatars/') && LOCAL_PUBLIC_AVATARS.has(trimmed)) {
       return trimmed;
     }

@@ -1,6 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import Header from '../../components/Header/Header';
 import Footer from '../../components/Footer';
 import 'bootstrap-icons/font/bootstrap-icons.css';
 import ProfilePhotoPlaceholder from '../Profile/Фото_профиль.jpeg';
@@ -61,6 +60,7 @@ const AutoWidthInput = ({ value, onChange, placeholder, className, style }) => {
 function EditProfile() {
   const navigate = useNavigate();
   const { loading: onboardingLoading } = useOnboardingGuard();
+  const [loadingProfile, setLoadingProfile] = useState(true);
   const [showPhotoMenu, setShowPhotoMenu] = useState(false);
   const [showPhotoModal, setShowPhotoModal] = useState(false);
   
@@ -73,16 +73,17 @@ function EditProfile() {
   const [avatarUrl, setAvatarUrl] = useState(ProfilePhotoPlaceholder);
   const [currentPhotoId, setCurrentPhotoId] = useState(null);
   const [galleryPhotos, setGalleryPhotos] = useState([]);
+  const [isUploading, setIsUploading] = useState(false);
   const fileInputRef = useRef(null);
   const galleryInputRef = useRef(null);
   const [onboarding, setOnboarding] = useState(null);
 
   // State for form fields
-  const [firstName, setFirstName] = useState(localStorage.getItem('firstName') || "Елизавета");
-  const [lastName, setLastName] = useState(localStorage.getItem('lastName') || "Хорошко");
-  const [username, setUsername] = useState(localStorage.getItem('username') || "Eliza.Bet");
-  const [email, setEmail] = useState(localStorage.getItem('email') || "lizokkhoroshko@gmail.com");
-  const [phoneNumber, setPhoneNumber] = useState(localStorage.getItem('phoneNumber') || "");
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
+  const [username, setUsername] = useState("");
+  const [email, setEmail] = useState("");
+  const [phoneNumber, setPhoneNumber] = useState("");
   const [city, setCity] = useState("");
   const [profession, setProfession] = useState("");
   const [birthDate, setBirthDate] = useState("");
@@ -117,24 +118,41 @@ function EditProfile() {
   const containerRef = useRef(null);
   const [headerWidth, setHeaderWidth] = useState('100%');
 
-  // Local city auto-suggestions matching style
+  // Fetch cities from API with debounce
   useEffect(() => {
-    if (!city) {
+    if (!city || city.length < 2) {
       setCitySuggestions([]);
       return;
     }
-    const filtered = popularCities.filter(c => 
-      c.toLowerCase().startsWith(city.toLowerCase()) && 
-      c.toLowerCase() !== city.toLowerCase()
-    );
-    setCitySuggestions(filtered);
+    
+    const fetchCities = async () => {
+      try {
+        const resp = await fetch(`${API_BASE}/api/Profile/cities?q=${encodeURIComponent(city)}`, {
+          headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+        });
+        if (resp.ok) {
+          const data = await resp.json();
+          setCitySuggestions(data);
+        }
+      } catch (e) {
+        console.error('Failed to fetch cities', e);
+      }
+    };
+
+    const timer = setTimeout(fetchCities, 300);
+    return () => clearTimeout(timer);
   }, [city]);
 
   // Load profile from server
   useEffect(() => {
+    let isActive = true;
+
     const fetchProfile = async () => {
       const token = localStorage.getItem('token');
-      if (!token) return;
+      if (!token) {
+        if (isActive) setLoadingProfile(false);
+        return;
+      }
       try {
         const resp = await fetch(`${API_BASE}/api/Profile/me`, {
           method: 'GET',
@@ -142,7 +160,7 @@ function EditProfile() {
         });
         if (!resp.ok) return;
         const data = await resp.json();
-        if (data) {
+        if (data && isActive) {
           setFirstName(data.firstName || "");
           setLastName(data.lastName || "");
           
@@ -157,10 +175,12 @@ function EditProfile() {
           if (data.birthDate) {
             const dateObj = new Date(data.birthDate);
             setBirthDate(dateObj.toLocaleDateString('ru-RU')); 
+          } else {
+            setBirthDate("");
           }
 
           setBio(data.description || data.bio || "");
-          if (data.avatarUrl) setAvatarUrl(resolveAvatarUrl(data.avatarUrl));
+          setAvatarUrl(data.avatarUrl ? resolveAvatarUrl(data.avatarUrl) : ProfilePhotoPlaceholder);
           
           if (data.photos && Array.isArray(data.photos)) {
             const mapped = data.photos.map(p => {
@@ -170,15 +190,25 @@ function EditProfile() {
             setGalleryPhotos(mapped);
             
             const current = mapped.find(p => p.isPrimary || p.url === resolveAvatarUrl(data.avatarUrl));
-            if (current) setCurrentPhotoId(current.id || current.Id);
+            setCurrentPhotoId(current ? (current.id || current.Id) : null);
+          } else {
+            setGalleryPhotos([]);
+            setCurrentPhotoId(null);
           }
           setOnboarding(data.onboarding || null);
         }
       } catch (e) {
         console.error('Failed to load profile in EditProfile:', e);
+      } finally {
+        if (isActive) {
+          setLoadingProfile(false);
+        }
       }
     };
     fetchProfile();
+    return () => {
+      isActive = false;
+    };
   }, []);
 
   const handleSave = async () => {
@@ -258,6 +288,46 @@ function EditProfile() {
     }
   };
 
+  const compressImage = (file, maxWidth, maxHeight) => {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.src = URL.createObjectURL(file);
+      img.onload = () => {
+        let width = img.width;
+        let height = img.height;
+
+        if (width > height) {
+          if (width > maxWidth) {
+            height *= maxWidth / width;
+            width = maxWidth;
+          }
+        } else {
+          if (height > maxHeight) {
+            width *= maxHeight / height;
+            height = maxHeight;
+          }
+        }
+
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, width, height);
+
+        canvas.toBlob((blob) => {
+          const webpName = file.name.replace(/\.[^/.]+$/, "") + ".webp";
+          resolve(new File([blob], webpName, { type: 'image/webp', lastModified: Date.now() }));
+        }, 'image/webp', 0.85);
+        
+        URL.revokeObjectURL(img.src);
+      };
+      img.onerror = (e) => {
+        URL.revokeObjectURL(img.src);
+        reject(e);
+      };
+    });
+  };
+
   const handleFileSelect = () => {
     if (fileInputRef.current) fileInputRef.current.click();
   };
@@ -273,9 +343,25 @@ function EditProfile() {
     if (!token) { alert('Нужна авторизация'); return; }
 
     const fd = new FormData();
-    Array.from(files).forEach(f => fd.append('files', f));
-
+    
     try {
+      setIsUploading(true);
+      
+      const compressedFiles = await Promise.all(
+        Array.from(files).map(async f => {
+          if (f.type.startsWith('image/')) {
+            try {
+              return await compressImage(f, 1920, 1920);
+            } catch (err) {
+              console.error('Failed to compress image:', err);
+              return f; // Fallback to original
+            }
+          }
+          return f;
+        })
+      );
+      
+      compressedFiles.forEach(f => fd.append('files', f));
       const resp = await fetch(`${API_BASE}/api/Profile/avatars?makePrimary=true`, {
         method: 'POST',
         headers: { 'Authorization': `Bearer ${token}` },
@@ -283,7 +369,13 @@ function EditProfile() {
       });
       if (resp.ok) {
         const data = await resp.json();
-        if (data.avatarUrl) setAvatarUrl(resolveAvatarUrl(data.avatarUrl));
+        if (data.avatarUrl) {
+          setAvatarUrl(resolveAvatarUrl(data.avatarUrl));
+          // Обновляем объект пользователя в localStorage, чтобы в чатах отображалась новая аватарка
+          const userObj = JSON.parse(localStorage.getItem('user') || '{}');
+          userObj.avatarUrl = data.avatarUrl;
+          localStorage.setItem('user', JSON.stringify(userObj));
+        }
         
         if (data.uploaded && data.uploaded.length > 0) {
           const lastUploaded = data.uploaded[data.uploaded.length - 1];
@@ -304,13 +396,15 @@ function EditProfile() {
         }
         setShowPhotoMenu(false);
       } else {
-        alert("Ошибка при загрузке фото");
+        const errorText = await resp.text();
+        alert("Ошибка при загрузке фото: " + (errorText || resp.statusText));
       }
     } catch (e) {
       console.error(e);
       alert("Ошибка сети при смене фото");
     } finally {
       if (fileInputRef.current) fileInputRef.current.value = '';
+      setIsUploading(false);
     }
   };
 
@@ -321,9 +415,25 @@ function EditProfile() {
     if (!token) { alert('Нужна авторизация'); return; }
 
     const fd = new FormData();
-    Array.from(files).forEach(f => fd.append('files', f));
-
+    
     try {
+      setIsUploading(true);
+      
+      const compressedFiles = await Promise.all(
+        Array.from(files).map(async f => {
+          if (f.type.startsWith('image/')) {
+            try {
+              return await compressImage(f, 1920, 1920);
+            } catch (err) {
+              console.error('Failed to compress image:', err);
+              return f; // Fallback to original
+            }
+          }
+          return f;
+        })
+      );
+      
+      compressedFiles.forEach(f => fd.append('files', f));
       const resp = await fetch(`${API_BASE}/api/Profile/avatars?makePrimary=false`, {
         method: 'POST',
         headers: { 'Authorization': `Bearer ${token}` },
@@ -341,13 +451,15 @@ function EditProfile() {
         } 
         setShowPhotoMenu(false);
       } else {
-        alert("Ошибка при загрузке фото");
+        const errorText = await resp.text();
+        alert("Ошибка при загрузке фото: " + (errorText || resp.statusText));
       }
     } catch (e) {
       console.error(e);
       alert("Ошибка сети");
     } finally {
       if (galleryInputRef.current) galleryInputRef.current.value = '';
+      setIsUploading(false);
     }
   };
 
@@ -508,19 +620,19 @@ function EditProfile() {
     return true;
   });
 
+  if (loadingProfile) {
+    return (
+      <div className="profile-page profile-page--loading">
+        <div>Loading...</div>
+      </div>
+    );
+  }
+
   return (
     <div className="profile-page edit-profile-page">
-      <Header activeHref="/profile" authenticated />
       
       <div className="profile-page__canvas">
-        <button onClick={() => navigate(-1)} className="profile-page__back">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M19 12H5M5 12L12 19M5 12L12 5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-          </svg>
-          <span>Назад</span>
-        </button>
-
-        <div className="profile-layout edit-profile-layout">
+<div className="profile-layout edit-profile-layout">
           {/* Left Column Card */}
           <div className="profile-card edit-profile-card">
             
@@ -534,10 +646,24 @@ function EditProfile() {
                   onError={(e) => { e.target.onerror = null; e.target.src = ProfilePhotoPlaceholder; }} 
                 />
                 <div className="edit-profile-avatar-overlay">
-                  <svg className="edit-profile-avatar-overlay__icon" viewBox="0 0 50 50" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <path d="M34.375 18.75C34.375 21.2364 33.3873 23.621 31.6291 25.3791C29.871 27.1373 27.4864 28.125 25 28.125C22.5136 28.125 20.129 27.1373 18.3709 25.3791C16.6127 23.621 15.625 21.2364 15.625 18.75C15.625 16.2636 16.6127 13.879 18.3709 12.1209C20.129 10.3627 22.5136 9.375 25 9.375C27.4864 9.375 29.871 10.3627 31.6291 12.1209C33.3873 13.879 34.375 16.2636 34.375 18.75Z" fill="#FFF3E9"/>
-                    <path fillRule="evenodd" clipRule="evenodd" d="M0 25C0 18.3696 2.63392 12.0107 7.32233 7.32233C12.0107 2.63392 18.3696 0 25 0C31.6304 0 37.9893 2.63392 42.6777 7.32233C47.3661 12.0107 50 18.3696 50 25C50 31.6304 47.3661 37.9893 42.6777 42.6777C37.9893 47.3661 31.6304 50 25 50C18.3696 50 12.0107 47.3661 7.32233 42.6777C2.63392 37.9893 0 31.6304 0 25ZM25 3.125C20.8806 3.12522 16.8449 4.28863 13.3575 6.48134C9.87012 8.67404 7.07276 11.8069 5.28739 15.5194C3.50202 19.2318 2.80121 23.3729 3.26562 27.4661C3.73003 31.5593 5.34079 35.4382 7.9125 38.6562C10.1313 35.0812 15.0156 31.25 25 31.25C34.9844 31.25 39.8656 35.0781 42.0875 38.6562C44.6592 35.4382 46.27 31.5593 46.7344 27.4661C47.1988 23.3729 46.498 19.2318 44.7126 15.5194C42.9272 11.8069 40.1299 8.67404 36.6425 6.48134C33.1551 4.28863 29.1194 3.12522 25 3.125Z" fill="#FFF3E9"/>
-                  </svg>
+                  {isUploading ? (
+                    <svg className="progress-ring" viewBox="0 0 30 30" style={{ width: '50%', height: '50%' }}>
+                      <circle
+                        className="progress-ring__circle"
+                        stroke="white"
+                        strokeWidth="3"
+                        fill="transparent"
+                        r="12"
+                        cx="15"
+                        cy="15"
+                      />
+                    </svg>
+                  ) : (
+                    <svg className="edit-profile-avatar-overlay__icon" viewBox="0 0 50 50" fill="none" xmlns="http://www.w3.org/2000/svg">
+                      <path d="M34.375 18.75C34.375 21.2364 33.3873 23.621 31.6291 25.3791C29.871 27.1373 27.4864 28.125 25 28.125C22.5136 28.125 20.129 27.1373 18.3709 25.3791C16.6127 23.621 15.625 21.2364 15.625 18.75C15.625 16.2636 16.6127 13.879 18.3709 12.1209C20.129 10.3627 22.5136 9.375 25 9.375C27.4864 9.375 29.871 10.3627 31.6291 12.1209C33.3873 13.879 34.375 16.2636 34.375 18.75Z" fill="#FFF3E9"/>
+                      <path fillRule="evenodd" clipRule="evenodd" d="M0 25C0 18.3696 2.63392 12.0107 7.32233 7.32233C12.0107 2.63392 18.3696 0 25 0C31.6304 0 37.9893 2.63392 42.6777 7.32233C47.3661 12.0107 50 18.3696 50 25C50 31.6304 47.3661 37.9893 42.6777 42.6777C37.9893 47.3661 31.6304 50 25 50C18.3696 50 12.0107 47.3661 7.32233 42.6777C2.63392 37.9893 0 31.6304 0 25ZM25 3.125C20.8806 3.12522 16.8449 4.28863 13.3575 6.48134C9.87012 8.67404 7.07276 11.8069 5.28739 15.5194C3.50202 19.2318 2.80121 23.3729 3.26562 27.4661C3.73003 31.5593 5.34079 35.4382 7.9125 38.6562C10.1313 35.0812 15.0156 31.25 25 31.25C34.9844 31.25 39.8656 35.0781 42.0875 38.6562C44.6592 35.4382 46.27 31.5593 46.7344 27.4661C47.1988 23.3729 46.498 19.2318 44.7126 15.5194C42.9272 11.8069 40.1299 8.67404 36.6425 6.48134C33.1551 4.28863 29.1194 3.12522 25 3.125Z" fill="#FFF3E9"/>
+                    </svg>
+                  )}
                 </div>
               </div>
             </div>
@@ -613,7 +739,21 @@ function EditProfile() {
                   className="edit-profile-card__input" 
                   type="text" 
                   value={birthDate} 
-                  onChange={(e) => setBirthDate(e.target.value)} 
+                  onChange={(e) => {
+                    let val = e.target.value.replace(/[^0-9]/g, '');
+                    if (val.length > 8) val = val.slice(0, 8);
+                    let formatted = '';
+                    if (val.length > 0) {
+                      formatted += val.slice(0, 2);
+                      if (val.length > 2) {
+                        formatted += '.' + val.slice(2, 4);
+                        if (val.length > 4) {
+                          formatted += '.' + val.slice(4, 8);
+                        }
+                      }
+                    }
+                    setBirthDate(formatted);
+                  }} 
                   placeholder="ДД.ММ.ГГГГ"
                   style={{textAlign: 'right'}}
                 />
@@ -657,8 +797,8 @@ function EditProfile() {
               </div>
             </div>
 
-            <input type="file" ref={fileInputRef} className="hidden" accept="image/*" onChange={handleFileChange} />
-            <input type="file" ref={galleryInputRef} className="hidden" accept="image/*" multiple onChange={handleGalleryFileChange} />
+            <input type="file" ref={fileInputRef} style={{ position: 'absolute', width: 0, height: 0, opacity: 0, overflow: 'hidden' }} accept="image/*" onChange={handleFileChange} />
+            <input type="file" ref={galleryInputRef} style={{ position: 'absolute', width: 0, height: 0, opacity: 0, overflow: 'hidden' }} accept="image/*" multiple onChange={handleGalleryFileChange} />
           </div>
 
           {/* Right Column Details */}

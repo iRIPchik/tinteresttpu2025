@@ -1,7 +1,6 @@
 import React from 'react';
 import dailyCommunication from './daily_communication.png';
 import CardSwiper from '../../components/CardSwiper';
-import Header from '../../components/Header';
 import Footer from '../../components/Footer';
 import FAQSection from '../../components/FAQSection';
 import image1 from './image1.png';
@@ -15,7 +14,6 @@ import digit4 from './digit_step_4.png';
 function Home() {
   return (
     <div className="home">
-      <Header />
       <main className="home-main-content">
         <section className="layout-12 mx-auto home-hero">
           <div className="home-hero__text">

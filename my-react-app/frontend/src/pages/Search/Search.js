@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Footer from '../../components/Footer';
 import 'bootstrap-icons/font/bootstrap-icons.css';
-import Header from '../../components/Header';
 import { resolveAvatarThumbUrl, withAvatarFallback } from '../../utils/avatar';
 import { API_BASE } from '../../config';
 import useOnboardingGuard from '../../hooks/useOnboardingGuard';
@@ -297,7 +296,6 @@ function Search() {
 
   return (
     <div className="search-page bg-[#FFFBF5] min-h-screen flex flex-col font-['TT_Norms_Pro']">
-      <Header activeHref="/search" authenticated />
 
       <main className="search-page__main flex-grow mx-auto">
         {/* Back Button */}

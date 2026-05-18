@@ -10,7 +10,15 @@ html,
 body {
   background-color: var(--color-bg-warm);
   overflow-x: hidden;
+  scrollbar-gutter: stable both-edges;
   font-family: 'TT Norms Pro', sans-serif;
+}
+
+html,
+body,
+#root,
+.App {
+  min-height: 100%;
 }
 
 @font-face {

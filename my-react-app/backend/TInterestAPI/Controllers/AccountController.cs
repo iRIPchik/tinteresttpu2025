@@ -119,13 +119,16 @@ public class AccountController : ControllerBase
             FirstName = model.FirstName.Trim(),
             LastName = model.LastName.Trim(),
             Nickname = nickname,
-            RegisteredAt = DateTime.UtcNow
+            RegisteredAt = DateTime.UtcNow,
+            EmailConfirmed = true // Автоматически подтверждаем почту
         };
 
         var result = await _userManager.CreateAsync(user, model.Password);
         if (!result.Succeeded)
             return BadRequest(ToUserFriendlyErrors(result.Errors));
 
+        // Отключили отправку письма подтверждения по просьбе пользователя
+        /*
         var token = await _userManager.GenerateEmailConfirmationTokenAsync(user);
         var encoded = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(token));
         var baseUrl = ResolvePublicBaseUrl();
@@ -139,6 +142,7 @@ public class AccountController : ControllerBase
         {
             // If email fails, user is registered but won't be able to log in without confirmation
         }
+        */
 
         return Ok(new { message = "Регистрация успешна!" });
     }

@@ -3,22 +3,77 @@ const FEED_INITIAL = 3;
 const FEED_PREFETCH = 18;
 const HISTORY_INITIAL = 3;
 const SESSION_KEY = 'match_session_id';
+const LOCAL_VIEWED_IDS_KEY = 'feed_viewed_ids';
+const LOCAL_HISTORY_KEY = 'feed_recent_history';
+const LOCAL_HISTORY_MAX = 60;
 
 const state = {
   promise: null,
   data: null,
   error: null,
-  sessionId: null
+  sessionId: null,
+  scope: null,
+  runtimeSnapshot: null
 };
 
-const getSessionId = () => state.sessionId || localStorage.getItem(SESSION_KEY);
+const decodeJwtPayload = (token) => {
+  try {
+    const payload = token?.split('.')?.[1];
+    if (!payload) return null;
+    const normalized = payload.replace(/-/g, '+').replace(/_/g, '/');
+    const padded = normalized + '='.repeat((4 - (normalized.length % 4)) % 4);
+    const json = atob(padded);
+    return JSON.parse(json);
+  } catch {
+    return null;
+  }
+};
+
+const getCurrentUserScope = () => {
+  const token = localStorage.getItem('token');
+  if (!token) return 'guest';
+
+  const payload = decodeJwtPayload(token);
+  return String(
+    payload?.sub ??
+    payload?.nameid ??
+    payload?.['http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier'] ??
+    'guest'
+  );
+};
+
+const buildScopedKey = (baseKey) => `${baseKey}:${getCurrentUserScope()}`;
+
+const resetScopedState = () => {
+  state.promise = null;
+  state.data = null;
+  state.error = null;
+  state.sessionId = null;
+  state.runtimeSnapshot = null;
+};
+
+const ensureScopeState = () => {
+  const currentScope = getCurrentUserScope();
+  if (state.scope !== currentScope) {
+    resetScopedState();
+    state.scope = currentScope;
+  }
+  return currentScope;
+};
+
+const getSessionId = () => {
+  ensureScopeState();
+  return state.sessionId || localStorage.getItem(buildScopedKey(SESSION_KEY));
+};
 
 const setSessionId = (sessionId) => {
+  ensureScopeState();
   state.sessionId = sessionId || null;
+  const sessionKey = buildScopedKey(SESSION_KEY);
   if (sessionId) {
-    localStorage.setItem(SESSION_KEY, sessionId);
+    localStorage.setItem(sessionKey, sessionId);
   } else {
-    localStorage.removeItem(SESSION_KEY);
+    localStorage.removeItem(sessionKey);
   }
 };
 
@@ -27,6 +82,25 @@ const filterHidden = (items, hidden) => {
   if (!Array.isArray(hidden) || hidden.length === 0) return items;
   return items.filter((item) => !hidden.includes(item.id));
 };
+
+const readJsonArray = (key) => {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(key) || '[]');
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+};
+
+const getLocalViewedIds = () => (
+  readJsonArray(buildScopedKey(LOCAL_VIEWED_IDS_KEY))
+    .map((id) => String(id || '').trim())
+    .filter(Boolean)
+);
+
+const getLocalRecentHistory = () => (
+  uniqueById(readJsonArray(buildScopedKey(LOCAL_HISTORY_KEY)).map(normalizeCandidate))
+);
 
 const uniqueById = (items) => {
   if (!Array.isArray(items) || items.length === 0) return [];
@@ -100,14 +174,18 @@ const fetchBatchWithSessionFallback = async ({ count, sessionId, headers }) => {
 const loadFeedData = async () => {
   const token = localStorage.getItem('token');
   if (!token) {
-    state.data = null;
+    resetScopedState();
     setSessionId(null);
     return null;
   }
 
+  ensureScopeState();
+
   const headers = { 'Authorization': `Bearer ${token}` };
   const hidden = JSON.parse(localStorage.getItem('hidden_candidates') || '[]');
   const sessionId = getSessionId();
+  const localViewedIds = getLocalViewedIds();
+  const localRecentHistory = getLocalRecentHistory();
 
   try {
     const [feedResult, historyResp] = await Promise.all([
@@ -119,8 +197,7 @@ const loadFeedData = async () => {
     if (feedResp.status === 401 || historyResp.status === 401) {
       localStorage.removeItem('token');
       setSessionId(null);
-      state.data = null;
-      state.promise = null;
+      resetScopedState();
       return null;
     }
 
@@ -139,6 +216,13 @@ const loadFeedData = async () => {
       historyOffset = historyData.nextOffset ?? historyItems.length;
     }
 
+    const localRecentHistoryIds = new Set(localRecentHistory.map((item) => item.id));
+    historyItems = uniqueById(
+      historyItems
+        .filter((item) => !localRecentHistoryIds.has(item.id))
+        .concat(localRecentHistory)
+    );
+
     let feedExtra = [];
     try {
       const moreResult = await fetchBatchWithSessionFallback({
@@ -150,8 +234,7 @@ const loadFeedData = async () => {
       if (moreResp.status === 401) {
         localStorage.removeItem('token');
         setSessionId(null);
-        state.data = null;
-        state.promise = null;
+        resetScopedState();
         return null;
       }
       if (moreResp.ok) {
@@ -162,8 +245,9 @@ const loadFeedData = async () => {
     }
 
     const historyIdSet = new Set(historyItems.map((x) => x.id));
+    const locallyViewedSet = new Set(localViewedIds);
     const mergedFeed = uniqueById(feedInitial.concat(feedExtra))
-      .filter((item) => !historyIdSet.has(item.id));
+      .filter((item) => !historyIdSet.has(item.id) && !locallyViewedSet.has(item.id));
 
     const data = {
       feed: mergedFeed,
@@ -184,11 +268,12 @@ const loadFeedData = async () => {
 export const primeFeedData = () => {
   const token = localStorage.getItem('token');
   if (!token) {
-    state.data = null;
-    state.error = null;
+    resetScopedState();
     setSessionId(null);
     return Promise.resolve(null);
   }
+
+  ensureScopeState();
 
   if (state.promise) return state.promise;
 
@@ -203,7 +288,65 @@ export const getMatchSessionId = () => getSessionId();
 export const setMatchSessionId = (sessionId) => setSessionId(sessionId);
 
 export const clearFeedPrefetch = () => {
-  state.promise = null;
-  state.data = null;
-  state.error = null;
+  resetScopedState();
+};
+
+export const getFeedRuntimeSnapshot = () => {
+  ensureScopeState();
+  return state.runtimeSnapshot;
+};
+
+export const setFeedRuntimeSnapshot = (snapshot) => {
+  ensureScopeState();
+  state.runtimeSnapshot = snapshot || null;
+};
+
+export const syncPrefetchedDataAfterViewed = (candidate) => {
+  ensureScopeState();
+
+  const normalized = normalizeCandidate(candidate);
+  const id = normalized?.id;
+  if (!id || !state.data) return;
+
+  const currentHistory = Array.isArray(state.data.history) ? state.data.history : [];
+  const currentFeed = Array.isArray(state.data.feed) ? state.data.feed : [];
+
+  const nextHistory = uniqueById(
+    currentHistory
+      .filter((item) => item?.id !== id)
+      .concat(normalized)
+  );
+
+  const nextFeed = currentFeed.filter((item) => item?.id !== id);
+
+  state.data = {
+    ...state.data,
+    history: nextHistory,
+    feed: nextFeed
+  };
+};
+
+export const recordLocalViewedCandidate = (candidate) => {
+  const normalized = normalizeCandidate(candidate);
+  const id = normalized?.id;
+  if (!id) return;
+
+  const nextViewedIds = getLocalViewedIds().filter((item) => item !== id);
+  nextViewedIds.push(id);
+  localStorage.setItem(buildScopedKey(LOCAL_VIEWED_IDS_KEY), JSON.stringify(nextViewedIds));
+
+  const nextHistory = getLocalRecentHistory().filter((item) => item?.id !== id);
+  nextHistory.push(normalized);
+  localStorage.setItem(buildScopedKey(LOCAL_HISTORY_KEY), JSON.stringify(nextHistory.slice(-LOCAL_HISTORY_MAX)));
+  syncPrefetchedDataAfterViewed(normalized);
+};
+
+export const removeLocalViewedCandidates = (ids) => {
+  const blocked = new Set((Array.isArray(ids) ? ids : []).map((id) => String(id || '').trim()).filter(Boolean));
+  if (blocked.size === 0) return;
+
+  const nextViewedIds = getLocalViewedIds().filter((id) => !blocked.has(id));
+  const nextHistory = getLocalRecentHistory().filter((item) => !blocked.has(item?.id));
+  localStorage.setItem(buildScopedKey(LOCAL_VIEWED_IDS_KEY), JSON.stringify(nextViewedIds));
+  localStorage.setItem(buildScopedKey(LOCAL_HISTORY_KEY), JSON.stringify(nextHistory));
 };

@@ -151,7 +151,14 @@ public class LikesController : ControllerBase
         await SendNotificationAsync(
             targetId,
             "like_changed",
-            new { occurredAt = likeCreatedAt });
+            new
+            {
+                fromUserId = currentUser.Id,
+                fromNickname = currentUser.Nickname,
+                fromFirstName = currentUser.FirstName,
+                fromLastName = currentUser.LastName,
+                occurredAt = likeCreatedAt
+            });
 
         if (isMutualNew)
         {

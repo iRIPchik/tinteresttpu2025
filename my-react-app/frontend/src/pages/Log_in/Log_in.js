@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { primeFeedData } from '../../utils/feedPrefetch';
-import Header from '../../components/Header';
 import Footer from '../../components/Footer';
 import { API_BASE } from '../../config';
 
@@ -55,11 +54,10 @@ function Log_in() {
 
       primeFeedData();
       
-      // Если анкета не пройдена — перенаправляем на анкету
       if (!data.isOnboardingCompleted) {
-        navigate('/new-questionnaire');
+        navigate('/new-questionnaire', { replace: true });
       } else {
-        navigate('/profile');
+        navigate('/profile', { replace: true });
       }
     } catch (err) {
       console.error('Login error:', err);
@@ -73,8 +71,6 @@ function Log_in() {
 
   return (
     <div className={`log_in min-h-screen flex flex-col${!SHOW_AUTH_HEADER && !SHOW_AUTH_FOOTER ? ' log_in--body-only' : ''}`}>
-      {SHOW_AUTH_HEADER && <Header activeHref="/log_in" authenticated={false} />}
-
       <main className="log_in__main">
         <h1 className="log_in__title">Вход</h1>
 
@@ -141,7 +137,7 @@ function Log_in() {
           </form>
 
           <p className="log_in__register">
-            Ещё нет аккаунта? <a href="/registrations">Зарегистрироваться</a>
+            Ещё нет аккаунта? <Link to="/registrations">Зарегистрироваться</Link>
           </p>
         </div>
       </main>

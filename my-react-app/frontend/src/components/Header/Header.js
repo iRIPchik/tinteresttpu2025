@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import useNotificationSummary from '../../hooks/useNotificationSummary';
 
 function Header({
   variant = 'auth',
@@ -21,12 +22,14 @@ function Header({
   const resolvedAccountLabel = accountLabel || (isAuthenticated ? 'Личный кабинет' : 'Вход');
   const resolvedAccountIcon = accountIcon || (isAuthenticated ? 'circle' : 'person');
   const isAccountActive = currentHref === resolvedAccountHref;
+  const { hasUnreadMessages: hasUnreadMessagesFromNotifications, hasSympathyNotifications } = useNotificationSummary();
+  const showChatNotifications = hasUnreadMessages || hasUnreadMessagesFromNotifications;
 
   const navLinks = [
     { href: '/', label: 'Главная' },
-    { href: '/chats', label: 'Чаты' },
+    { href: '/chats', label: 'Чаты', accentDot: true },
     { href: '/feed', label: 'Лента' },
-    { href: '/sympathies', label: 'Симпатии' },
+    { href: '/sympathies', label: 'Симпатии', accentDot: true },
     { href: '/search', label: 'Поиск' },
   ];
 
@@ -40,6 +43,12 @@ function Header({
     isAuthenticated ? 'app-header--authenticated' : 'app-header--guest',
     className
   ].filter(Boolean).join(' ');
+
+  const getLinkDotState = (href) => {
+    if (href === '/chats') return showChatNotifications;
+    if (href === '/sympathies') return hasSympathyNotifications;
+    return false;
+  };
 
   return (
     <header className={headerClassName}>
@@ -75,11 +84,11 @@ function Header({
                     className={`header-nav-link ${link.href === currentHref ? 'header-nav-link--active' : ''}${isAuthLayout ? ' header-nav-link--auth' : ''}`}
                     to={link.href}
                   >
-                    {link.label}
+                    <span className="header-nav-link__label">
+                      <span>{link.label}</span>
+                      {getLinkDotState(link.href) && <span className="header-nav-link__accent-dot" aria-hidden />}
+                    </span>
                   </Link>
-                  {link.href === '/chats' && hasUnreadMessages && (
-                    <span className="header-nav-link__badge" aria-hidden />
-                  )}
                 </span>
               ))}
             </nav>
@@ -115,11 +124,11 @@ function Header({
                   className={`text-[clamp(1rem,4vw,1.125rem)] font-tt-norms py-2 ${link.href === currentHref ? 'text-[#FF6B35] font-bold' : 'text-[#2A2422] font-medium'}`}
                   to={link.href}
                 >
-                  {link.label}
+                  <span className="header-nav-link__label">
+                    <span>{link.label}</span>
+                    {getLinkDotState(link.href) && <span className="header-nav-link__accent-dot" aria-hidden />}
+                  </span>
                 </Link>
-                {link.href === '/chats' && hasUnreadMessages && (
-                  <span className="header-nav-link__badge header-nav-link__badge--mobile" aria-hidden />
-                )}
               </span>
             ))}
           </div>

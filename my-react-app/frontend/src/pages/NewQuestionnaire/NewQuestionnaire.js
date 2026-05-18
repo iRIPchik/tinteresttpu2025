@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import Header from '../../components/Header';
 import Footer from '../../components/Footer';
 import 'bootstrap-icons/font/bootstrap-icons.css';
 import onboardingStorage from '../../utils/onboardingStorage';
@@ -279,7 +278,6 @@ function NewQuestionnaire() {
 
   return (
     <div className="questionnaire-page min-h-screen flex flex-col font-['TT_Norms_Pro']">
-      <Header activeHref="/questionnaire" authenticated />
       <main className="questionnaire-page__main flex-grow mx-auto">
         {/* Back Button */}
         <div className="questionnaire-page__back">

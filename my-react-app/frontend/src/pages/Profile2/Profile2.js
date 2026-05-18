@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import Header from '../../components/Header';
 import Footer from '../../components/Footer';
 import 'bootstrap-icons/font/bootstrap-icons.css';
 import defaultAvatar from '../Profile/Фото_профиль.jpeg';
@@ -18,12 +17,13 @@ function Profile() {
   const [friendsCount, setFriendsCount] = useState(null);
 
   useEffect(() => {
+    let isActive = true;
+
     const fetchProfile = async () => {
       const token = localStorage.getItem('token');
 
       if (!token) {
-        // no token вЂ” try to show localStorage fallback and stop loading
-        setLoading(false);
+        if (isActive) setLoading(false);
         return;
       }
 
@@ -37,7 +37,6 @@ function Profile() {
         });
 
         if (response.status === 401) {
-          // invalid token
           localStorage.removeItem('token');
           navigate('/log_in');
           return;
@@ -46,9 +45,9 @@ function Profile() {
         if (!response.ok) throw new Error('Failed to fetch profile');
 
         const data = await response.json();
+        if (!isActive) return;
         setUserData(data);
 
-        // Fetch mutual likes to determine friends count
         try {
           const likesResp = await fetch(`${API_BASE}/api/Likes/mutual-likes`, {
             method: 'GET',
@@ -75,11 +74,16 @@ function Profile() {
       } catch (error) {
         console.error('Error fetching profile:', error);
       } finally {
-        setLoading(false);
+        if (isActive) {
+          setLoading(false);
+        }
       }
     };
 
     fetchProfile();
+    return () => {
+      isActive = false;
+    };
   }, [navigate]);
 
   const handleLogout = () => {
@@ -91,10 +95,10 @@ function Profile() {
   if (loading) return <div className="flex justify-center items-center min-h-screen">Р—Р°РіСЂСѓР·РєР°...</div>;
 
   // If server data is available use it; otherwise fallback to localStorage
-  const firstName = userData?.firstName || localStorage.getItem('firstName') || "РРјСЏ";
-  const lastName = userData?.lastName || localStorage.getItem('lastName') || "Р¤Р°РјРёР»РёСЏ";
-  const username = userData?.nickname || localStorage.getItem('username') || "nickname";
-  const email = userData?.email || localStorage.getItem('email') || "email@example.com";
+  const firstName = userData?.firstName || "Name";
+  const lastName = userData?.lastName || "Surname";
+  const username = userData?.nickname || userData?.username || "nickname";
+  const email = userData?.email || "email@example.com";
   const city = (userData?.city && userData.city.toString().trim()) ? userData.city : "Р“РѕСЂРѕРґ";
   const profession = (userData?.jobTitle && userData.jobTitle.toString().trim()) ? userData.jobTitle : "РџСЂРѕС„РµСЃСЃРёСЏ";
   const birthDate = (userData?.birthDate && userData.birthDate.toString().trim()) ? userData.birthDate : "Р”Р°С‚Р° СЂРѕР¶РґРµРЅРёСЏ";
@@ -117,7 +121,6 @@ function Profile() {
   })();
   return (
     <div className="bg-[#FFFBF5] min-h-screen flex flex-col font-['TT_Norms_Pro']">
-      <Header/>
       <main className="flex-1 flex flex-col items-center py-10 px-4">
         <h1 className="text-[40px] font-bold text-[#2C2C2C] mb-12">Р›РёС‡РЅС‹Р№ РєР°Р±РёРЅРµС‚</h1>
         

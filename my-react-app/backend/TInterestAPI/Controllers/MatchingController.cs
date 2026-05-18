@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -527,11 +527,10 @@ LIMIT {preselect} OFFSET {baseOffset + page * preselect};
             return Ok();
         }
 
-        bool exists = await _context.ProfileViews
-            .AsNoTracking()
-            .AnyAsync(v => v.ViewerId == currentUser.Id && v.ViewedId == viewedId);
+        var existingView = await _context.ProfileViews
+            .FirstOrDefaultAsync(v => v.ViewerId == currentUser.Id && v.ViewedId == viewedId);
 
-        if (!exists)
+        if (existingView == null)
         {
             _context.ProfileViews.Add(new ProfileView
             {
@@ -539,8 +538,13 @@ LIMIT {preselect} OFFSET {baseOffset + page * preselect};
                 ViewedId = viewedId,
                 ViewedAt = DateTime.UtcNow
             });
-            await _context.SaveChangesAsync();
         }
+        else
+        {
+            existingView.ViewedAt = DateTime.UtcNow;
+        }
+
+        await _context.SaveChangesAsync();
 
         await RemoveFromBatchSessionAsync(sessionId, currentUser.Id, viewedId);
 
@@ -638,6 +642,23 @@ LIMIT {preselect} OFFSET {baseOffset + page * preselect};
             nextOffset = offset + views.Count,
             hasMore,
             skipped
+        });
+    }
+
+    [HttpPost("recycle-viewed")]
+    public async Task<IActionResult> RecycleViewed([FromQuery] double ratio = 0.7)
+    {
+        var currentUser = await _userManager.GetUserAsync(User);
+        if (currentUser == null) return Unauthorized();
+
+        ratio = Math.Clamp(ratio, 0.1, 1.0);
+
+        var removedIds = await RecycleRecentProfileViewsAsync(currentUser.Id, ratio);
+
+        return Ok(new
+        {
+            removedIds,
+            removedCount = removedIds.Count
         });
     }
 
@@ -1010,7 +1031,7 @@ cand_filtered AS (
                 CASE WHEN u.""Nickname"" IS NOT NULL AND u.""Nickname"" ILIKE ('%' || params.q || '%') THEN 1 ELSE 0 END
             ELSE
                 CASE WHEN
-                    (u.""FirstName"" IS NOT NULL AND u.""FirstName"" ILIKE ('%' || params.q || '%'))
+                    ((COALESCE(u.""FirstName"", '') || ' ' || COALESCE(u.""LastName"", '')) ILIKE ('%' || params.q || '%') OR (COALESCE(u.""LastName"", '') || ' ' || COALESCE(u.""FirstName"", '')) ILIKE ('%' || params.q || '%'))
                     OR
                     (u.""LastName""  IS NOT NULL AND u.""LastName""  ILIKE ('%' || params.q || '%'))
                 THEN 1 ELSE 0 END
@@ -1035,7 +1056,7 @@ cand_filtered AS (
           params.q IS NULL OR params.q = '' OR
           (LEFT(params.q, 1) = '@' AND u.""Nickname"" IS NOT NULL AND u.""Nickname"" ILIKE ('%' || params.q || '%')) OR
           (LEFT(params.q, 1) <> '@' AND (
-              (u.""FirstName"" IS NOT NULL AND u.""FirstName"" ILIKE ('%' || params.q || '%'))
+              ((COALESCE(u.""FirstName"", '') || ' ' || COALESCE(u.""LastName"", '')) ILIKE ('%' || params.q || '%') OR (COALESCE(u.""LastName"", '') || ' ' || COALESCE(u.""FirstName"", '')) ILIKE ('%' || params.q || '%'))
               OR
               (u.""LastName""  IS NOT NULL AND u.""LastName""  ILIKE ('%' || params.q || '%'))
           ))
@@ -1136,7 +1157,7 @@ cand_filtered AS (
                 CASE WHEN u.""Nickname"" IS NOT NULL AND u.""Nickname"" ILIKE ('%' || params.q || '%') THEN 1 ELSE 0 END
             ELSE
                 CASE WHEN
-                    (u.""FirstName"" IS NOT NULL AND u.""FirstName"" ILIKE ('%' || params.q || '%'))
+                    ((COALESCE(u.""FirstName"", '') || ' ' || COALESCE(u.""LastName"", '')) ILIKE ('%' || params.q || '%') OR (COALESCE(u.""LastName"", '') || ' ' || COALESCE(u.""FirstName"", '')) ILIKE ('%' || params.q || '%'))
                     OR
                     (u.""LastName""  IS NOT NULL AND u.""LastName""  ILIKE ('%' || params.q || '%'))
                 THEN 1 ELSE 0 END
@@ -1161,7 +1182,7 @@ cand_filtered AS (
           params.q IS NULL OR params.q = '' OR
           (LEFT(params.q, 1) = '@' AND u.""Nickname"" IS NOT NULL AND u.""Nickname"" ILIKE ('%' || params.q || '%')) OR
           (LEFT(params.q, 1) <> '@' AND (
-              (u.""FirstName"" IS NOT NULL AND u.""FirstName"" ILIKE ('%' || params.q || '%'))
+              ((COALESCE(u.""FirstName"", '') || ' ' || COALESCE(u.""LastName"", '')) ILIKE ('%' || params.q || '%') OR (COALESCE(u.""LastName"", '') || ' ' || COALESCE(u.""FirstName"", '')) ILIKE ('%' || params.q || '%'))
               OR
               (u.""LastName""  IS NOT NULL AND u.""LastName""  ILIKE ('%' || params.q || '%'))
           ))
@@ -1386,6 +1407,47 @@ LIMIT {count};
     private sealed class BatchSessionState
     {
         public List<string> SeenIds { get; set; } = new();
+    }
+
+    private async Task<List<string>> RecycleRecentProfileViewsAsync(
+        string viewerId,
+        double ratio = 0.7)
+    {
+        if (string.IsNullOrWhiteSpace(viewerId))
+            return new List<string>();
+
+        var totalCount = await _context.ProfileViews
+            .AsNoTracking()
+            .Where(v => v.ViewerId == viewerId)
+            .CountAsync();
+
+        if (totalCount <= 0)
+            return new List<string>();
+
+        var removeCount = Math.Clamp((int)Math.Ceiling(totalCount * ratio), 1, totalCount);
+
+        var recentViews = await _context.ProfileViews
+            .AsNoTracking()
+            .Where(v => v.ViewerId == viewerId)
+            .OrderBy(v => v.ViewedAt)
+            .ThenBy(v => v.Id)
+            .Take(removeCount)
+            .Select(v => new { v.Id, v.ViewedId })
+            .ToListAsync();
+
+        if (recentViews.Count == 0)
+            return new List<string>();
+
+        var rowIds = recentViews.Select(v => v.Id).ToArray();
+        await _context.ProfileViews
+            .Where(v => rowIds.Contains(v.Id))
+            .ExecuteDeleteAsync();
+
+        return recentViews
+            .Select(v => v.ViewedId)
+            .Where(id => !string.IsNullOrWhiteSpace(id))
+            .Distinct()
+            .ToList();
     }
 
     private async Task<(string SessionId, HashSet<string> SeenIds)> GetOrCreateBatchSessionAsync(
