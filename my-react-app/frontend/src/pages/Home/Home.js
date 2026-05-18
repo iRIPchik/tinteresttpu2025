@@ -25,11 +25,11 @@ function Home() {
             </div>
 
             <h1 className="home-hero__title">
-              <span className="text-[#FF6B35] font-bold">T</span>
-              <span className="text-[#1A1A1A] font-bold">-Interest </span>
+              <span className="font-bold" style={{ color: 'var(--home-brand-accent)' }}>T</span>
+              <span className="font-bold" style={{ color: 'var(--home-brand-text)' }}>-Interest </span>
               — независимый сервис
               <br />
-              для поиска коллег по интересам, общению и совместным активностям
+              для поиска коллег по интересам, <span style={{ whiteSpace: 'nowrap' }}>общению и совместным активностям</span>
             </h1>
 
             <p className="home-hero__desc">
@@ -78,10 +78,10 @@ function Home() {
           <h2 className="section-title-main home-offers-title home-title-gap home-offers-title-gap flex items-center justify-center text-center md:justify-start md:text-left">
             Что мы предлагаем
           </h2>
-          <div className="flex flex-col md:flex-row md:flex-wrap gap-[clamp(0.375rem,1.9444vw,0.5625rem)] md:gap-x-[clamp(1.5rem,2.2vw,2.625rem)] md:gap-y-[clamp(1rem,1.7vw,2rem)]">
-            <div className="w-full md:w-[calc((100%_-_clamp(1.5rem,2.2vw,2.625rem))*0.5)] xl:w-[calc((100%_-_clamp(1.5rem,2.2vw,2.625rem))*0.5549)] bg-[#FFFAF5] border-[1.25px] border-[#FF6B35] rounded-md relative overflow-hidden h-[clamp(5rem,24.8278vw,6rem)] md:h-[clamp(6rem,11.2vw,27rem)] shadow-[0_0.1038rem_0.1038rem_rgba(42,36,34,0.25)] md:shadow-[0_0.25rem_0.25rem_rgba(42,36,34,0.25)] group">
+          <div className="home-offers-grid">
+            <div className="home-offer-card home-offer-card--wide group">
               <img src={require('./DancingDoodle.png')} alt="Новые знакомства" className="absolute inset-0 h-full w-full pointer-events-none object-contain object-left-top" />
-              <div className="absolute right-0 top-0 z-10 h-full w-[58%] md:w-[62%] flex flex-col justify-center items-end pr-4 md:pr-[clamp(1rem,2.1vw,2.5rem)]">
+              <div className="home-offer-copy home-offer-copy--right home-offer-copy--acquaintance">
                 <h3 className="offer-card-title mb-0 text-right">Новые знакомства</h3>
                 <p className="offer-card-desc text-right md:mt-1">
                   <span className="block whitespace-nowrap">Подбор людей по общим интересам,</span>
@@ -90,8 +90,8 @@ function Home() {
               </div>
             </div>
 
-            <div className="w-full md:w-[calc((100%_-_clamp(1.5rem,2.2vw,2.625rem))*0.5)] xl:w-[calc((100%_-_clamp(1.5rem,2.2vw,2.625rem))*0.4451)] bg-[#FFFAF5] border-[1.25px] border-[#FF6B35] rounded-md relative overflow-hidden h-[clamp(5rem,24.8278vw,6rem)] md:h-[clamp(6rem,11.2vw,27rem)] shadow-[0_0.1038rem_0.1038rem_rgba(42,36,34,0.25)] md:shadow-[0_0.25rem_0.25rem_rgba(42,36,34,0.25)]">
-              <div className="absolute left-0 top-0 z-10 h-full w-[60%] flex flex-col justify-center pl-4 md:pl-[clamp(1rem,2.1vw,2.5rem)]">
+            <div className="home-offer-card home-offer-card--narrow">
+              <div className="home-offer-copy home-offer-copy--left home-offer-copy--live">
                 <h3 className="offer-card-title mb-0">Живое общение</h3>
                 <p className="offer-card-desc md:mt-1">
                   <span className="block whitespace-normal xl:whitespace-nowrap">Диалоги один на один</span>
@@ -103,8 +103,8 @@ function Home() {
               </div>
             </div>
 
-            <div className="order-last md:order-none w-full md:w-[calc((100%_-_clamp(1.5rem,2.2vw,2.625rem))*0.5)] xl:w-[calc((100%_-_clamp(1.5rem,2.2vw,2.625rem))*0.4451)] bg-[#FFFAF5] border-[1.25px] border-[#FF6B35] rounded-md relative overflow-hidden h-[clamp(5rem,24.8278vw,6rem)] md:h-[clamp(6rem,11.2vw,27rem)] shadow-[0_0.1038rem_0.1038rem_rgba(42,36,34,0.25)] md:shadow-[0_0.25rem_0.25rem_rgba(42,36,34,0.25)]">
-              <div className="absolute left-0 top-0 z-10 h-full w-[62%] md:w-[58%] flex flex-col justify-center pl-4 md:pl-[clamp(1rem,2.1vw,2.5rem)]">
+            <div className="home-offer-card home-offer-card--narrow order-last md:order-none">
+              <div className="home-offer-copy home-offer-copy--left home-offer-copy--clubs">
                 <h3 className="offer-card-title mb-0 whitespace-normal xl:whitespace-nowrap">Клубы по интересам</h3>
                 <p className="offer-card-desc md:mt-1">
                   <span className="block whitespace-nowrap">Создавай свои сообщества или</span>
@@ -116,11 +116,11 @@ function Home() {
               </div>
             </div>
 
-            <div className="w-full md:w-[calc((100%_-_clamp(1.5rem,2.2vw,2.625rem))*0.5)] xl:w-[calc((100%_-_clamp(1.5rem,2.2vw,2.625rem))*0.5549)] bg-[#FFFAF5] border-[1.25px] border-[#FF6B35] rounded-md relative overflow-hidden h-[clamp(5rem,24.8278vw,6rem)] md:h-[clamp(6rem,11.2vw,27rem)] shadow-[0_0.1038rem_0.1038rem_rgba(42,36,34,0.25)] md:shadow-[0_0.25rem_0.25rem_rgba(42,36,34,0.25)]">
+            <div className="home-offer-card home-offer-card--wide">
               <div className="absolute inset-0 h-full w-full">
                 <img src={groupChatsImage} alt="Групповые чаты" className="h-full w-full object-contain object-left-top" />
               </div>
-              <div className="absolute right-0 top-0 z-10 h-full w-[56%] flex flex-col justify-center items-end pr-4 md:pr-[clamp(1rem,2.1vw,2.5rem)]">
+              <div className="home-offer-copy home-offer-copy--right home-offer-copy--group">
                 <h3 className="offer-card-title mb-0 text-right">Групповые чаты</h3>
                 <p className="offer-card-desc text-right md:mt-1">
                   <span className="block whitespace-normal xl:whitespace-nowrap">Общайся сразу с несколькими</span>
@@ -133,76 +133,76 @@ function Home() {
 
         <div className="home-gap-100 home-gap-offers-to-steps" />
 
-        <div className="home-steps-section bg-[#FFFAF5] pb-10">
+        <div className="home-steps-section pb-10" style={{ backgroundColor: 'var(--home-card-bg)' }}>
           <div className="layout-12 mx-auto">
             <h2 className="section-title-main home-title-gap home-steps-title flex justify-center text-center md:justify-start md:text-left">
-              Всего несколько шагов
+              Всего несколько шагов{' '}
               <br className="md:hidden" />
               до живого общения
             </h2>
 
-            <div className="home-steps-list relative space-y-8 md:space-y-8 xl:space-y-0 xl:h-[clamp(24rem,32vw,90rem)]">
+            <div className="home-steps-list relative space-y-8 md:space-y-8 xl:space-y-0" style={{ height: 'var(--home-steps-height-xl)' }}>
               <div className="home-step-item flex flex-row items-center relative z-10 xl:absolute xl:left-0 xl:top-0">
                 <div className="home-step-icon-wrap flex-shrink-0 mr-4 md:mr-6 mb-0">
-                  <img src={digit1} alt="1" className="home-step-icon w-[clamp(4.5rem,7.29vw,20rem)] h-[clamp(4.5rem,7.29vw,20rem)] object-contain" />
+                  <img src={digit1} alt="1" className="home-step-icon object-contain" style={{ width: 'var(--home-step-icon-size)', height: 'var(--home-step-icon-size)' }} />
                 </div>
                 <div className="home-step-text pt-0 flex flex-col justify-center">
-                  <h3 className="home-step-heading text-[clamp(1.125rem,2.2vw,1.375rem)] lg:text-[clamp(1.5rem,2.08vw,5.25rem)] leading-[1.1] lg:leading-[1] tracking-[0.01em] font-tt-norms font-bold text-[#2A2422]">Расскажи о себе</h3>
-                  <p className="home-step-desc text-[rgba(26,26,26,0.6)] text-[clamp(0.875rem,1.5vw,1rem)] lg:text-[clamp(1.125rem,1.875vw,4.75rem)] leading-[1.25] lg:leading-[1] tracking-[0.04em] lg:tracking-[0.06em] font-light">Укажи интересы, хобби и формат общения</p>
+                  <h3 className="home-step-heading font-tt-norms font-bold" style={{ color: 'var(--home-title)' }}>Расскажи о себе</h3>
+                  <p className="home-step-desc font-light" style={{ color: 'var(--home-step-text)' }}>Укажи интересы, хобби и формат общения</p>
                 </div>
               </div>
 
-              <div className="hidden xl:block absolute xl:left-0 xl:top-[clamp(4.5rem,7.29vw,20rem)] z-0">
-                <svg className="w-[clamp(4.821rem,7.8125vw,21.425rem)] h-[clamp(5.561rem,9.0104vw,24.713rem)]" viewBox="0 0 150 173" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <path d="M60 0L60 95Q60 110 77 110L140 110" stroke="#B9B2B2" strokeWidth="8" strokeLinecap="round" strokeLinejoin="round" fill="none" />
-                  <path d="M145 110L120 80" stroke="#B9B2B2" strokeWidth="8" strokeLinecap="round" fill="none" />
-                  <path d="M145 110L120 140" stroke="#B9B2B2" strokeWidth="8" strokeLinecap="round" fill="none" />
+              <div className="hidden xl:block absolute xl:left-0 z-0" style={{ top: 'var(--home-step-icon-size)' }}>
+                <svg className="home-step-arrow" viewBox="0 0 150 173" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M60 0L60 95Q60 110 77 110L140 110" stroke="var(--home-step-arrow)" strokeWidth="8" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+                  <path d="M145 110L120 80" stroke="var(--home-step-arrow)" strokeWidth="8" strokeLinecap="round" fill="none" />
+                  <path d="M145 110L120 140" stroke="var(--home-step-arrow)" strokeWidth="8" strokeLinecap="round" fill="none" />
                 </svg>
               </div>
 
-              <div className="home-step-item flex flex-row items-center relative z-10 xl:absolute xl:left-[clamp(4.875rem,7.81vw,24rem)] xl:top-[clamp(5.625rem,9vw,28rem)]">
+              <div className="home-step-item flex flex-row items-center relative z-10 xl:absolute" style={{ left: 'var(--home-steps-item-2-left)', top: 'var(--home-steps-item-2-top)' }}>
                 <div className="home-step-icon-wrap flex-shrink-0 mr-4 md:mr-6 mb-0">
-                  <img src={digit2} alt="2" className="home-step-icon w-[clamp(4.5rem,7.29vw,20rem)] h-[clamp(4.5rem,7.29vw,20rem)] object-contain" />
+                  <img src={digit2} alt="2" className="home-step-icon object-contain" style={{ width: 'var(--home-step-icon-size)', height: 'var(--home-step-icon-size)' }} />
                 </div>
                 <div className="home-step-text pt-0 flex flex-col justify-center">
-                  <h3 className="home-step-heading text-[clamp(1.125rem,2.2vw,1.375rem)] lg:text-[clamp(1.5rem,2.08vw,5.25rem)] leading-[1.1] lg:leading-[1] tracking-[0.01em] font-tt-norms font-bold text-[#2A2422]">Получи персональные рекомендации</h3>
-                  <p className="home-step-desc text-[rgba(26,26,26,0.6)] text-[clamp(0.875rem,1.5vw,1rem)] lg:text-[clamp(1.125rem,1.875vw,4.75rem)] leading-[1.25] lg:leading-[1] tracking-[0.04em] lg:tracking-[0.06em] font-light">Мы подберём людей, которые тебе реально подходят</p>
+                  <h3 className="home-step-heading font-tt-norms font-bold" style={{ color: 'var(--home-title)' }}>Получи персональные рекомендации</h3>
+                  <p className="home-step-desc font-light" style={{ color: 'var(--home-step-text)' }}>Мы подберём людей, которые тебе реально подходят</p>
                 </div>
               </div>
 
-              <div className="hidden xl:block absolute xl:left-[clamp(4.875rem,7.81vw,24rem)] xl:top-[calc(clamp(5.625rem,9vw,28rem)+clamp(4.5rem,7.29vw,20rem))] z-0">
-                <svg className="w-[clamp(4.821rem,7.8125vw,21.425rem)] h-[clamp(5.561rem,9.0104vw,24.713rem)]" viewBox="0 0 150 173" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <path d="M60 0L60 95Q60 110 77 110L140 110" stroke="#B9B2B2" strokeWidth="8" strokeLinecap="round" strokeLinejoin="round" fill="none" />
-                  <path d="M145 110L120 80" stroke="#B9B2B2" strokeWidth="8" strokeLinecap="round" fill="none" />
-                  <path d="M145 110L120 140" stroke="#B9B2B2" strokeWidth="8" strokeLinecap="round" fill="none" />
+              <div className="hidden xl:block absolute z-0" style={{ left: 'var(--home-steps-item-2-left)', top: 'calc(var(--home-steps-item-2-top) + var(--home-step-icon-size))' }}>
+                <svg className="home-step-arrow" viewBox="0 0 150 173" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M60 0L60 95Q60 110 77 110L140 110" stroke="var(--home-step-arrow)" strokeWidth="8" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+                  <path d="M145 110L120 80" stroke="var(--home-step-arrow)" strokeWidth="8" strokeLinecap="round" fill="none" />
+                  <path d="M145 110L120 140" stroke="var(--home-step-arrow)" strokeWidth="8" strokeLinecap="round" fill="none" />
                 </svg>
               </div>
 
-              <div className="home-step-item flex flex-row items-center relative z-10 xl:absolute xl:left-[clamp(9.75rem,15.6vw,48rem)] xl:top-[clamp(11.25rem,18vw,55rem)]">
+              <div className="home-step-item flex flex-row items-center relative z-10 xl:absolute" style={{ left: 'var(--home-steps-item-3-left)', top: 'var(--home-steps-item-3-top)' }}>
                 <div className="home-step-icon-wrap flex-shrink-0 mr-4 md:mr-6 mb-0">
-                  <img src={digit3} alt="3" className="home-step-icon w-[clamp(4.5rem,7.29vw,20rem)] h-[clamp(4.5rem,7.29vw,20rem)] object-contain" />
+                  <img src={digit3} alt="3" className="home-step-icon object-contain" style={{ width: 'var(--home-step-icon-size)', height: 'var(--home-step-icon-size)' }} />
                 </div>
                 <div className="home-step-text pt-0 flex flex-col justify-center">
-                  <h3 className="home-step-heading text-[clamp(1.125rem,2.2vw,1.375rem)] lg:text-[clamp(1.5rem,2.08vw,5.25rem)] leading-[1.1] lg:leading-[1] tracking-[0.01em] font-tt-norms font-bold text-[#2A2422]">Выбери тех, кто откликнулся</h3>
-                  <p className="home-step-desc text-[rgba(26,26,26,0.6)] text-[clamp(0.875rem,1.5vw,1rem)] lg:text-[clamp(1.125rem,1.875vw,4.75rem)] leading-[1.25] lg:leading-[1] tracking-[0.04em] lg:tracking-[0.06em] font-light">Просматривай профили и интересы</p>
+                  <h3 className="home-step-heading font-tt-norms font-bold" style={{ color: 'var(--home-title)' }}>Выбери тех, кто откликнулся</h3>
+                  <p className="home-step-desc font-light" style={{ color: 'var(--home-step-text)' }}>Просматривай профили и интересы</p>
                 </div>
               </div>
 
-              <div className="hidden xl:block absolute xl:left-[clamp(9.75rem,15.6vw,48rem)] xl:top-[calc(clamp(11.25rem,18vw,55rem)+clamp(4.5rem,7.29vw,20rem))] z-0">
-                <svg className="w-[clamp(4.821rem,7.8125vw,21.425rem)] h-[clamp(5.561rem,9.0104vw,24.713rem)]" viewBox="0 0 150 173" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <path d="M60 0L60 95Q60 110 77 110L140 110" stroke="#B9B2B2" strokeWidth="8" strokeLinecap="round" strokeLinejoin="round" fill="none" />
-                  <path d="M145 110L120 80" stroke="#B9B2B2" strokeWidth="8" strokeLinecap="round" fill="none" />
-                  <path d="M145 110L120 140" stroke="#B9B2B2" strokeWidth="8" strokeLinecap="round" fill="none" />
+              <div className="hidden xl:block absolute z-0" style={{ left: 'var(--home-steps-item-3-left)', top: 'calc(var(--home-steps-item-3-top) + var(--home-step-icon-size))' }}>
+                <svg className="home-step-arrow" viewBox="0 0 150 173" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M60 0L60 95Q60 110 77 110L140 110" stroke="var(--home-step-arrow)" strokeWidth="8" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+                  <path d="M145 110L120 80" stroke="var(--home-step-arrow)" strokeWidth="8" strokeLinecap="round" fill="none" />
+                  <path d="M145 110L120 140" stroke="var(--home-step-arrow)" strokeWidth="8" strokeLinecap="round" fill="none" />
                 </svg>
               </div>
 
-              <div className="home-step-item flex flex-row items-center relative z-10 xl:absolute xl:left-[clamp(14.625rem,23.4vw,72rem)] xl:top-[clamp(16.875rem,27vw,82rem)]">
+              <div className="home-step-item flex flex-row items-center relative z-10 xl:absolute" style={{ left: 'var(--home-steps-item-4-left)', top: 'var(--home-steps-item-4-top)' }}>
                 <div className="home-step-icon-wrap flex-shrink-0 mr-4 md:mr-6 mb-0">
-                  <img src={digit4} alt="4" className="home-step-icon w-[clamp(4.5rem,7.29vw,20rem)] h-[clamp(4.5rem,7.29vw,20rem)] object-contain" />
+                  <img src={digit4} alt="4" className="home-step-icon object-contain" style={{ width: 'var(--home-step-icon-size)', height: 'var(--home-step-icon-size)' }} />
                 </div>
                 <div className="home-step-text pt-0 flex flex-col justify-center">
-                  <h3 className="home-step-heading text-[clamp(1.125rem,2.2vw,1.375rem)] lg:text-[clamp(1.5rem,2.08vw,5.25rem)] leading-[1.1] lg:leading-[1] tracking-[0.01em] font-tt-norms font-bold text-[#2A2422]">Начни диалог</h3>
-                  <p className="home-step-desc text-[rgba(26,26,26,0.6)] text-[clamp(0.875rem,1.5vw,1rem)] lg:text-[clamp(1.125rem,1.875vw,4.75rem)] leading-[1.25] lg:leading-[1] tracking-[0.04em] lg:tracking-[0.06em] font-light">Пиши первым и находи свою компанию</p>
+                  <h3 className="home-step-heading font-tt-norms font-bold" style={{ color: 'var(--home-title)' }}>Начни диалог</h3>
+                  <p className="home-step-desc font-light" style={{ color: 'var(--home-step-text)' }}>Пиши первым и находи свою компанию</p>
                 </div>
               </div>
             </div>
@@ -225,3 +225,4 @@ function Home() {
 }
 
 export default Home;
+

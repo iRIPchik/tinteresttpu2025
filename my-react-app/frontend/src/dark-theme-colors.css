@@ -1,110 +1,632 @@
+:root {
+  /* Основные базовые стили проекта: светлая тема. */
+  --core-light-image: #999999;
+  --core-light-heading-muted: #D9D9D9;
+  --core-light-text-muted: #BFBFBF;
+  --core-light-button-muted: #B2AD94;
+  --core-light-accent: #C7FF24;
+  --core-light-heading: #2A2422;
+  --core-light-background: #FFF3E9;
+  --core-light-base: #1A1A1A;
+  --core-light-button: #FF6B35;
+  --core-light-border: #BDBDBD;
+  --core-light-profile-hobby-button: rgba(30, 30, 30, 0.8);
+  --core-light-changes: #63230E;
+  --core-light-button-text: #FFFFFF;
+  --core-light-chat-name: #90A5A9;
+
+  /* Основные базовые стили проекта: темная тема. */
+  /* т_хэдер */
+  --core-dark-header: #171717;
+  /* т_заголовки */
+  --core-dark-heading: #E4DED9;
+  /* т_основной */
+  --core-dark-base: #F0F1F5;
+  --core-dark-border: #525252;
+  --core-dark-background: #1C1C1C;
+  --core-dark-field-text: rgba(255, 255, 255, 0.8);
+  --core-dark-changes: #CC1313;
+
+  /* Светлый теплый фон приложения (Header, Home, Registrations, Profile, EditProfile, UserProfile, мобильная оболочка Search, мобильная оболочка Questionnaire). */
+  --theme-light-page-base: #FFFAF5;
+  /* Светлый теплый фон карточных страниц (Search, Sympathies, Profile2, мобильные панели Search). */
+  --theme-light-page-soft: #FFFBF5;
+  /* Основная светлая поверхность для карточек и инпутов (Registrations, контролы Search, Questionnaire, Chats, Notifications, модалки). */
+  --theme-light-surface: #FFFFFF;
+  /* Вторичная светлая поверхность карточек (карточки Search, карточки вариантов Questionnaire, списки результатов поиска). */
+  --theme-light-surface-alt: #FAFAFA;
+  /* Мягкая персиковая поверхность (FAQ, карточки Home, карточки Feed, теплые контентные блоки). */
+  --theme-light-surface-cream: #FFF8F5;
+  /* Светлая поверхность модалок чатов (Chats, действия в чатах). */
+  --theme-light-surface-chat: #FFF9F2;
+  /* Поверхность read-only полей профиля (Profile2, legacy profile fields). */
+  --theme-light-surface-profile-field: #FFF5F2;
+  /* Персиковая вспомогательная поверхность (закрытая иконка FAQ, точки Header/Notifications, теги профиля, навигационные акценты). */
+  --theme-light-peach-100: #FFE9D7;
+  /* Светлый кремовый базовый фон (общий layout, акценты hero-блока, иконка аватара EditProfile). */
+  --theme-light-cream-50: #FFF3E9;
+  /* Основной акцент бренда (уведомления Header, CTA в Home, действия Search, Sympathies, лайки Feed, действия Profile, CTA Questionnaire, действия Chats). */
+  --theme-light-primary: var(--core-light-button);
+  /* Основной hover-цвет (кнопки и интерактивные акцентные контролы на Search, Profile, Questionnaire). */
+  --theme-light-primary-hover: #FF7C4D;
+  /* Усиленный hover для primary (submit в Registrations, submit в Search, save/confirm-действия). */
+  --theme-light-primary-hover-strong: #EA5F2E;
+  /* Мягкий оранжевый акцент (теги Profile2, chips в legacy profile, вторичные теплые кнопки). */
+  --theme-light-primary-soft: #FF7A50;
+  /* Акцент действий в чатах (модалки Chats, кнопки создания/подтверждения чата). */
+  --theme-light-primary-chat: #FF855F;
+  /* Глубокий оранжевый акцент действий (primary-действия Questionnaire, плотные CTA-состояния). */
+  --theme-light-primary-deep: #F4511E;
+  /* Акцент фокуса (focus-ring и выделенные контролы в формах и questionnaire). */
+  --theme-light-accent: var(--core-light-accent);
+  /* Группа "т_заголовки": общий цвет заголовочного текста и ключевых текстовых акцентов в светлой теме (Search: лупа и текст в строке поиска, элемент внутри круга в иконке параметров, заголовок "Поиск", имя/фамилия, ник, описание-параметры кроме числа фото и друзей; Sympathies: имя, фамилия, ник и описание-параметры кроме числа фото и друзей; Questionnaire: заголовок вопроса; Feed: имя/фамилия в карточке; Chats: имя/фамилия в шапке чата и списке пользователей, текст сообщения другого пользователя, дата сообщения и его галочка; Profile: имя/фамилия, заголовок описания, заголовки параметров, заголовок фотографии; EditProfile: иконка поверх фото-аватара; Login: заголовок "Вход"; Registrations: заголовок "Регистрация"; Home: главный оффер, заголовки блоков, FAQ-заголовки, бренд "T-Interest" в header и footer). */
+  --theme-light-text-headings: var(--core-light-heading);
+  /* Базовый основной текст интерфейса в светлой теме для общих текстовых ролей вне группы "т_заголовки". */
+  --theme-light-text-main: var(--core-light-heading);
+  /* Высококонтрастный цвет текста (бренд в Home, кнопки Search, заголовки карточек, текст Questionnaire, заголовки модалок). */
+  --theme-light-text-strong: var(--core-light-base);
+  /* Мягкий темный текст (заголовки модалок Chats, заголовки Profile2, контент legacy profile). */
+  --theme-light-text-soft: #2C2C2C;
+  /* Вторичный текст интерфейса (Profile, Profile2, метаданные, вспомогательные подписи). */
+  --theme-light-text-secondary: #645D59;
+  /* Приглушенный текст (empty/loading в Search, подсказка логина в Registrations, placeholders в Chats, вторичный текст Notifications, счетчики Sympathies). */
+  --theme-light-text-muted: var(--core-light-text-muted);
+  /* Мягкий приглушенный служебный текст (неактивные иконки чата, helper-подписи, деликатные метаданные). */
+  --theme-light-text-muted-soft: #9E9E9E;
+  /* Универсальный тон плейсхолдеров медиа (аватары, fallback-слоты изображений, неактивные плейсхолдеры chat/profile). */
+  --theme-light-image-placeholder: var(--core-light-image);
+  /* Мягкий фон плейсхолдера фото (фото в Search, фото в Sympathies, слоты изображений профиля). */
+  --theme-light-image-placeholder-soft: #EAEAEA;
+  /* Маска/заливка для статистических иконок Search и Sympathies (Search, Sympathies, placeholder svg-иконки). */
+  --theme-light-image-mask: var(--core-light-heading-muted);
+  /* Основная нейтральная рамка (инпуты, карточки questionnaire, мобильные карточки search, общие обводки). */
+  --theme-light-border: var(--core-light-border);
+  /* Мягкая рамка для панелей и полей (popover-окна Profile2, вторичные кнопки chats, карточки профиля). */
+  --theme-light-border-soft: #E0E0E0;
+  /* Рамка карточек и модалок (поисковые инпуты в Chats, модалки чатов, плавающие панели). */
+  --theme-light-border-card: #E5E5E5;
+  /* Акцентный тон рамки (контролы Sympathies, фильтры профиля, теплые outlined-состояния). */
+  --theme-light-border-accent: #EE9750;
+  /* Рамка radio/choice-контролов (фильтры Search). */
+  --theme-light-border-radio: #C2C2C2;
+  /* Мягкая рамка-разделитель (разделители элементов в dropdown Notifications). */
+  --theme-light-border-divider: #F3E7E0;
+  /* Рамка popup-окна уведомлений (внешняя оболочка dropdown Notifications). */
+  --theme-light-border-notification: #ECE0D7;
+  /* Теплый destructive-акцент (действия удаления/изменения в Profile / Profile2, destructive-ссылки профиля). */
+  --theme-light-danger-warm: var(--core-light-changes);
+  /* Цвет ошибок валидации (ошибки Registrations, состояния валидации форм). */
+  --theme-light-danger: #DC2626;
+  /* Яркий alert/destructive-цвет (алерты профиля, удаление фото, destructive-предупреждения). */
+  --theme-light-danger-bright: #FF4B4B;
+  /* Цвет активного сердца (likes/favorites в Chats, состояние лайка в Feed). */
+  --theme-light-heart-active: #FF0000;
+  /* Цвет успеха/онлайна (индикатор онлайна в Chats, success-бейджи). */
+  --theme-light-success: #10B981;
+  /* Нейтральный цвет иконок чата (метаданные списка Chats, инструменты сообщений, мобильные иконки чата). */
+  --theme-light-chat-icon: #707991;
+  /* Теплый служебный акцент чата (иконка отправки, chat chips, upload-плейсхолдеры). */
+  --theme-light-chat-chip: #D8B28B;
+  /* Цвет стрелок шагов Home (стрелки таймлайна Home). */
+  --theme-light-home-arrow: #B9B2B2;
+  /* Полупрозрачный основной текст (ответы FAQ, note в Registrations, helper-текст профиля, описания questionnaire). */
+  --theme-light-text-body: rgba(26, 26, 26, 0.8);
+  /* Тон caption-текста (описания шагов Home, вспомогательные подписи, приглушенный текст). */
+  --theme-light-text-caption: rgba(26, 26, 26, 0.6);
+  /* Тон placeholder/disabled-текста (инпуты Registrations, подсказки EditProfile, плейсхолдеры Search/Questionnaire). */
+  --theme-light-text-placeholder: rgba(26, 26, 26, 0.5);
+  /* Приглушенный тон иконок и обводок (иконка Search, вспомогательные иконки Home/Search). */
+  --theme-light-text-icon: rgba(42, 36, 34, 0.5);
+  /* Приглушенный тон текста figma-кнопок (legacy-контролы, унаследованные из figma, subdued-состояния кнопок). */
+  --theme-light-button-muted: var(--core-light-button-muted);
+  /* Полупрозрачный текст хобби/тегов (Profile, Profile2, hobby chips из questionnaire). */
+  --theme-light-profile-hobby-button: var(--core-light-profile-hobby-button);
+  /* Светлый overlay модалок (модалка Registrations, подложки image/modal, глобальные overlay). */
+  --theme-light-overlay-modal: rgba(0, 0, 0, 0.4);
+  /* Теплая тень карточек (карточки Home, теплые поверхности FAQ/Home, карточки swiper). */
+  --theme-light-shadow-warm: rgba(42, 36, 34, 0.25);
+  /* Активная поверхность поиска/фильтров (активная кнопка фильтра Search, hover у load-more, теплые активные панели). */
+  --theme-light-surface-search-active: #FFF7ED;
+  /* Нейтральная приподнятая поверхность панелей (карточки Profile2, панели legacy profile, confirmation popovers). */
+  --theme-light-surface-panel: #FCFCFC;
+  /* Текст полей на read-only панелях (инпуты Profile2, значения полей legacy profile). */
+  --theme-light-text-field: #333333;
+  /* Цвет destructive-действий профиля (outlined logout/cancel в Profile2, destructive-ссылки). */
+  --theme-light-danger-profile: #C84630;
+  /* Hover-цвет destructive-действий профиля (destructive hover-состояния в Profile2). */
+  --theme-light-danger-profile-hover: #A03020;
+  /* Усиленный destructive-цвет профиля (кнопки confirm logout/delete в Profile2). */
+  --theme-light-danger-profile-strong: #9B2602;
+  /* Усиленный hover-цвет destructive-действий профиля (hover confirm destructive-состояний в Profile2). */
+  --theme-light-danger-profile-strong-hover: #7A1E01;
+  /* Глубокий destructive-тон профиля (danger-текст и действия в legacy profile). */
+  --theme-light-danger-deep: #671F05;
+  /* Цвет тени popup-окон (мобильное меню Header, модалка Registrations, popover-окна Search/Profile). */
+  --theme-light-shadow-popup: rgba(0, 0, 0, 0.15);
+
+  /* Темный фон приложения (Header, Home, Registrations, Profile, EditProfile, UserProfile, мобильная оболочка Search, мобильная оболочка Questionnaire). */
+  --theme-dark-page-base: var(--core-dark-background);
+  /* Темный фон карточных страниц (Search, Sympathies, Profile2, мобильные панели Search). */
+  --theme-dark-page-soft: var(--core-dark-background);
+  /* Основная темная поверхность для карточек и инпутов (Registrations, контролы Search, Questionnaire, Chats, Notifications, модалки). */
+  --theme-dark-surface: var(--core-dark-header);
+  /* Вторичная темная поверхность карточек (карточки Search, карточки вариантов Questionnaire, списки результатов поиска). */
+  --theme-dark-surface-alt: var(--core-dark-header);
+  /* Мягкая теплая темная поверхность (FAQ, карточки Home, карточки Feed, теплые контентные блоки). */
+  --theme-dark-surface-cream: var(--core-dark-background);
+  /* Темная поверхность модалок чатов (Chats, действия в чатах). */
+  --theme-dark-surface-chat: var(--core-dark-header);
+  /* Темная поверхность read-only полей профиля (Profile2, legacy profile fields). */
+  --theme-dark-surface-profile-field: var(--core-dark-header);
+  /* Теплая темная вспомогательная поверхность (закрытая иконка FAQ, точки Header/Notifications, теги профиля, навигационные акценты). */
+  --theme-dark-peach-100: #2A2A2A;
+  /* Темный кремовый компаньон базового фона (глобальный dark layout, акценты hero-блока, текстовые пары). */
+  --theme-dark-cream-50: #252525;
+  /* Основной акцент бренда в dark theme (уведомления Header, CTA в Home, действия Search, Sympathies, лайки Feed, действия Profile, CTA Questionnaire, действия Chats). */
+  --theme-dark-primary: #FF6B35;
+  /* Основной hover в dark theme (кнопки и интерактивные акцентные контролы на Search, Profile, Questionnaire). */
+  --theme-dark-primary-hover: #FF7C4D;
+  /* Усиленный hover для primary в dark theme (submit в Registrations, submit в Search, save/confirm-действия). */
+  --theme-dark-primary-hover-strong: #E55A2B;
+  /* Мягкий оранжевый акцент в dark theme (теги Profile2, chips в legacy profile, вторичные теплые кнопки). */
+  --theme-dark-primary-soft: #FF7A50;
+  /* Акцент действий в чатах для dark theme (модалки Chats, кнопки создания/подтверждения чата). */
+  --theme-dark-primary-chat: #FF855F;
+  /* Глубокий оранжевый акцент действий в dark theme (primary-действия Questionnaire, плотные CTA-состояния). */
+  --theme-dark-primary-deep: #F4511E;
+  /* Акцент фокуса в dark theme (focus-ring и выделенные контролы в формах и questionnaire). */
+  --theme-dark-accent: var(--core-light-accent);
+  /* Группа "т_заголовки": общий цвет заголовочного текста и ключевых текстовых акцентов в dark theme (Search: лупа и текст в строке поиска, элемент внутри круга в иконке параметров, заголовок "Поиск", имя/фамилия, ник, описание-параметры кроме числа фото и друзей; Sympathies: имя, фамилия, ник и описание-параметры кроме числа фото и друзей; Questionnaire: заголовок вопроса; Feed: имя/фамилия в карточке; Chats: имя/фамилия в шапке чата и списке пользователей, текст сообщения другого пользователя, дата сообщения и его галочка; Profile: имя/фамилия, заголовок описания, заголовки параметров, заголовок фотографии; EditProfile: иконка поверх фото-аватара; Login: заголовок "Вход"; Registrations: заголовок "Регистрация"; Home: главный оффер, заголовки блоков, FAQ-заголовки, бренд "T-Interest" в header и footer). */
+  --theme-dark-text-headings: var(--core-dark-heading);
+  /* Базовый основной текст интерфейса в dark theme для общих текстовых ролей вне группы "т_заголовки". */
+  --theme-dark-text-main: var(--core-dark-base);
+  /* Высококонтрастный текст в dark theme (бренд в Home, кнопки Search, заголовки карточек, текст Questionnaire, заголовки модалок). */
+  --theme-dark-text-strong: var(--core-dark-base);
+  /* Мягкий читаемый темный текст в dark theme (заголовки модалок Chats, заголовки Profile2, контент legacy profile). */
+  --theme-dark-text-soft: var(--core-dark-heading);
+  /* Вторичный текст интерфейса в dark theme (Profile, Profile2, метаданные, вспомогательные подписи). */
+  --theme-dark-text-secondary: #BFBFBF;
+  /* Приглушенный текст в dark theme (empty/loading в Search, подсказка логина в Registrations, placeholders в Chats, вторичный текст Notifications, счетчики Sympathies). */
+  --theme-dark-text-muted: #BFBFBF;
+  /* Мягкий приглушенный служебный текст в dark theme (неактивные иконки чата, helper-подписи, деликатные метаданные). */
+  --theme-dark-text-muted-soft: #8C8480;
+  /* Темный универсальный тон плейсхолдеров медиа (аватары, fallback-слоты изображений, неактивные плейсхолдеры chat/profile). */
+  --theme-dark-image-placeholder: #666666;
+  /* Темный мягкий фон плейсхолдера фото (фото в Search, фото в Sympathies, слоты изображений профиля). */
+  --theme-dark-image-placeholder-soft: #444444;
+  /* Темная маска/заливка для статистических иконок Search и Sympathies (Search, Sympathies, placeholder svg-иконки). */
+  --theme-dark-image-mask: #777777;
+  /* Основная темная рамка (инпуты, карточки questionnaire, мобильные карточки search, общие обводки). */
+  --theme-dark-border: var(--core-dark-border);
+  /* Мягкая темная рамка для панелей и полей (popover-окна Profile2, вторичные кнопки chats, карточки профиля). */
+  --theme-dark-border-soft: #4A4440;
+  /* Темная рамка карточек и модалок (поисковые инпуты в Chats, модалки чатов, плавающие панели). */
+  --theme-dark-border-card: #4A4440;
+  /* Темный акцентный тон рамки (контролы Sympathies, фильтры профиля, теплые outlined-состояния). */
+  --theme-dark-border-accent: #FF6B35;
+  /* Темная рамка radio/choice-контролов (фильтры Search). */
+  --theme-dark-border-radio: #6B625C;
+  /* Темная рамка-разделитель (разделители элементов в dropdown Notifications). */
+  --theme-dark-border-divider: #4A3F39;
+  /* Темная рамка popup-окна уведомлений (внешняя оболочка dropdown Notifications). */
+  --theme-dark-border-notification: #4C4039;
+  /* Теплый destructive-акцент в dark theme (действия удаления/изменения в Profile / Profile2, destructive-ссылки профиля). */
+  --theme-dark-danger-warm: var(--core-dark-changes);
+  /* Цвет ошибок валидации в dark theme (ошибки Registrations, состояния валидации форм). */
+  --theme-dark-danger: #FF5A5A;
+  /* Яркий alert/destructive-цвет в dark theme (алерты профиля, удаление фото, destructive-предупреждения). */
+  --theme-dark-danger-bright: #FF6A6A;
+  /* Цвет активного сердца в dark theme (likes/favorites в Chats, состояние лайка в Feed). */
+  --theme-dark-heart-active: #FF5A5A;
+  /* Цвет успеха/онлайна в dark theme (индикатор онлайна в Chats, success-бейджи). */
+  --theme-dark-success: #78E378;
+  /* Нейтральный цвет иконок чата в dark theme (метаданные списка Chats, инструменты сообщений, мобильные иконки чата). */
+  --theme-dark-chat-icon: #90A5A9;
+  /* Теплый служебный акцент чата в dark theme (иконка отправки, chat chips, upload-плейсхолдеры). */
+  --theme-dark-chat-chip: #232323;
+  /* Цвет стрелок шагов Home в dark theme (стрелки таймлайна Home). */
+  --theme-dark-home-arrow: #8C8480;
+  /* Полупрозрачный основной текст в dark theme (ответы FAQ, note в Registrations, helper-текст профиля, описания questionnaire). */
+  --theme-dark-text-body: rgba(255, 243, 233, 0.8);
+  /* Тон caption-текста в dark theme (описания шагов Home, вспомогательные подписи, приглушенный текст). */
+  --theme-dark-text-caption: rgba(255, 243, 233, 0.7);
+  /* Тон placeholder/disabled-текста в dark theme (инпуты Registrations, подсказки EditProfile, плейсхолдеры Search/Questionnaire). */
+  --theme-dark-text-placeholder: rgba(255, 243, 233, 0.5);
+  /* Приглушенный тон иконок и обводок в dark theme (иконка Search, вспомогательные иконки Home/Search). */
+  --theme-dark-text-icon: rgba(255, 243, 233, 0.65);
+  /* Приглушенный тон текста figma-кнопок в dark theme (legacy-контролы, унаследованные из figma, subdued-состояния кнопок). */
+  --theme-dark-button-muted: #C2B8A5;
+  /* Полупрозрачный текст хобби/тегов в dark theme (Profile, Profile2, hobby chips из questionnaire). */
+  --theme-dark-profile-hobby-button: rgba(255, 243, 233, 0.8);
+  /* Темный overlay модалок (модалка Registrations, подложки image/modal, глобальные overlay). */
+  --theme-dark-overlay-modal: rgba(0, 0, 0, 0.7);
+  /* Теплая тень карточек в dark theme (карточки Home, теплые поверхности FAQ/Home, карточки swiper). */
+  --theme-dark-shadow-warm: rgba(0, 0, 0, 0.35);
+  /* Активная поверхность поиска/фильтров в dark theme (активная кнопка фильтра Search, hover у load-more, теплые активные панели). */
+  --theme-dark-surface-search-active: #3A302A;
+  /* Нейтральная приподнятая поверхность панелей в dark theme (карточки Profile2, панели legacy profile, confirmation popovers). */
+  --theme-dark-surface-panel: #2B2623;
+  /* Текст полей на read-only панелях в dark theme (инпуты Profile2, значения полей legacy profile). */
+  --theme-dark-text-field: var(--core-dark-field-text);
+  /* Цвет destructive-действий профиля в dark theme (outlined logout/cancel в Profile2, destructive-ссылки). */
+  --theme-dark-danger-profile: #FF7D57;
+  /* Hover-цвет destructive-действий профиля в dark theme (destructive hover-состояния в Profile2). */
+  --theme-dark-danger-profile-hover: #FF936E;
+  /* Усиленный destructive-цвет профиля в dark theme (кнопки confirm logout/delete в Profile2). */
+  --theme-dark-danger-profile-strong: #FF6B35;
+  /* Усиленный hover-цвет destructive-действий профиля в dark theme (hover confirm destructive-состояний в Profile2). */
+  --theme-dark-danger-profile-strong-hover: #E55A2B;
+  /* Глубокий destructive-тон профиля в dark theme (danger-текст и действия в legacy profile). */
+  --theme-dark-danger-deep: #FF8A63;
+  /* Цвет тени popup-окон в dark theme (мобильное меню Header, модалка Registrations, popover-окна Search/Profile). */
+  --theme-dark-shadow-popup: rgba(0, 0, 0, 0.4);
+}
+
 html[data-theme='dark'] {
-  /* Глобальный цвет заголовков для Header, Profile, Search, Feed, Sympathies и общей типографики в темной теме. */
-  --figma-heading: #FFF3E9;
-  /* Глобальный фон приложения для всех страниц в темном режиме. */
-  --figma-background: #1A1A1A;
-  /* Основной насыщенный цвет текста для общих компонентов в темной теме. */
-  --figma-base: #FFF3E9;
-  /* Общий темный цвет границ для карточек, инпутов и оболочек на экранах profile/auth/questionnaire. */
-  --figma-border: #393939;
-  /* Акцентный цвет для важных изменений состояния и активных действий по всему проекту. */
-  --figma-changes: #FF6B35;
-  /* Приглушенный цвет вспомогательного текста в темной теме. */
-  --figma-text-muted: #BDBDBD;
-  /* Мягкий приглушенный цвет заголовков и счетчиков в темной теме. */
-  --figma-heading-muted: #D9D9D9;
-  /* Цвет заглушек изображений и неактивных визуальных элементов. */
-  --figma-image: #666666;
+  /* Глобальные figma/base-токены проекта в dark theme. */
+  --figma-image: var(--theme-dark-image-placeholder);
+  --figma-heading-muted: var(--theme-dark-image-mask);
+  --figma-text-muted: var(--theme-dark-text-muted);
+  --figma-button-muted: var(--theme-dark-button-muted);
+  --figma-accent: var(--theme-dark-accent);
+  --figma-heading: var(--theme-dark-text-main);
+  --figma-background: var(--theme-dark-page-base);
+  --figma-base: var(--theme-dark-text-strong);
+  --figma-button: var(--theme-dark-primary);
+  --figma-border: var(--theme-dark-border);
+  --figma-profile-hobby-button: var(--theme-dark-profile-hobby-button);
+  --figma-changes: var(--theme-dark-danger-warm);
 
-  /* Теплая темная персиковая поверхность для мягких блоков и карточек, связанных с profile/search. */
-  --color-peach-100: #3A2A1F;
-  /* Более глубокая теплая поверхность для вторичных темных фонов и навигационных зон. */
-  --color-cream-50: #2A2422;
+  /* Базовые semantic color tokens проекта в dark theme. */
+  --color-peach-100: var(--theme-dark-peach-100);
+  --color-cream-50: var(--theme-dark-cream-50);
+  --color-primary: var(--theme-dark-primary);
+  --color-primary-hover: var(--theme-dark-primary-hover);
+  --color-accent: var(--theme-dark-accent);
+  --color-surface: var(--theme-dark-surface);
+  --color-surface-soft: var(--theme-dark-surface-alt);
+  --color-bg: var(--theme-dark-page-base);
+  --color-bg-warm: var(--theme-dark-page-base);
+  --color-text-headings: var(--theme-dark-text-headings);
+  --color-text-main: var(--theme-dark-text-main);
+  --color-text-strong: var(--theme-dark-text-strong);
+  --color-border: var(--theme-dark-border);
+  --color-border-accent: var(--theme-dark-border-accent);
+  --color-image: var(--theme-dark-image-placeholder);
+  --color-text-muted: var(--theme-dark-text-muted);
+  --color-heading-muted: var(--theme-dark-image-mask);
+  --color-button-muted: var(--theme-dark-text-secondary);
+  --color-changes: var(--theme-dark-danger-warm);
 
-  /* Основная приподнятая поверхность карточек для dark Profile, Footer, модалок и shell-компонентов. */
-  --color-surface: #36302C;
-  /* Более мягкая вложенная поверхность для табов, nav-контейнеров и внутренних панелей в темной теме. */
-  --color-surface-soft: #2A2422;
-  /* Базовый токен фонового цвета приложения для всех страниц в темной теме. */
-  --color-bg: #1A1A1A;
-  /* Теплый фоновый токен для page-wrapper'ов вроде Profile и Questionnaire в темной теме. */
-  --color-bg-warm: #1A1A1A;
-  /* Hover-цвет для primary CTA-кнопок в auth/profile/questionnaire flow. */
-  --color-primary-hover: #FF8A50;
-  /* Акцентный цвет границы для выделенных контролов и активных состояний в темной теме. */
-  --color-border-accent: #FF6B35;
-  /* Основной читаемый цвет текста для всего контента в темной теме. */
-  --color-text-main: #FFF3E9;
-  /* Усиленный читаемый цвет текста для заголовков и акцентных значений в темной теме. */
-  --color-text-strong: #FFF3E9;
+  /* Общие page-specific токены, чтобы темная палитра менялась из этого файла. */
+  --header-shell-bg: var(--theme-dark-page-base);
+  --header-bg: var(--core-dark-header);
+  --header-panel-bg: var(--core-dark-header);
+  --header-text: var(--theme-dark-text-main);
+  --header-fill: var(--core-dark-header);
+  --footer-fill: var(--core-dark-header);
+  --search-page-bg: var(--theme-dark-page-soft);
+  --search-card-bg: var(--theme-dark-surface-alt);
+  --search-photo-bg: var(--theme-dark-image-placeholder-soft);
+  --search-muted: var(--theme-dark-text-muted);
+  --search-icon-muted: var(--theme-dark-text-headings);
+  --search-filter-border: var(--theme-dark-primary);
+  --search-filter-bg: var(--header-bg);
+  --search-filter-bg-active: var(--header-bg);
+  --search-filter-icon: var(--theme-dark-text-headings);
+  --search-input-text: var(--theme-dark-text-headings);
+  --search-filter-menu-text-color: var(--theme-dark-text-headings);
+  --search-card-name: var(--theme-dark-text-headings);
+  --search-card-username: var(--theme-dark-text-headings);
+  --search-card-details: var(--theme-dark-text-headings);
+  --search-card-stats-text: var(--theme-dark-text-main);
+  --search-filter-radio: var(--theme-dark-border-radio);
+  --search-bar-bg: var(--header-bg);
+  --search-bar-border: var(--theme-dark-border);
+  --search-filter-menu-bg: var(--header-bg);
+  --search-filter-menu-border: var(--theme-dark-border);
+  --search-show-more-bg: var(--theme-dark-surface);
+  --search-show-more-text: var(--theme-dark-text-strong);
+  --search-card-photo-stroke: var(--theme-dark-border);
+  --search-card-stroke-start: rgba(42, 42, 42, 0);
+  --search-card-stroke-end: rgba(42, 42, 42, 0.2);
+  --card-swiper-bg: #1C1C1C;
+  --card-swiper-card-bg: #414141;
+  --card-swiper-text: #F0F1F5;
+  --feed-page-bg: var(--theme-dark-page-base);
+  --feed-card-bg: var(--header-bg);
+  --feed-side-film-rgb: 96, 96, 96;
+  --feed-side-film-opacity: 0.5;
+  --feed-card-stroke-start: rgba(255, 255, 255, 0.2);
+  --feed-card-stroke-mid: rgba(42, 42, 42, 1);
+  --feed-card-stroke-end: rgba(255, 255, 255, 0.2);
+  --feed-card-meta-text: var(--theme-dark-text-main);
+  --feed-card-bio-text: var(--theme-dark-text-main);
+  --feed-interest-border: var(--theme-dark-border);
+  --feed-interest-text: var(--theme-dark-primary);
+  --feed-interest-bg: var(--header-bg);
+  --search-submit-hover: var(--theme-dark-primary-hover-strong);
 
-  /* Цвет заголовка блока фотографий на странице EditProfile. */
-  --dark-edit-profile-photos-title: #FFFFFF;
+  --registration-page-bg: var(--theme-dark-page-base);
+  --registration-input-bg: var(--theme-dark-surface);
+  --registration-modal-bg: var(--theme-dark-surface);
+  --registration-note: var(--theme-dark-text-body);
+  --registration-placeholder: var(--theme-dark-text-placeholder);
+  --registration-error: var(--theme-dark-danger);
+  --registration-button-text: var(--theme-dark-text-strong);
+  --registration-login-muted: var(--theme-dark-text-muted);
+  --registration-modal-overlay: var(--theme-dark-overlay-modal);
+  --registration-title-text: var(--login-title-text);
+  --registration-label-text: var(--login-label-text);
+  --registration-link-text: var(--login-link-text);
+  --registration-input-border: var(--login-input-border);
+  --registration-input-text: var(--login-input-text);
+  --registration-input-icon: var(--login-input-icon);
+  --registration-input-focus: var(--login-input-focus);
+  --registration-submit-bg: var(--login-submit-bg);
+  --registration-submit-hover: var(--login-submit-hover);
 
-  /* Цвет неактивной дорожки переключателя на страницах Profile/EditProfile/UserProfile. */
-  --dark-profile-switch-track-off: rgba(255, 243, 233, 0.25);
-  /* Цвет ползунка переключателя на страницах Profile/EditProfile/UserProfile. */
+  --login-page-bg: var(--theme-dark-page-base);
+  --login-title-text: var(--theme-dark-text-headings);
+  --login-label-text: var(--theme-dark-text-main);
+  --login-link-text: var(--theme-dark-primary);
+  --login-input-bg: var(--theme-dark-surface);
+  --login-input-border: var(--theme-dark-border);
+  --login-input-text: var(--theme-dark-text-main);
+  --login-input-placeholder: rgba(255, 255, 255, 0.8);
+  --login-input-icon: rgba(255, 255, 255, 0.8);
+  --login-input-focus: var(--theme-dark-primary);
+  --login-error: var(--theme-dark-danger);
+  --login-submit-bg: var(--theme-dark-primary);
+  --login-submit-hover: var(--theme-dark-primary-hover-strong);
+  --login-submit-text: #FFFFFF;
+  --login-register-text: rgba(255, 255, 255, 0.8);
+
+  --faq-page-bg: #1C1C1C;
+  --faq-title-text: var(--theme-dark-text-headings);
+  --faq-icon-text: var(--theme-dark-text-headings);
+  --faq-open-bg: var(--theme-dark-primary);
+  --faq-closed-bg: #414141;
+  --faq-answer-text: rgba(240, 241, 245, 0.8);
+  --faq-answer-bg: transparent;
+  --faq-icon-open-foreground: #FFFAF5;
+  --faq-icon-closed-foreground: var(--theme-dark-text-headings);
+
+  --home-accent: var(--theme-dark-primary);
+  --home-accent-hover: var(--theme-dark-primary-hover-strong);
+  --home-title: var(--theme-dark-text-headings);
+  --home-copy-text: var(--theme-dark-text-main);
+  --home-card-bg: #1C1C1C;
+  --home-offer-card-bg: transparent;
+  --home-card-border: var(--theme-dark-primary);
+  --home-step-text: rgba(240, 241, 245, 0.8);
+  --home-step-arrow: #525252;
+  --home-card-shadow: rgba(0, 0, 0, 0.35);
+  --home-cta-text: #FFFAF5;
+  --home-page-bg: #1C1C1C;
+
+  --notification-bg: var(--theme-dark-surface);
+  --notification-border: var(--theme-dark-border-notification);
+  --notification-divider: var(--theme-dark-border-divider);
+  --notification-title: var(--theme-dark-text-headings);
+  --notification-muted: var(--theme-dark-text-muted);
+  --notification-dot-border: var(--theme-dark-peach-100);
+
+  --chat-icon-muted: var(--theme-dark-chat-icon);
+  --chat-online: var(--theme-dark-success);
+  --chat-chip: var(--theme-dark-chat-chip);
+  --chat-modal-bg: var(--theme-dark-surface-chat);
+  --chat-modal-title: var(--theme-dark-text-soft);
+  --chat-modal-input-border: var(--theme-dark-border-card);
+  --chat-modal-placeholder: var(--theme-dark-text-muted);
+  --chat-modal-button: var(--theme-dark-primary-chat);
+  --chat-modal-secondary-border: var(--theme-dark-border-soft);
+  --chat-modal-secondary-text: var(--theme-dark-text-soft);
+  --chat-heart-active: var(--theme-dark-heart-active);
+  --chat-heart-inactive: var(--theme-dark-text-muted-soft);
+  --chat-name-text: var(--theme-dark-text-headings);
+  --chat-incoming-text: var(--theme-dark-text-headings);
+  --chat-incoming-meta: var(--theme-dark-text-headings);
+  --chat-sidebar-bg: #171717;
+  --chat-sidebar-border: #525252;
+  --chat-sidebar-header-bg: #171717;
+  --chat-sidebar-search-bg: #232323;
+  --chat-sidebar-search-text: #90A5A9;
+  --chat-sidebar-search-foreground: #E4DED9;
+  --chat-sidebar-search-focus-bg: #232323;
+  --chat-sidebar-search-focus-border: #525252;
+  --chat-sidebar-search-focus-ring: rgba(82, 82, 82, 0.2);
+  --chat-sidebar-name: #E4DED9;
+  --chat-sidebar-sender: #90A5A9;
+  --chat-sidebar-preview: rgba(255, 255, 255, 0.8);
+  --chat-sidebar-time: rgba(255, 255, 255, 0.8);
+  --chat-sidebar-item-hover: #232323;
+  --chat-sidebar-item-active: #232323;
+  --chat-unread-badge-bg: #FF6B35;
+  --chat-unread-badge-text: #FFFFFF;
+  --chat-main-surface: #171717;
+  --chat-main-border: #525252;
+  --chat-main-header-bg: #171717;
+  --chat-main-header-border: transparent;
+  --chat-header-action: rgba(255, 255, 255, 0.8);
+  --chat-header-action-hover: rgba(255, 255, 255, 0.8);
+  --chat-main-header-name: #E4DED9;
+  --chat-main-header-status: #F0F1F5;
+  --chat-inline-search-bg: #232323;
+  --chat-inline-search-border: #232323;
+  --chat-inline-search-text: #E4DED9;
+  --chat-inline-search-icon: #E4DED9;
+  --chat-inline-search-meta: #E4DED9;
+  --chat-date-chip-bg: #171717;
+  --chat-date-chip-text: rgba(255, 255, 255, 0.8);
+  --chat-bubble-outgoing-bg: rgba(255, 107, 53, 0.8);
+  --chat-bubble-outgoing-text: #F0F1F5;
+  --chat-bubble-outgoing-meta: #F0F1F5;
+  --chat-bubble-incoming-bg: #414141;
+  --chat-history-bg: #232323;
+  --chat-media-divider: #525252;
+  --chat-media-overlay-bg: rgba(82, 82, 82, 0.55);
+  --chat-media-shutter-bg: linear-gradient(to top, rgba(82, 82, 82, 0.82) 0%, rgba(82, 82, 82, 0.22) 58%, rgba(82, 82, 82, 0) 100%);
+  --chat-lightbox-arrow-bg: #171717;
+  --chat-lightbox-arrow-fg: #E4DED9;
+  --chat-scroll-button-bg: #171717;
+  --chat-scroll-button-border: #171717;
+  --chat-scroll-button-fg: #E4DED9;
+  --chat-scroll-button-hover-fg: #E4DED9;
+  --chat-bottom-area-bg: transparent;
+  --chat-input-container-bg: #171717;
+  --chat-input-wrapper-bg: #171717;
+  --chat-input-text: #F0F1F5;
+  --chat-input-placeholder: #F0F1F5;
+  --chat-input-icon: #F0F1F5;
+  --chat-input-send: #FF6B35;
+  --chat-previews-bg: transparent;
+  --chat-bottom-area-shadow: none;
+  --chat-bottom-area-border: none;
+  --chat-emoji-picker-bg: #171717;
+  --chat-emoji-picker-border: #525252;
+  --chat-emoji-picker-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.45);
+
+  --profile-legacy-page-bg: var(--theme-dark-page-soft);
+  --profile-legacy-panel-bg: var(--theme-dark-surface-panel);
+  --profile-legacy-panel-border: var(--theme-dark-border-soft);
+  --profile-legacy-field-bg: var(--theme-dark-surface-profile-field);
+  --profile-legacy-field-text: var(--theme-dark-text-field);
+  --profile-legacy-title: var(--theme-dark-text-headings);
+  --profile-legacy-danger: var(--theme-dark-danger-profile);
+  --profile-legacy-danger-hover: var(--theme-dark-danger-profile-hover);
+  --profile-legacy-danger-strong: var(--theme-dark-danger-profile-strong);
+  --profile-legacy-danger-strong-hover: var(--theme-dark-danger-profile-strong-hover);
+  --profile-legacy-chip-bg: var(--theme-dark-primary-soft);
+  --profile-legacy-chip-text: var(--theme-dark-text-strong);
+  --card-swiper-title: var(--theme-dark-text-headings);
+  --header-mobile-link: var(--theme-dark-text-headings);
+  --edit-profile-avatar-icon: var(--theme-dark-text-headings);
+  --edit-profile-page-bg: #1C1C1C;
+  --edit-profile-avatar-frame: #525252;
+  --edit-profile-avatar-overlay: rgba(23, 23, 23, 0.72);
+  --edit-profile-menu-bg: #171717;
+  --edit-profile-menu-border: #525252;
+  --edit-profile-menu-text: #F0F1F5;
+  --edit-profile-menu-hover: rgba(255, 107, 53, 0.14);
+  --edit-profile-menu-danger: #CC1313;
+  --edit-profile-menu-danger-hover: rgba(204, 19, 19, 0.18);
+  --edit-profile-menu-separator: #525252;
+  --edit-profile-value-text: #F0F1F5;
+  --edit-profile-secondary-text: rgba(240, 241, 245, 0.8);
+  --edit-profile-label-text: #E4DED9;
+  --edit-profile-placeholder-text: rgba(240, 241, 245, 0.5);
+  --edit-profile-dropdown-bg: #171717;
+  --edit-profile-dropdown-border: #525252;
+  --edit-profile-dropdown-hover: rgba(255, 107, 53, 0.14);
+  --edit-profile-section-title: #E4DED9;
+  --edit-profile-upload-bg: rgba(255, 107, 53, 0.8);
+  --edit-profile-upload-bg-hover: rgba(255, 107, 53, 0.95);
+  --edit-profile-upload-text: #FFFAF5;
+  --edit-profile-photo-delete-bg: rgba(23, 23, 23, 0.88);
+  --edit-profile-photo-delete-bg-hover: #262626;
+  --edit-profile-photo-delete-icon: #CC1313;
+  --edit-profile-photo-selected-border: #FF6B35;
+  --edit-profile-modal-backdrop: rgba(0, 0, 0, 0.8);
+  --edit-profile-modal-close: #F0F1F5;
+  --edit-profile-modal-close-hover: #E4DED9;
+  --edit-profile-save-bg: #FF6B35;
+  --edit-profile-save-text: #FFFAF5;
+  --edit-profile-save-hover: #E55A2B;
+  --sympathies-card-text: var(--theme-dark-text-headings);
+  --home-brand-text: var(--theme-dark-text-headings);
+
+  /* Dark override для заголовка секции фотографий (EditProfile). */
+  --dark-edit-profile-photos-title: var(--theme-dark-text-headings);
+  /* Dark override для трека выключенного переключателя (Profile, EditProfile, toggles в questionnaire/profile). */
+  --dark-profile-switch-track-off: rgba(82, 82, 82, 0.7);
+  /* Dark override для ползунка переключателя (Profile, EditProfile, toggles в questionnaire/profile). */
   --dark-profile-switch-thumb: rgba(255, 243, 233, 0.9);
-  /* Цвет активной дорожки переключателя на страницах Profile/EditProfile/UserProfile. */
+  /* Dark override для трека активного переключателя (Profile, EditProfile, toggles в questionnaire/profile). */
   --dark-profile-switch-track-on: rgba(255, 107, 53, 0.85);
-  /* Вторичный цвет текста для описаний, мета-данных, инпутов и вспомогательных строк на страницах Profile/EditProfile/UserProfile. */
-  --dark-profile-muted-text: rgba(255, 243, 233, 0.8);
-  /* Цвет placeholder-текста для textarea и подсказок инпутов на странице EditProfile. */
-  --dark-profile-placeholder-text: rgba(255, 243, 233, 0.5);
-  /* Фон рамки аватара под контролами редактирования фото на странице EditProfile. */
-  --dark-profile-avatar-frame: #393939;
-  /* Темная overlay-подложка над действиями с аватаром на странице EditProfile. */
+  /* Dark override для приглушенного текста профиля (Profile, EditProfile, UserProfile). */
+  --dark-profile-muted-text: var(--theme-dark-text-main);
+  /* Dark override для плейсхолдеров профиля (EditProfile, формы Profile). */
+  --dark-profile-placeholder-text: rgba(240, 241, 245, 0.5);
+  /* Dark override для рамки аватара (Profile, EditProfile, UserProfile). */
+  --dark-profile-avatar-frame: #525252;
+  /* Dark override для overlay-пленки аватара (EditProfile, modal/media-состояния UserProfile). */
   --dark-profile-avatar-overlay: rgba(26, 26, 26, 0.65);
-  /* Hover-фон кнопки сохранения на странице EditProfile. */
-  --dark-profile-save-button-hover: #E55A2B;
-  /* Цвет backdrop-подложки модалки выхода на профильных страницах. */
+  /* Dark override для hover-состояния кнопки сохранения (EditProfile, сценарии редактирования профиля). */
+  --dark-profile-save-button-hover: #FF6B35;
+  /* Dark override для backdrop профиля и image-модалок (EditProfile, modal-сценарии Profile). */
   --dark-profile-modal-backdrop: rgba(0, 0, 0, 0.7);
-  /* Конечный цвет fade-out градиента у обрезанного about-текста на страницах Profile/UserProfile. */
+  /* Dark override для конечной точки fade-градиента текста about (UserProfile, длинные блоки описания в Profile). */
   --dark-profile-about-fade-end: #171717;
-  /* Цвет about-текста в мобильной версии страницы UserProfile. */
+  /* Dark override для цвета текста about (UserProfile). */
   --dark-user-profile-about-text: rgba(255, 255, 255, 0.8);
-
-  /* Цвет подсказки анкеты на desktop/tablet странице NewQuestionnaire. */
+  /* Dark override для вспомогательного текста questionnaire (Questionnaire). */
   --dark-questionnaire-hint: rgba(255, 243, 233, 0.7);
-  /* Цвет подсказки анкеты на mobile странице NewQuestionnaire. */
+  /* Dark override для вспомогательного текста questionnaire на мобильных (Questionnaire mobile). */
   --dark-questionnaire-hint-mobile: rgba(255, 243, 233, 0.8);
-  /* Фон disabled-кнопки next на странице NewQuestionnaire. */
+  /* Dark override для фона выключенного варианта questionnaire (Questionnaire). */
   --dark-questionnaire-disabled-bg: #333333;
-  /* Цвет текста disabled-кнопки next на странице NewQuestionnaire. */
+  /* Dark override для текста выключенного варианта questionnaire (Questionnaire). */
   --dark-questionnaire-disabled-text: rgba(255, 255, 255, 0.3);
-  /* Цвет мобильного заголовка анкеты на странице NewQuestionnaire. */
-  --dark-questionnaire-title-mobile: #FFFAF5;
-  /* Базовый фон плитки варианта ответа на странице NewQuestionnaire. */
+  /* Dark override для мобильного заголовка questionnaire (Questionnaire mobile). */
+  --dark-questionnaire-title-mobile: var(--theme-dark-text-headings);
+  /* Dark override для фона плитки варианта questionnaire (Questionnaire). */
   --dark-questionnaire-brick-bg: #1E1E1E;
-  /* Базовая граница плитки варианта ответа на странице NewQuestionnaire. */
+  /* Dark override для рамки плитки варианта questionnaire (Questionnaire). */
   --dark-questionnaire-brick-border: #444444;
-  /* Базовый цвет текста плитки варианта ответа на странице NewQuestionnaire. */
+  /* Dark override для текста плитки варианта questionnaire (Questionnaire). */
   --dark-questionnaire-brick-text: #FFFAF5;
-  /* Hover-фон для невыбранных плиток на странице NewQuestionnaire. */
+  /* Dark override для hover-состояния плитки варианта questionnaire (Questionnaire). */
   --dark-questionnaire-brick-hover: #2A2A2A;
-  /* Заливка выбранной плитки на странице NewQuestionnaire. */
+  /* Dark override для фона выбранной плитки questionnaire (Questionnaire). */
   --dark-questionnaire-brick-selected-bg: rgba(255, 107, 53, 0.8);
-  /* Граница выбранной плитки на странице NewQuestionnaire. */
+  /* Dark override для рамки выбранной плитки questionnaire (Questionnaire). */
   --dark-questionnaire-brick-selected-border: #555555;
-  /* Цвет текста выбранной плитки на desktop/tablet странице NewQuestionnaire. */
+  /* Dark override для текста выбранной плитки questionnaire (Questionnaire). */
   --dark-questionnaire-brick-selected-text: #1A1A1A;
-  /* Цвет текста выбранной плитки на mobile странице NewQuestionnaire. */
+  /* Dark override для текста выбранной плитки questionnaire на мобильных (Questionnaire mobile). */
   --dark-questionnaire-brick-selected-text-mobile: #FFFAF5;
 }
 
 html[data-theme='dark'] .profile-page {
-  /* Основной фон страницы для Profile, EditProfile и UserProfile. */
-  --profile-bg: var(--color-bg-warm);
-  /* Поверхность карточек для Profile, EditProfile и UserProfile. */
-  --profile-surface: var(--color-surface);
-  /* Акцентный цвет действий и кнопок на Profile, EditProfile и UserProfile. */
-  --profile-accent: var(--color-primary);
-  /* Поверхность навигации и табов внутри профильных страниц. */
-  --profile-nav-bg: var(--color-surface-soft);
-  /* Основной цвет текста на профильных страницах. */
-  --profile-text: var(--color-text-main);
-  /* Приглушенный цвет подписей и вспомогательного текста на Profile, EditProfile и UserProfile. */
-  --profile-muted: #BDBDBD;
-  /* Цвет destructive-акцента на профильных действиях в темной теме. */
-  --profile-danger: #FF6B35;
+  /* РћСЃРЅРѕРІРЅРѕР№ С„РѕРЅ РїСЂРѕС„РёР»СЊРЅС‹С… СЃС‚СЂР°РЅРёС† РІ dark theme. */
+  --profile-bg: #1C1C1C;
+  /* РџРѕРІРµСЂС…РЅРѕСЃС‚СЊ РєР°СЂС‚РѕС‡РµРє Profile/EditProfile/UserProfile РІ dark theme. */
+  --profile-surface: #171717;
+  /* РђРєС†РµРЅС‚ РґРµР№СЃС‚РІРёР№ РЅР° РїСЂРѕС„РёР»СЊРЅС‹С… СЃС‚СЂР°РЅРёС†Р°С… РІ dark theme. */
+  --profile-accent: #FF6B35;
+  /* Р¤РѕРЅ РЅР°РІРёРіР°С†РёРё Рё С‚Р°Р±РѕРІ РІ profile-flow. */
+  --profile-nav-bg: #171717;
+  /* РћСЃРЅРѕРІРЅРѕР№ С‚РµРєСЃС‚ РїСЂРѕС„РёР»СЊРЅС‹С… СЃС‚СЂР°РЅРёС† РІ dark theme. */
+  --profile-text: #E4DED9;
+  /* РџСЂРёРіР»СѓС€РµРЅРЅС‹Рµ РїРѕРґРїРёСЃРё profile-flow РІ dark theme. */
+  --profile-muted: #F0F1F5;
+  /* Р”РµСЃС‚СЂСѓРєС‚РёРІРЅС‹Р№ Р°РєС†РµРЅС‚ profile-flow РІ dark theme. */
+  --profile-danger: #CC1313;
+  --user-profile-about-bg: #171717;
+  --user-profile-about-title: #E4DED9;
+  --user-profile-about-text: rgba(240, 241, 245, 0.8);
+  --user-profile-tag-border: #525252;
+  --user-profile-tag-text: #FF6B35;
 }
+
+html[data-theme='dark'] .questionnaire-page {
+  --questionnaire-page-bg: #1C1C1C;
+  --questionnaire-back-text: #F0F1F5;
+  --questionnaire-title-text: #E4DED9;
+  --questionnaire-hint-text: rgba(255, 243, 233, 0.8);
+  --questionnaire-next-bg: #FF6B35;
+  --questionnaire-next-text: #FFFAF5;
+  --questionnaire-next-hover: #E55A2B;
+  --questionnaire-disabled-bg: #333333;
+  --questionnaire-disabled-text: rgba(255, 255, 255, 0.3);
+  --questionnaire-brick-bg: #171717;
+  --questionnaire-brick-border: #525252;
+  --questionnaire-brick-text: #F0F1F5;
+  --questionnaire-brick-hover: #2A2A2A;
+  --questionnaire-brick-selected-bg: rgba(255, 107, 53, 0.8);
+  --questionnaire-brick-selected-border: #555555;
+  --questionnaire-brick-selected-text: #FFFAF5;
+  --questionnaire-brick-selected-hover: rgba(255, 107, 53, 0.92);
+}
+

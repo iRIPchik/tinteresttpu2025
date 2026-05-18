@@ -21,7 +21,7 @@
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  background: #fffaf5;
+  background: var(--registration-page-bg);
 }
 
 .registration-main {
@@ -40,7 +40,7 @@
   font-weight: var(--font-weight-bold);
   line-height: 1;
   letter-spacing: 0;
-  color: var(--color-text-main);
+  color: var(--registration-title-text);
 }
 
 .registration-form-wrap {
@@ -75,7 +75,7 @@
   font-weight: var(--font-weight-medium);
   line-height: 1.4;
   letter-spacing: 0;
-  color: var(--color-text-strong);
+  color: var(--registration-label-text);
 }
 
 .registration-pass-head {
@@ -92,7 +92,7 @@
   font-weight: var(--font-weight-regular);
   line-height: 1;
   letter-spacing: 0;
-  color: rgba(26, 26, 26, 0.8);
+  color: var(--registration-note);
 }
 
 .registration-input-wrap {
@@ -104,28 +104,28 @@
   display: block;
   width: 100%;
   height: var(--registration-input-height);
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--registration-input-border);
   border-radius: var(--registration-input-radius);
-  background: #fff;
+  background: var(--registration-input-bg);
   padding: 0 var(--registration-input-pad-x);
   font-family: "PF Highway Sans Pro", var(--font-family-base);
   font-size: var(--registration-input-font-size);
   font-weight: var(--font-weight-regular);
   line-height: 1.4;
   letter-spacing: 0.0125rem;
-  color: var(--color-text-strong);
+  color: var(--registration-input-text);
   outline: none;
   transition: border-color 160ms ease, box-shadow 160ms ease;
 }
 
 .registration-input::placeholder {
-  color: rgba(26, 26, 26, 0.5);
+  color: var(--registration-placeholder);
   opacity: 1;
 }
 
 .registration-input:focus-visible {
-  border-color: var(--color-primary);
-  box-shadow: 0 0 0 1px var(--color-primary);
+  border-color: var(--registration-input-focus);
+  box-shadow: 0 0 0 1px var(--registration-input-focus);
 }
 
 .registration-input--pass {
@@ -141,18 +141,18 @@
   justify-content: center;
   border: 0;
   background: transparent;
-  color: var(--color-border);
+  color: var(--registration-input-icon);
   cursor: pointer;
 }
 
 .registration-pass-toggle:hover {
-  color: var(--color-primary);
+  color: var(--registration-link-text);
 }
 
 .registration-error {
   margin: 0;
   text-align: center;
-  color: #dc2626;
+  color: var(--registration-error);
   font-family: var(--font-family-base);
   font-size: clamp(0.8125rem, calc(var(--registration-scale-width) * 14 / 1920), 1.1667rem);
   line-height: 1.3;
@@ -163,8 +163,8 @@
   height: var(--registration-submit-height);
   border: 0;
   border-radius: var(--registration-input-radius);
-  background: var(--color-primary);
-  color: #fffaf5;
+  background: var(--registration-submit-bg);
+  color: var(--registration-button-text);
   font-family: var(--font-family-base);
   font-size: var(--registration-submit-size);
   font-weight: var(--font-weight-medium);
@@ -175,7 +175,7 @@
 }
 
 .registration-submit:hover {
-  background: #ea5f2e;
+  background: var(--registration-submit-hover);
 }
 
 .registration-submit:active {
@@ -190,7 +190,7 @@
 .registration-login-link {
   margin: var(--registration-login-gap) 0 0;
   text-align: center;
-  color: #9e9e9e;
+  color: var(--registration-login-muted);
   font-family: var(--font-family-base);
   font-size: var(--registration-login-size);
   font-weight: var(--font-weight-regular);
@@ -200,7 +200,7 @@
 
 .registration-login-link a {
   font-weight: var(--font-weight-bold);
-  color: var(--color-primary);
+  color: var(--registration-link-text);
   text-decoration: none;
 }
 
@@ -277,7 +277,7 @@
 .registration-modal-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.4);
+  background: var(--registration-modal-overlay);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -286,33 +286,33 @@
 }
 
 .registration-modal {
-  background: #fff;
+  background: var(--registration-modal-bg);
   border-radius: var(--registration-input-radius, 0.5rem);
   padding: clamp(1.5rem, 3vw, 2.5rem);
   max-width: 400px;
   width: 100%;
   text-align: center;
-  box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+  box-shadow: 0 4px 20px var(--header-menu-shadow);
   font-family: var(--font-family-base, Arial, sans-serif);
 }
 
 .registration-modal h2 {
   margin: 0 0 1rem;
   font-size: clamp(1.25rem, 2.5vw, 1.75rem);
-  color: var(--color-accent, #FF6B35);
+  color: var(--color-accent);
   font-weight: 700;
 }
 
 .registration-modal p {
   margin: 0 0 1.5rem;
   font-size: clamp(0.875rem, 1.5vw, 1rem);
-  color: var(--color-text-main, #1a1a1a);
+  color: var(--color-text-main);
   line-height: 1.5;
 }
 
 .registration-modal-btn {
-  background: var(--color-primary, #FF6B35);
-  color: #fff;
+  background: var(--color-primary);
+  color: var(--theme-light-surface);
   border: none;
   padding: 0.75rem 1.5rem;
   border-radius: var(--registration-input-radius, 0.5rem);
@@ -324,5 +324,5 @@
 }
 
 .registration-modal-btn:hover {
-  background: #ea5f2e;
+  background: var(--search-submit-hover);
 }

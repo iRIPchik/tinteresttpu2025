@@ -56,20 +56,21 @@ function FAQSection() {
     return (
       <div key={idx} className="home-faq-item relative">
         <button
-          className="home-faq-item-btn flex items-center w-full text-left py-3 rounded-lg transition font-tt-norms font-medium text-[clamp(1rem,2vw,1.125rem)] lg:text-[clamp(1.5rem,1.875vw,6rem)] leading-[1.15] lg:leading-[0.9] tracking-[0] text-[#2A2422] lg:min-h-[clamp(4rem,4.5vw,11rem)]"
+          className="home-faq-item-btn flex items-center w-full text-left transition font-tt-norms font-medium"
+          style={{ color: 'var(--faq-title-text)' }}
           onClick={() => handleToggle(idx)}
         >
-          <span className="home-faq-item-icon-slot mr-5 flex items-center justify-center w-12 h-12 text-[#1A1A1A] text-[1rem]">
+          <span className="home-faq-item-icon-slot mr-5 flex items-center justify-center w-12 h-12 text-[1rem]" style={{ color: 'var(--faq-icon-text)' }}>
             {isOpen ? (
-              <span className="bg-[#FF6B35] rounded-full w-12 h-12 flex items-center justify-center">
+              <span className="rounded-full w-12 h-12 flex items-center justify-center" style={{ backgroundColor: 'var(--faq-open-bg)' }}>
                 <svg width="28" height="28" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <path d="M6 10L12 16L18 10" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                  <path d="M6 10L12 16L18 10" stroke="var(--faq-icon-open-foreground)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
               </span>
             ) : (
-              <span className="bg-[#FFE9D7] rounded-full w-12 h-12 flex items-center justify-center">
+              <span className="rounded-full w-12 h-12 flex items-center justify-center" style={{ backgroundColor: 'var(--faq-closed-bg)' }}>
                 <svg width="28" height="28" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <path d="M10 6L16 12L10 18" stroke="#FF6B35" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                  <path d="M10 6L16 12L10 18" stroke="var(--faq-icon-closed-foreground)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
               </span>
             )}
@@ -81,7 +82,7 @@ function FAQSection() {
           ref={(el) => {
             measureRefs.current[idx] = el;
           }}
-          className="home-faq-item-answer-measure absolute invisible pointer-events-none left-0 right-0 pl-[4.25rem] lg:pl-[clamp(4.25rem,3.54vw,12rem)] py-2 text-[clamp(0.875rem,1.6vw,0.9375rem)] lg:text-[clamp(1.25rem,1.6667vw,5rem)] leading-[1.2] lg:leading-[0.9] tracking-[0] font-tt-norms font-light"
+          className="home-faq-item-answer-measure absolute invisible pointer-events-none left-0 right-0 font-tt-norms font-light"
           aria-hidden="true"
         >
           {item.answer}
@@ -89,8 +90,12 @@ function FAQSection() {
 
         {isOpen && (
           <div
-            className="home-faq-item-answer pl-[4.25rem] lg:pl-[clamp(4.25rem,3.54vw,12rem)] py-2 text-[rgba(26,26,26,0.8)] text-[clamp(0.875rem,1.6vw,0.9375rem)] lg:text-[clamp(1.25rem,1.6667vw,5rem)] leading-[1.2] lg:leading-[0.9] tracking-[0] font-tt-norms font-light bg-[#FFF8F5]"
-            style={reservedHeight ? { minHeight: `${reservedHeight / 16}rem` } : undefined}
+            className="home-faq-item-answer font-tt-norms font-light"
+            style={{
+              minHeight: reservedHeight ? `${reservedHeight / 16}rem` : undefined,
+              color: 'var(--faq-answer-text)',
+              backgroundColor: 'var(--faq-answer-bg)'
+            }}
           >
             {item.answer}
           </div>
@@ -100,12 +105,12 @@ function FAQSection() {
   };
 
   return (
-    <div className="w-full bg-[#FFFAF5] home-faq-top-gap">
+    <div className="w-full home-faq-top-gap" style={{ backgroundColor: 'var(--faq-page-bg)' }}>
       <div className="layout-12 mx-auto pl-0 pr-0">
         <p className="section-title-main home-faq-title flex justify-center text-center md:justify-start md:text-left">
           У тебя остались какие-либо вопросы?
         </p>
-        <p className="home-faq-subtitle flex items-center text-[#2A2422] justify-center font-tt-norms md:justify-start font-normal text-[clamp(1rem,2vw,1.125rem)] lg:text-[clamp(1.5rem,1.875vw,6rem)] leading-[1.2] tracking-[0]">
+        <p className="home-faq-subtitle flex items-center justify-center font-tt-norms md:justify-start font-normal" style={{ color: 'var(--faq-title-text)' }}>
           Прочитай популярные ответы ниже
         </p>
 

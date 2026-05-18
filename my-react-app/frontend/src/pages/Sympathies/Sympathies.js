@@ -55,6 +55,7 @@ function Sympathies() {
     likeNotificationCount,
     mutualNotificationIdsByUserId,
     markNotificationsRead,
+    markSympathyNotificationsReadAll,
     reloadNotifications
   } = useNotificationSummary();
   const loadMoreRef = useRef(null);
@@ -66,7 +67,7 @@ function Sympathies() {
   const handledMutualNotificationIdsRef = useRef(new Set());
   const initiatedMutualUserIdsRef = useRef(new Set());
   const cleanedLegacyLikeNotificationsRef = useRef(new Set());
-  const claimedSympathyNotificationIdsRef = useRef(new Set());
+  const claimedSympathyNotificationsRef = useRef(false);
 
   const pageSize = gridColumns * GRID_ROWS_PER_PAGE;
   const likesMeItems = activeTab === 'likes-me' ? items : tabItems['likes-me'];
@@ -139,19 +140,24 @@ function Sympathies() {
   }, [mutualNotificationIdsByUserId]);
 
   useEffect(() => {
-    const unreadSympathyIds = [...likeNotificationIds, ...Array.from(mutualNotificationIdsByUserId.values()).flat()]
-      .filter(Boolean)
-      .filter((id) => !claimedSympathyNotificationIdsRef.current.has(id));
+    const hasUnreadSympathies =
+      likeNotificationIds.length > 0 ||
+      Array.from(mutualNotificationIdsByUserId.values()).some((ids) => ids.length > 0);
 
-    if (unreadSympathyIds.length === 0) {
+    if (!hasUnreadSympathies) {
+      claimedSympathyNotificationsRef.current = false;
       return;
     }
 
-    unreadSympathyIds.forEach((id) => claimedSympathyNotificationIdsRef.current.add(id));
-    markNotificationsRead(unreadSympathyIds).catch(() => {
-      unreadSympathyIds.forEach((id) => claimedSympathyNotificationIdsRef.current.delete(id));
+    if (claimedSympathyNotificationsRef.current) {
+      return;
+    }
+
+    claimedSympathyNotificationsRef.current = true;
+    markSympathyNotificationsReadAll().catch(() => {
+      claimedSympathyNotificationsRef.current = false;
     });
-  }, [likeNotificationIds, markNotificationsRead, mutualNotificationIdsByUserId]);
+  }, [likeNotificationIds, markSympathyNotificationsReadAll, mutualNotificationIdsByUserId]);
 
   const mergeUniqueById = (current, incoming) => {
     const seen = new Set(current.map((x) => x.id));

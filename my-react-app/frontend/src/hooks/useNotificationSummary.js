@@ -185,10 +185,34 @@ export default function useNotificationSummary({ pollMs = 8000 } = {}) {
     }
   }, [loadNotifications]);
 
+  const markSympathyNotificationsReadAll = useCallback(async () => {
+    const token = localStorage.getItem('token');
+    if (!token) return;
+
+    const response = await fetch(`${NOTIFICATION_API_BASE}/api/notifications/read-sympathies`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`
+      },
+      keepalive: true
+    });
+
+    if (!response.ok) {
+      await loadNotifications();
+      throw new Error(`Failed to mark sympathy notifications as read: ${response.status}`);
+    }
+
+    setNotifications((prev) => prev.filter((item) => (
+      item.type !== LIKE_NOTIFICATION && item.type !== MUTUAL_NOTIFICATION
+    )));
+    window.dispatchEvent(new Event(NOTIFICATIONS_SYNC_EVENT));
+  }, [loadNotifications]);
+
   return {
     notifications,
     reloadNotifications: loadNotifications,
     markNotificationsRead,
+    markSympathyNotificationsReadAll,
     ...summary
   };
 }

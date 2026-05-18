@@ -34,6 +34,7 @@ export default function CardSwiper({ cards }) {
 
   useEffect(() => {
     const designViewportWidth = 1920;
+    const maxScaleViewportWidth = 2560;
     const designContainerWidth = 1464;
     const designGap = 32;
     const designCardWidth = (designContainerWidth - designGap * 2) / 3;
@@ -156,7 +157,7 @@ export default function CardSwiper({ cards }) {
       const cardCount = cards?.length || 0;
       if (!viewportWidth || !cardCount || !trackNode) return;
 
-      const viewportScale = window.innerWidth / designViewportWidth;
+      const viewportScale = Math.min(window.innerWidth, maxScaleViewportWidth) / designViewportWidth;
       let nextGap = designGap * viewportScale;
       let nextCardWidth = designCardWidth * viewportScale;
       let nextCardHeight = designCardHeight * viewportScale;
@@ -346,26 +347,27 @@ export default function CardSwiper({ cards }) {
 
   if (isMobile) {
     return (
-      <section className="relative bg-[#FFFAF5] pt-0 pb-0">
-        <div className="layout-12 mx-auto mb-[clamp(0.625rem,3.0556vw,0.875rem)]">
-          <h3 className="flex items-center justify-center text-[clamp(1.125rem,5.5556vw,1.5rem)] md:text-[clamp(1.5rem,2.2vw,3.125rem)] font-bold text-[#2A2422] font-tt-norms leading-normal tracking-[0]">
+      <section className="relative pt-0 pb-0" style={{ backgroundColor: 'var(--card-swiper-bg)' }}>
+        <div className="layout-12 mx-auto home-card-swiper-title-wrap">
+          <h3 className="home-card-swiper-title flex items-center justify-center font-bold font-tt-norms" style={{ color: 'var(--card-swiper-title)' }}>
             {sectionTitle}
           </h3>
         </div>
-        <div className="layout-12 mx-auto flex flex-col items-center gap-[clamp(0.375rem,1.9444vw,0.5625rem)]">
+        <div className="layout-12 mx-auto home-card-swiper-mobile-list flex flex-col items-center">
           {cards.map((card) => (
             <div
               key={card.id}
-              className="flex flex-col items-center w-[clamp(13.625rem,65vw,15rem)] h-[clamp(16.375rem,78.0833vw,18.25rem)] rounded-[clamp(0.25rem,1.3917vw,0.5rem)] border-2 border-[#FF6B35] bg-[#FFFAF5] px-[clamp(0.875rem,4.3833vw,1.125rem)] pt-[clamp(1.25rem,6.4889vw,1.75rem)] pb-[clamp(1.25rem,6.4889vw,1.75rem)] shadow-sm"
+              className="home-card-swiper-mobile-card flex flex-col items-center border-2 shadow-sm"
+              style={{ borderColor: 'var(--card-swiper-card-border)', backgroundColor: 'var(--card-swiper-card-bg)' }}
             >
-              <div className="mb-[clamp(0.875rem,4.5917vw,1.25rem)] flex w-full items-center justify-center">
+              <div className="home-card-swiper-mobile-image-wrap flex w-full items-center justify-center">
                 <img
                   src={card.img}
                   alt={card.text}
-                  className="pointer-events-none w-full h-[clamp(10.5rem,52.7333vw,12.5rem)] object-contain"
+                  className="home-card-swiper-mobile-image pointer-events-none w-full object-contain"
                 />
               </div>
-              <p className="m-0 w-full whitespace-pre-line text-left font-tt-norms font-medium text-[#1A1A1A] text-[clamp(0.875rem,4.4444vw,1rem)] leading-[0.9] tracking-[0.00625rem]">
+              <p className="home-card-swiper-mobile-text m-0 w-full whitespace-pre-line text-left font-tt-norms font-medium" style={{ color: 'var(--card-swiper-text)' }}>
                 {card.text}
               </p>
             </div>
@@ -376,7 +378,7 @@ export default function CardSwiper({ cards }) {
   }
 
   return (
-    <section ref={sectionRef} className="relative overflow-x-hidden bg-[#FFFAF5] pt-0 pb-4 md:pt-0 md:pb-0">
+    <section ref={sectionRef} className="relative overflow-x-hidden pt-0 pb-4 md:pt-0 md:pb-0" style={{ backgroundColor: 'var(--card-swiper-bg)' }}>
       <div className="flex flex-col">
         <div ref={titleWrapRef} className="layout-12 mx-auto home-title-gap">
           <h3 className="section-title-main">
@@ -396,8 +398,10 @@ export default function CardSwiper({ cards }) {
                 style={{
                   width: cardWidth ? `${cardWidth / 16}rem` : 'calc((100% - 4rem) / 3)',
                   height: cardHeight ? `${cardHeight / 16}rem` : 'auto',
+                  borderColor: 'var(--card-swiper-card-border)',
+                  backgroundColor: 'var(--card-swiper-card-bg)'
                 }}
-                className="flex-shrink-0 rounded-2xl border-2 border-[#FF6B35] bg-[#FFFAF5] p-6 shadow-sm transition-shadow hover:shadow-md"
+                className="flex-shrink-0 rounded-2xl border-2 p-6 shadow-sm transition-shadow hover:shadow-md"
               >
                 <div className="flex h-full flex-col">
                   <div className="flex flex-1 items-center justify-center">
@@ -407,7 +411,7 @@ export default function CardSwiper({ cards }) {
                       className="pointer-events-none max-h-[100%] w-full object-contain"
                     />
                   </div>
-                  <p className="w-full whitespace-pre-line font-tt-norms font-medium text-[#1A1A1A] text-[clamp(0.875rem,1.35vw,1.375rem)] lg:text-[clamp(1rem,1.35vw,2rem)] leading-tight lg:leading-[1] tracking-[0.0125rem]">
+                  <p className="home-card-swiper-desktop-text w-full whitespace-pre-line font-tt-norms font-medium" style={{ color: 'var(--card-swiper-text)' }}>
                     {card.text}
                   </p>
                 </div>

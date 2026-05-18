@@ -57,12 +57,13 @@ function ProfileBackLayout() {
 
 function App() {
   useEffect(() => {
-    // Apply saved theme or system theme on mount
+    // Apply saved theme or fallback to the user's system preference.
     const savedTheme = localStorage.getItem('theme');
     if (savedTheme) {
       document.documentElement.setAttribute('data-theme', savedTheme);
     } else {
-      document.documentElement.setAttribute('data-theme', 'light');
+      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      document.documentElement.setAttribute('data-theme', prefersDark ? 'dark' : 'light');
     }
 
     if (localStorage.getItem('token')) {

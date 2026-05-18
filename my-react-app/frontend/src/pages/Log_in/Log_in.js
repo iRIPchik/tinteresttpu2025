@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { primeFeedData } from '../../utils/feedPrefetch';
 import Footer from '../../components/Footer';
@@ -15,6 +15,21 @@ function Log_in() {
   });
   const [error, setError] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    const previousTheme = root.getAttribute('data-theme');
+
+    root.setAttribute('data-theme', 'dark');
+
+    return () => {
+      if (previousTheme) {
+        root.setAttribute('data-theme', previousTheme);
+      } else {
+        root.removeAttribute('data-theme');
+      }
+    };
+  }, []);
 
   const handleChange = (event) => {
     const { name, value } = event.target;

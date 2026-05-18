@@ -16,6 +16,7 @@ namespace NotificationService.Controllers;
 public class NotificationsController : ControllerBase
 {
     private const string InternalApiKeyHeader = "X-Internal-Api-Key";
+    private static readonly string[] SympathyNotificationTypes = ["like_changed", "mutual_like"];
     private readonly NotificationDbContext _db;
     private readonly IHubContext<NotificationHub> _hub;
     private readonly string? _internalApiKey;
@@ -159,6 +160,22 @@ public class NotificationsController : ControllerBase
 
         await _db.Notifications
             .Where(n => n.UserId == userId)
+            .ExecuteDeleteAsync();
+
+        return NoContent();
+    }
+
+    [HttpPost("read-sympathies")]
+    public async Task<IActionResult> MarkSympathiesRead()
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrWhiteSpace(userId))
+        {
+            return Unauthorized();
+        }
+
+        await _db.Notifications
+            .Where(n => n.UserId == userId && SympathyNotificationTypes.Contains(n.Type))
             .ExecuteDeleteAsync();
 
         return NoContent();
