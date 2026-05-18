@@ -14,10 +14,19 @@ import photo5 from './5.png';
 import photo6 from './6.png';
 import photo7 from './7.png';
 
+import photo1Dark from './1_dark.png';
+import photo2Dark from './2_dark.png';
+import photo3Dark from './3_dark.png';
+import photo4Dark from './4_dark.png';
+import photo5Dark from './5_dark.png';
+import photo6Dark from './6_dark.png';
+import photo7Dark from './7_dark.png';
+
 const STEPS = {
   1: {
     question: 'Какое направление досуга тебе ближе?',
     illustration: photo1,
+    illustrationDark: photo1Dark,
     options: [
       { id: 101, label: 'Путешествия' },
       { id: 106, label: 'Спорт и активный отдых' },
@@ -32,6 +41,7 @@ const STEPS = {
   2: {
     question: 'Как предпочитаешь проводить свободное время?',
     illustration: photo2,
+    illustrationDark: photo2Dark,
     options: [
       { id: 201, label: 'Посещение мероприятий\n(концерты, театр, выставки)' },
       { id: 203, label: 'Спокойно\n(дом, книги, кино)' },
@@ -45,6 +55,7 @@ const STEPS = {
   3: {
     question: 'Какую атмосферу общения ты предпочитаешь?',
     illustration: photo3,
+    illustrationDark: photo3Dark,
     options: [
       { id: 303, label: 'Обсуждение хобби' },
       { id: 304, label: 'Партнёрские отношения' },
@@ -58,6 +69,7 @@ const STEPS = {
   4: {
     question: 'Что для тебя главное в жизни?',
     illustration: photo4,
+    illustrationDark: photo4Dark,
     options: [
       { id: 401, label: 'Саморазвитие и новые знания' },
       { id: 404, label: 'Семья и друзья' },
@@ -70,6 +82,7 @@ const STEPS = {
   5: {
     question: 'Какой формат знакомства тебе предпочтителен?',
     illustration: photo5,
+    illustrationDark: photo5Dark,
     options: [
       { id: 503, label: 'Совместные занятия' },
       { id: 504, label: 'Групповые мероприятия' },
@@ -83,6 +96,7 @@ const STEPS = {
   6: {
     question: 'Какие из этих привычек тебе ближе?',
     illustration: photo6,
+    illustrationDark: photo6Dark,
     options: [
       { id: 601, label: 'Чёткое планирование всего' },
       { id: 605, label: 'Ночная активность' },
@@ -97,6 +111,7 @@ const STEPS = {
   7: {
     question: 'Какие темы для разговора тебе интересны?',
     illustration: photo7,
+    illustrationDark: photo7Dark,
     options: [
       { id: 701, label: 'Искусство и культура' },
       { id: 702, label: 'Наука и технологии' },
@@ -318,7 +333,12 @@ function NewQuestionnaire() {
             <img
               src={activeStepConfig.illustration}
               alt={`Step ${currentStep} Illustration`}
-              className={`questionnaire-page__illustration questionnaire-page__illustration--step${currentStep}`}
+              className={`questionnaire-page__illustration questionnaire-page__illustration--step${currentStep} light-only`}
+            />
+            <img
+              src={activeStepConfig.illustrationDark}
+              alt={`Step ${currentStep} Illustration`}
+              className={`questionnaire-page__illustration questionnaire-page__illustration--step${currentStep} dark-only`}
             />
 
             {/* Step Controls */}

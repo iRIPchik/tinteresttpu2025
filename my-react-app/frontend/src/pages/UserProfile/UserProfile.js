@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import Footer from '../../components/Footer';
-import { resolveAvatarUrl } from '../../utils/avatar';
+import ProfileTagsCollapse from '../../components/ProfileTagsCollapse/ProfileTagsCollapse';
+import { resolveAvatarUrl, withAvatarFallback } from '../../utils/avatar';
 import { API_BASE } from '../../config';
 import useOnboardingGuard from '../../hooks/useOnboardingGuard';
 
@@ -253,7 +254,7 @@ export default function UserProfile() {
                 src={resolveAvatarUrl(avatarUrl)} 
                 alt={fullName} 
                 className="profile-card__avatar"
-                onError={(e) => { e.target.onerror = null; e.target.src = '/avatars/default-avatar.jpg'; }}
+                onError={withAvatarFallback()}
               />
             </div>
 
@@ -307,11 +308,7 @@ export default function UserProfile() {
             </section>
 
             {interests.length > 0 && (
-              <div className="profile-tags">
-                {interests.map((tag, i) => (
-                  <span key={i}>{tag}</span>
-                ))}
-              </div>
+              <ProfileTagsCollapse tags={interests} className="profile-tags" />
             )}
 
             {hasPhotosSection && (

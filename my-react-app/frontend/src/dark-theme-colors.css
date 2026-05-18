@@ -276,6 +276,7 @@ html[data-theme='dark'] {
   --figma-border: var(--theme-dark-border);
   --figma-profile-hobby-button: var(--theme-dark-profile-hobby-button);
   --figma-changes: var(--theme-dark-danger-warm);
+  --header-menu-bg: #1C1C1C;
 
   /* Базовые semantic color tokens проекта в dark theme. */
   --color-peach-100: var(--theme-dark-peach-100);
@@ -311,8 +312,8 @@ html[data-theme='dark'] {
   --search-muted: var(--theme-dark-text-muted);
   --search-icon-muted: var(--theme-dark-text-headings);
   --search-filter-border: var(--theme-dark-primary);
-  --search-filter-bg: var(--header-bg);
-  --search-filter-bg-active: var(--header-bg);
+  --search-filter-bg: transparent;
+  --search-filter-bg-active: transparent;
   --search-filter-icon: var(--theme-dark-text-headings);
   --search-input-text: var(--theme-dark-text-headings);
   --search-filter-menu-text-color: var(--theme-dark-text-headings);
@@ -330,6 +331,8 @@ html[data-theme='dark'] {
   --search-card-photo-stroke: var(--theme-dark-border);
   --search-card-stroke-start: rgba(42, 42, 42, 0);
   --search-card-stroke-end: rgba(42, 42, 42, 0.2);
+  --sympathies-card-stroke-start: rgba(42, 42, 42, 0);
+  --sympathies-card-stroke-end: rgba(42, 42, 42, 0.2);
   --card-swiper-bg: #1C1C1C;
   --card-swiper-card-bg: #414141;
   --card-swiper-text: #F0F1F5;
@@ -403,6 +406,7 @@ html[data-theme='dark'] {
   --home-step-arrow: #525252;
   --home-card-shadow: rgba(0, 0, 0, 0.35);
   --home-cta-text: #FFFAF5;
+  --home-steps-cta-text: var(--theme-dark-text-main);
   --home-page-bg: #1C1C1C;
 
   --notification-bg: var(--theme-dark-surface);
@@ -428,7 +432,7 @@ html[data-theme='dark'] {
   --chat-incoming-text: var(--theme-dark-text-headings);
   --chat-incoming-meta: var(--theme-dark-text-headings);
   --chat-sidebar-bg: #171717;
-  --chat-sidebar-border: #525252;
+  --chat-sidebar-border: var(--theme-dark-border);
   --chat-sidebar-header-bg: #171717;
   --chat-sidebar-search-bg: #232323;
   --chat-sidebar-search-text: #90A5A9;
@@ -445,13 +449,15 @@ html[data-theme='dark'] {
   --chat-unread-badge-bg: #FF6B35;
   --chat-unread-badge-text: #FFFFFF;
   --chat-main-surface: #171717;
-  --chat-main-border: #525252;
+  --chat-main-border: var(--theme-dark-border);
   --chat-main-header-bg: #171717;
   --chat-main-header-border: transparent;
   --chat-header-action: rgba(255, 255, 255, 0.8);
   --chat-header-action-hover: rgba(255, 255, 255, 0.8);
   --chat-main-header-name: #E4DED9;
   --chat-main-header-status: #F0F1F5;
+  --chat-empty-state-bg: #232323;
+  --chat-empty-state-text: var(--theme-dark-text-headings);
   --chat-inline-search-bg: #232323;
   --chat-inline-search-border: #232323;
   --chat-inline-search-text: #E4DED9;
@@ -497,6 +503,13 @@ html[data-theme='dark'] {
   --profile-legacy-danger-hover: var(--theme-dark-danger-profile-hover);
   --profile-legacy-danger-strong: var(--theme-dark-danger-profile-strong);
   --profile-legacy-danger-strong-hover: var(--theme-dark-danger-profile-strong-hover);
+  --profile-modal-surface: var(--theme-dark-surface-panel);
+  --profile-modal-shadow: rgba(0, 0, 0, 0.42);
+  --profile-modal-title: var(--theme-dark-text-headings);
+  --profile-modal-cancel-border: var(--theme-dark-border-soft);
+  --profile-modal-cancel-text: var(--theme-dark-text-headings);
+  --profile-modal-confirm-bg: var(--theme-dark-danger-profile-strong);
+  --profile-modal-confirm-text: #FFFAF5;
   --profile-legacy-chip-bg: var(--theme-dark-primary-soft);
   --profile-legacy-chip-text: var(--theme-dark-text-strong);
   --card-swiper-title: var(--theme-dark-text-headings);
@@ -539,11 +552,11 @@ html[data-theme='dark'] {
   /* Dark override для заголовка секции фотографий (EditProfile). */
   --dark-edit-profile-photos-title: var(--theme-dark-text-headings);
   /* Dark override для трека выключенного переключателя (Profile, EditProfile, toggles в questionnaire/profile). */
-  --dark-profile-switch-track-off: rgba(82, 82, 82, 0.7);
+  --dark-profile-switch-track-off: #525252;
   /* Dark override для ползунка переключателя (Profile, EditProfile, toggles в questionnaire/profile). */
-  --dark-profile-switch-thumb: rgba(255, 243, 233, 0.9);
+  --dark-profile-switch-thumb: #1C1C1C;
   /* Dark override для трека активного переключателя (Profile, EditProfile, toggles в questionnaire/profile). */
-  --dark-profile-switch-track-on: rgba(255, 107, 53, 0.85);
+  --dark-profile-switch-track-on: #525252;
   /* Dark override для приглушенного текста профиля (Profile, EditProfile, UserProfile). */
   --dark-profile-muted-text: var(--theme-dark-text-main);
   /* Dark override для плейсхолдеров профиля (EditProfile, формы Profile). */
@@ -608,6 +621,10 @@ html[data-theme='dark'] .profile-page {
   --user-profile-about-text: rgba(240, 241, 245, 0.8);
   --user-profile-tag-border: #525252;
   --user-profile-tag-text: #FF6B35;
+
+  .profile-card__nickname-mobile {
+    color: var(--profile-text);
+  }
 }
 
 html[data-theme='dark'] .questionnaire-page {
@@ -628,5 +645,24 @@ html[data-theme='dark'] .questionnaire-page {
   --questionnaire-brick-selected-border: #555555;
   --questionnaire-brick-selected-text: #FFFAF5;
   --questionnaire-brick-selected-hover: rgba(255, 107, 53, 0.92);
+}
+
+.dark-only {
+  display: none !important;
+}
+
+html[data-theme='dark'] .dark-only {
+  display: block !important;
+}
+
+html[data-theme='dark'] .light-only {
+  display: none !important;
+}
+
+@media (max-width: 767.84px) {
+  html[data-theme='dark'] .questionnaire-page__illustration.dark-only,
+  html[data-theme='dark'] .questionnaire-page__illustration.light-only {
+    display: none !important;
+  }
 }
 

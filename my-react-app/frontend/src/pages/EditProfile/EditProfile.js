@@ -1,9 +1,9 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import Footer from '../../components/Footer';
+import ProfileTagsCollapse from '../../components/ProfileTagsCollapse/ProfileTagsCollapse';
 import 'bootstrap-icons/font/bootstrap-icons.css';
-import ProfilePhotoPlaceholder from '../Profile/Фото_профиль.jpeg';
-import { resolveAvatarUrl } from '../../utils/avatar';
+import { FRONT_DEFAULT_AVATAR, resolveAvatarUrl, withAvatarFallback } from '../../utils/avatar';
 import { API_BASE } from '../../config';
 import useOnboardingGuard from '../../hooks/useOnboardingGuard';
 
@@ -70,7 +70,7 @@ function EditProfile() {
       .replace(/^@+/, '')
       .replace(/[^a-zA-Z0-9_.-]/g, '');
 
-  const [avatarUrl, setAvatarUrl] = useState(ProfilePhotoPlaceholder);
+  const [avatarUrl, setAvatarUrl] = useState(FRONT_DEFAULT_AVATAR);
   const [currentPhotoId, setCurrentPhotoId] = useState(null);
   const [galleryPhotos, setGalleryPhotos] = useState([]);
   const [isUploading, setIsUploading] = useState(false);
@@ -180,7 +180,7 @@ function EditProfile() {
           }
 
           setBio(data.description || data.bio || "");
-          setAvatarUrl(data.avatarUrl ? resolveAvatarUrl(data.avatarUrl) : ProfilePhotoPlaceholder);
+          setAvatarUrl(data.avatarUrl ? resolveAvatarUrl(data.avatarUrl) : FRONT_DEFAULT_AVATAR);
           
           if (data.photos && Array.isArray(data.photos)) {
             const mapped = data.photos.map(p => {
@@ -476,7 +476,7 @@ function EditProfile() {
         });
         if (resp.ok) {
           setGalleryPhotos(prev => prev.filter(p => p.id !== currentPhotoId));
-          setAvatarUrl(ProfilePhotoPlaceholder);
+          setAvatarUrl(FRONT_DEFAULT_AVATAR);
           setCurrentPhotoId(null);
           setShowPhotoMenu(false);
         }
@@ -491,7 +491,7 @@ function EditProfile() {
       });
       if (resp.ok) {
         const data = await resp.json();
-        setAvatarUrl(data.avatarUrl ? resolveAvatarUrl(data.avatarUrl) : ProfilePhotoPlaceholder);
+        setAvatarUrl(data.avatarUrl ? resolveAvatarUrl(data.avatarUrl) : FRONT_DEFAULT_AVATAR);
         setShowPhotoMenu(false);
       }
     } catch (e) {
@@ -514,7 +514,7 @@ function EditProfile() {
       if (resp.ok) {
         setGalleryPhotos(prev => prev.filter(p => p.id !== photoId));
         if (photoId === currentPhotoId) {
-          setAvatarUrl(ProfilePhotoPlaceholder);
+          setAvatarUrl(FRONT_DEFAULT_AVATAR);
           setCurrentPhotoId(null);
         }
       }
@@ -643,7 +643,7 @@ function EditProfile() {
                   src={avatarUrl} 
                   alt="Avatar" 
                   className="profile-card__avatar"
-                  onError={(e) => { e.target.onerror = null; e.target.src = ProfilePhotoPlaceholder; }} 
+                  onError={withAvatarFallback()} 
                 />
                 <div className="edit-profile-avatar-overlay">
                   {isUploading ? (
@@ -861,11 +861,7 @@ function EditProfile() {
 
             {/* Tags (interests) */}
             {interests.length > 0 && (
-              <div className="profile-tags edit-profile-tags">
-                {interests.map((tag, idx) => (
-                  <span key={idx}>{tag}</span>
-                ))}
-              </div>
+              <ProfileTagsCollapse tags={interests} className="profile-tags edit-profile-tags" />
             )}
 
             {/* Photos */}

@@ -241,6 +241,8 @@ function Search() {
     }
   };
 
+  const shouldShowFooter = !onboardingLoading && (!loading || items.length > 0 || Boolean(error));
+
   const toggleLike = async (userId) => {
     const token = localStorage.getItem('token');
     if (!token) {
@@ -551,7 +553,7 @@ function Search() {
         )}
       </main>
 
-      <Footer />
+      {shouldShowFooter && <Footer />}
     </div>
   );
 }

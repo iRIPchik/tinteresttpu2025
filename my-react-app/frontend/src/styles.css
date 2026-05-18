@@ -53,8 +53,8 @@
   --search-muted: var(--theme-light-text-muted);
   --search-icon-muted: var(--theme-light-text-headings);
   --search-filter-border: var(--theme-light-primary);
-  --search-filter-bg: var(--header-bg);
-  --search-filter-bg-active: var(--header-bg);
+  --search-filter-bg: transparent;
+  --search-filter-bg-active: transparent;
   --search-filter-icon: var(--theme-light-text-headings);
   --search-input-text: var(--theme-light-text-headings);
   --search-filter-menu-text-color: var(--theme-light-text-headings);
@@ -63,7 +63,7 @@
   --search-card-details: var(--theme-light-text-headings);
   --search-card-stats-text: var(--theme-light-text-strong);
   --search-filter-radio: var(--theme-light-border-radio);
-  --search-bar-bg: var(--header-bg);
+  --search-bar-bg: #FFFFFF;
   --search-bar-border: var(--color-border);
   --search-filter-menu-bg: var(--header-bg);
   --search-filter-menu-border: var(--color-border);
@@ -244,8 +244,10 @@
   --search-card-icon-mask: var(--theme-light-image-mask);
   --search-card-icon-accent: var(--theme-light-primary);
   --search-card-photo-stroke: var(--color-border);
-  --search-card-stroke-start: rgba(42, 36, 34, 0.4);
+  --search-card-stroke-start: rgba(255, 255, 255, 0.4);
   --search-card-stroke-end: rgba(42, 36, 34, 0);
+  --sympathies-card-stroke-start: rgba(42, 36, 34, 0);
+  --sympathies-card-stroke-end: rgba(42, 36, 34, 0.2);
   --feed-page-bg: var(--theme-light-page-base);
   --feed-card-bg: var(--header-bg);
   --feed-card-stroke-start: rgba(255, 255, 255, 0.2);
@@ -469,13 +471,14 @@
   display: grid;
   grid-template-columns: var(--profile-card-width) minmax(0, 1fr);
   gap: var(--profile-gap);
+  align-items: start;
   border-radius: calc(var(--profile-scale-width) * 8 / 1920);
   background: var(--profile-bg);
 }
 
 .profile-card {
   width: var(--profile-card-width);
-  height: var(--profile-card-height);
+  height: auto;
   min-height: 0;
   padding: calc(var(--profile-scale-width) * 32 / 1920);
   display: flex;
@@ -519,39 +522,60 @@
 
 .profile-card__switch {
   position: relative;
-  width: calc(var(--profile-scale-width) * 38 / 1920);
-  height: calc(var(--profile-scale-width) * 20 / 1920);
-  flex: 0 0 auto;
-  margin: 0 calc(var(--profile-scale-width) * 8 / 1920) 0 0;
+  width: 38px;
+  height: 20px;
+  min-width: 38px;
+  max-width: 38px;
+  min-height: 20px;
+  max-height: 20px;
+  flex: 0 0 38px;
+  margin: 0 calc(var(--profile-scale-width) * 20 / 1920) 0 0;
   padding: 0;
   border: 0;
-  border-radius: calc(var(--profile-scale-width) * 10 / 1920);
-  background: rgba(42, 36, 34, 0.35);
+  border-radius: 10px;
+  background: rgba(189, 189, 189, 0.5);
   cursor: pointer;
   transition: background-color 180ms ease, box-shadow 180ms ease;
 }
 
 .profile-card__switch span {
   position: absolute;
-  left: calc(var(--profile-scale-width) * 1.334 / 1920);
+  left: 1px;
   top: 50%;
-  width: calc(var(--profile-scale-width) * 17.333 / 1920);
-  height: calc(var(--profile-scale-width) * 17.333 / 1920);
+  width: 18px;
+  height: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   border-radius: 50%;
-  background: rgba(255, 243, 233, 0.9);
+  background: #FFFFFF;
   transform: translateY(-50%);
   transition: transform 180ms ease, background-color 180ms ease;
   will-change: transform;
 }
 
+.profile-card__switch span::before {
+  content: "";
+  width: 11px;
+  height: 11px;
+  background-image: url("data:image/svg+xml,%3Csvg width='6' height='5' viewBox='0 0 6 5' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M3.94737 2.5C3.94737 2.83152 3.80874 3.14946 3.56198 3.38388C3.31522 3.6183 2.98055 3.75 2.63158 3.75C2.28261 3.75 1.94793 3.6183 1.70118 3.38388C1.45442 3.14946 1.31579 2.83152 1.31579 2.5C1.31579 2.16848 1.45442 1.85054 1.70118 1.61612C1.94793 1.3817 2.28261 1.25 2.63158 1.25C2.98055 1.25 3.31522 1.3817 3.56198 1.61612C3.80874 1.85054 3.94737 2.16848 3.94737 2.5ZM2.63158 0C2.6752 0 2.71703 0.016462 2.74788 0.0457646C2.77872 0.0750671 2.79605 0.11481 2.79605 0.15625V0.78125C2.79605 0.82269 2.77872 0.862433 2.74788 0.891735C2.71703 0.921038 2.6752 0.9375 2.63158 0.9375C2.58796 0.9375 2.54612 0.921038 2.51528 0.891735C2.48443 0.862433 2.46711 0.82269 2.46711 0.78125V0.15625C2.46711 0.11481 2.48443 0.0750671 2.51528 0.0457646C2.54612 0.016462 2.58796 0 2.63158 0ZM2.63158 4.0625C2.6752 4.0625 2.71703 4.07896 2.74788 4.10826C2.77872 4.13757 2.79605 4.17731 2.79605 4.21875V4.84375C2.79605 4.88519 2.77872 4.92493 2.74788 4.95424C2.71703 4.98354 2.6752 5 2.63158 5C2.58796 5 2.54612 4.98354 2.51528 4.95424C2.48443 4.92493 2.46711 4.88519 2.46711 4.84375V4.21875C2.46711 4.17731 2.48443 4.13757 2.51528 4.10826C2.54612 4.07896 2.58796 4.0625 2.63158 4.0625ZM5.26316 2.5C5.26316 2.54144 5.24583 2.58118 5.21498 2.61049C5.18414 2.63979 5.14231 2.65625 5.09868 2.65625H4.44079C4.39717 2.65625 4.35533 2.63979 4.32449 2.61049C4.29364 2.58118 4.27632 2.54144 4.27632 2.5C4.27632 2.45856 4.29364 2.41882 4.32449 2.38951C4.35533 2.36021 4.39717 2.34375 4.44079 2.34375H5.09868C5.14231 2.34375 5.18414 2.36021 5.21498 2.38951C5.24583 2.41882 5.26316 2.45856 5.26316 2.5ZM0.986842 2.5C0.986842 2.54144 0.969514 2.58118 0.938669 2.61049C0.907824 2.63979 0.86599 2.65625 0.822368 2.65625H0.164474C0.120853 2.65625 0.079018 2.63979 0.0481732 2.61049C0.0173284 2.58118 0 2.54144 0 2.5C0 2.45856 0.0173284 2.41882 0.0481732 2.38951C0.079018 2.36021 0.120853 2.34375 0.164474 2.34375H0.822368C0.86599 2.34375 0.907824 2.36021 0.938669 2.38951C0.969514 2.41882 0.986842 2.45856 0.986842 2.5ZM4.49243 0.732188C4.52327 0.761489 4.54059 0.801224 4.54059 0.842656C4.54059 0.884088 4.52327 0.923824 4.49243 0.953125L4.0273 1.39531C4.01201 1.40982 3.99386 1.42132 3.97389 1.42917C3.95392 1.43701 3.93251 1.44104 3.9109 1.44102C3.86726 1.441 3.82541 1.4245 3.79457 1.39516C3.7793 1.38063 3.76719 1.36339 3.75894 1.34441C3.75068 1.32544 3.74644 1.30511 3.74645 1.28458C3.74649 1.24311 3.76385 1.20336 3.79474 1.17406L4.25987 0.732188C4.29071 0.702895 4.33254 0.68644 4.37615 0.68644C4.41976 0.68644 4.46159 0.702895 4.49243 0.732188ZM1.46842 3.605C1.49926 3.6343 1.51658 3.67404 1.51658 3.71547C1.51658 3.7569 1.49926 3.79664 1.46842 3.82594L1.00329 4.26781C0.972269 4.29627 0.930723 4.31202 0.887598 4.31167C0.844474 4.31131 0.803222 4.29488 0.772727 4.26591C0.742233 4.23694 0.724935 4.19775 0.72456 4.15678C0.724185 4.11581 0.740763 4.07634 0.770724 4.04688L1.23586 3.605C1.2667 3.57571 1.30853 3.55925 1.35214 3.55925C1.39575 3.55925 1.43758 3.57571 1.46842 3.605ZM4.49243 4.26781C4.46159 4.2971 4.41976 4.31356 4.37615 4.31356C4.33254 4.31356 4.29071 4.2971 4.25987 4.26781L3.79474 3.82594C3.76478 3.79647 3.7482 3.757 3.74857 3.71603C3.74895 3.67506 3.76625 3.63587 3.79674 3.6069C3.82723 3.57793 3.86849 3.5615 3.91161 3.56114C3.95474 3.56079 3.99628 3.57654 4.0273 3.605L4.49243 4.04688C4.52327 4.07618 4.54059 4.11591 4.54059 4.15734C4.54059 4.19878 4.52327 4.23851 4.49243 4.26781ZM1.46842 1.39531C1.43758 1.4246 1.39575 1.44106 1.35214 1.44106C1.30853 1.44106 1.2667 1.4246 1.23586 1.39531L0.770724 0.953125C0.755015 0.938711 0.742485 0.92147 0.733865 0.902407C0.725245 0.883344 0.720708 0.862841 0.720518 0.842094C0.720328 0.821347 0.72449 0.800772 0.73276 0.78157C0.741029 0.762367 0.753242 0.744922 0.768685 0.730251C0.784128 0.71558 0.802492 0.703978 0.822705 0.696122C0.842918 0.688265 0.864576 0.684312 0.886415 0.684492C0.908253 0.684672 0.929836 0.688983 0.949902 0.697172C0.969968 0.705361 0.988117 0.717264 1.00329 0.732188L1.46842 1.17406C1.48374 1.18858 1.49589 1.20582 1.50418 1.2248C1.51247 1.24378 1.51674 1.26414 1.51674 1.28469C1.51674 1.30524 1.51247 1.32559 1.50418 1.34457C1.49589 1.36356 1.48374 1.3808 1.46842 1.39531Z' fill='%23FF6B35'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: contain;
+}
+
 .profile-card__switch.is-on {
-  background: rgba(255, 107, 53, 0.85);
-  box-shadow: 0 0 0 calc(var(--profile-scale-width) * 1 / 1920) rgba(255, 107, 53, 0.18);
+  background: #525252;
+  box-shadow: none;
 }
 
 .profile-card__switch.is-on span {
-  background: var(--color-surface);
-  transform: translate(calc(var(--profile-scale-width) * 18 / 1920), -50%);
+  background: #1C1C1C;
+  transform: translate(18px, -50%);
+}
+
+.profile-card__switch.is-on span::before {
+  opacity: 0;
 }
 
 
@@ -674,6 +698,10 @@
   font-weight: 700;
   line-height: 1;
   cursor: pointer;
+}
+
+.profile-page:not(.edit-profile-page):not(.user-profile-page) .profile-card__logout {
+  margin-top: calc(var(--profile-scale-width) * 30 / 1920);
 }
 
 .profile-card__logout i {
@@ -828,7 +856,21 @@
   margin-bottom: 0;
 }
 
-.profile-tags span {
+.profile-tags-wrap {
+  position: relative;
+}
+
+.profile-tags--measure {
+  position: absolute !important;
+  left: 0 !important;
+  top: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+  z-index: -1 !important;
+}
+
+.profile-tags span,
+.profile-tags__toggle {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -844,12 +886,29 @@
   white-space: nowrap;
 }
 
-.user-profile-page .profile-tags span {
+.profile-tags__toggle {
+  cursor: pointer;
+  font-family: inherit;
+  appearance: none;
+  border-color: var(--color-primary) !important;
+  background: var(--color-primary) !important;
+  color: var(--color-text-main) !important;
+}
+
+.user-profile-page .profile-tags span,
+.user-profile-page .profile-tags .profile-tags__toggle {
   border: calc(var(--profile-scale-width) * 0.8 / 1920) solid var(--user-profile-tag-border) !important;
   color: var(--user-profile-tag-text) !important;
 }
 
-.profile-page:not(.user-profile-page) .profile-tags span {
+.user-profile-page .profile-tags .profile-tags__toggle {
+  border-color: var(--color-primary) !important;
+  background: var(--color-primary) !important;
+  color: var(--color-text-main) !important;
+}
+
+.profile-page:not(.user-profile-page) .profile-tags span,
+.profile-page:not(.user-profile-page) .profile-tags .profile-tags__toggle {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -863,6 +922,12 @@
   line-height: 1.4 !important;
   letter-spacing: calc(var(--profile-scale-width) * 0.2 / 1920) !important;
   white-space: nowrap !important;
+}
+
+.profile-page:not(.user-profile-page) .profile-tags .profile-tags__toggle {
+  border-color: var(--color-primary) !important;
+  background: var(--color-primary) !important;
+  color: var(--color-text-main) !important;
 }
 
 .user-profile-page .profile-details__about p,
@@ -884,6 +949,41 @@
   font-size: calc(var(--profile-scale-width) * 32 / 1920);
   font-weight: 700;
   line-height: 1.5;
+}
+
+.profile-photos__add-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--profile-scale-width) * 10 / 1920);
+  min-height: calc(var(--profile-scale-width) * 52 / 1920);
+  padding: calc(var(--profile-scale-width) * 12 / 1920) calc(var(--profile-scale-width) * 20 / 1920);
+  border: none;
+  border-radius: calc(var(--profile-scale-width) * 10 / 1920);
+  background: var(--color-primary);
+  color: var(--color-surface);
+  font-family: var(--font-family-base);
+  font-size: calc(var(--profile-scale-width) * 20 / 1920);
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: calc(var(--profile-scale-width) * 0.2 / 1920);
+  cursor: pointer;
+  transition: background-color 160ms ease, opacity 160ms ease;
+}
+
+.profile-photos__add-button:hover:not(:disabled) {
+  background: var(--color-primary-hover);
+}
+
+.profile-photos__add-button:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+
+.profile-photos__add-button-icon {
+  width: calc(var(--profile-scale-width) * 15 / 1920);
+  height: calc(var(--profile-scale-width) * 15 / 1920);
+  flex: 0 0 auto;
 }
 
 .profile-photos {
@@ -1874,7 +1974,7 @@
 
 
 .user-profile-card--with-photos {
-  height: var(--profile-card-height);
+  height: auto;
 }
 
 .user-profile-card--compact {
@@ -1902,12 +2002,13 @@
 .edit-profile-layout {
   display: grid;
   min-height: 0 !important;
+  align-items: start;
 }
 
 .edit-profile-card {
   position: relative;
   flex-shrink: 0;
-  height: calc(var(--profile-scale-width) * 717 / 1920) !important;
+  height: auto !important;
   min-height: 0 !important;
   box-sizing: border-box !important;
 }
@@ -2856,33 +2957,55 @@ html[data-theme='dark'] .edit-profile-photos-section__header h2 {
   .profile-card__switch--mobile {
     display: block !important;
     position: relative;
-    width: calc(var(--profile-scale-width) * 34 / 360) !important;
-    height: calc(var(--profile-scale-width) * 18 / 360) !important;
-    border-radius: calc(var(--profile-scale-width) * 9 / 360) !important;
+    width: 20px !important;
+    height: 10px !important;
+    border-radius: 5px !important;
     margin: 0 !important;
     flex: 0 0 auto !important;
     padding: 0;
     border: 0;
-    background: rgba(42, 36, 34, 0.35);
+    background: rgba(189, 189, 189, 0.5);
     cursor: pointer;
     transition: background-color 180ms ease, box-shadow 180ms ease;
   }
 
   .profile-card__switch--mobile span {
     position: absolute;
-    left: calc(var(--profile-scale-width) * 1.25 / 360) !important;
+    left: 1px !important;
     top: 50% !important;
-    width: calc(var(--profile-scale-width) * 15.5 / 360) !important;
-    height: calc(var(--profile-scale-width) * 15.5 / 360) !important;
+    width: 8px !important;
+    height: 8px !important;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     border-radius: 50%;
-    background: rgba(255, 243, 233, 0.9);
+    background: #FFFFFF;
     transform: translateY(-50%) !important;
     transition: transform 180ms ease, background-color 180ms ease;
     will-change: transform;
   }
 
+  .profile-card__switch--mobile span::before {
+    content: "";
+    width: 5px;
+    height: 5px;
+    background-image: url("data:image/svg+xml,%3Csvg width='6' height='5' viewBox='0 0 6 5' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M3.94737 2.5C3.94737 2.83152 3.80874 3.14946 3.56198 3.38388C3.31522 3.6183 2.98055 3.75 2.63158 3.75C2.28261 3.75 1.94793 3.6183 1.70118 3.38388C1.45442 3.14946 1.31579 2.83152 1.31579 2.5C1.31579 2.16848 1.45442 1.85054 1.70118 1.61612C1.94793 1.3817 2.28261 1.25 2.63158 1.25C2.98055 1.25 3.31522 1.3817 3.56198 1.61612C3.80874 1.85054 3.94737 2.16848 3.94737 2.5ZM2.63158 0C2.6752 0 2.71703 0.016462 2.74788 0.0457646C2.77872 0.0750671 2.79605 0.11481 2.79605 0.15625V0.78125C2.79605 0.82269 2.77872 0.862433 2.74788 0.891735C2.71703 0.921038 2.6752 0.9375 2.63158 0.9375C2.58796 0.9375 2.54612 0.921038 2.51528 0.891735C2.48443 0.862433 2.46711 0.82269 2.46711 0.78125V0.15625C2.46711 0.11481 2.48443 0.0750671 2.51528 0.0457646C2.54612 0.016462 2.58796 0 2.63158 0ZM2.63158 4.0625C2.6752 4.0625 2.71703 4.07896 2.74788 4.10826C2.77872 4.13757 2.79605 4.17731 2.79605 4.21875V4.84375C2.79605 4.88519 2.77872 4.92493 2.74788 4.95424C2.71703 4.98354 2.6752 5 2.63158 5C2.58796 5 2.54612 4.98354 2.51528 4.95424C2.48443 4.92493 2.46711 4.88519 2.46711 4.84375V4.21875C2.46711 4.17731 2.48443 4.13757 2.51528 4.10826C2.54612 4.07896 2.58796 4.0625 2.63158 4.0625ZM5.26316 2.5C5.26316 2.54144 5.24583 2.58118 5.21498 2.61049C5.18414 2.63979 5.14231 2.65625 5.09868 2.65625H4.44079C4.39717 2.65625 4.35533 2.63979 4.32449 2.61049C4.29364 2.58118 4.27632 2.54144 4.27632 2.5C4.27632 2.45856 4.29364 2.41882 4.32449 2.38951C4.35533 2.36021 4.39717 2.34375 4.44079 2.34375H5.09868C5.14231 2.34375 5.18414 2.36021 5.21498 2.38951C5.24583 2.41882 5.26316 2.45856 5.26316 2.5ZM0.986842 2.5C0.986842 2.54144 0.969514 2.58118 0.938669 2.61049C0.907824 2.63979 0.86599 2.65625 0.822368 2.65625H0.164474C0.120853 2.65625 0.079018 2.63979 0.0481732 2.61049C0.0173284 2.58118 0 2.54144 0 2.5C0 2.45856 0.0173284 2.41882 0.0481732 2.38951C0.079018 2.36021 0.120853 2.34375 0.164474 2.34375H0.822368C0.86599 2.34375 0.907824 2.36021 0.938669 2.38951C0.969514 2.41882 0.986842 2.45856 0.986842 2.5ZM4.49243 0.732188C4.52327 0.761489 4.54059 0.801224 4.54059 0.842656C4.54059 0.884088 4.52327 0.923824 4.49243 0.953125L4.0273 1.39531C4.01201 1.40982 3.99386 1.42132 3.97389 1.42917C3.95392 1.43701 3.93251 1.44104 3.9109 1.44102C3.86726 1.441 3.82541 1.4245 3.79457 1.39516C3.7793 1.38063 3.76719 1.36339 3.75894 1.34441C3.75068 1.32544 3.74644 1.30511 3.74645 1.28458C3.74649 1.24311 3.76385 1.20336 3.79474 1.17406L4.25987 0.732188C4.29071 0.702895 4.33254 0.68644 4.37615 0.68644C4.41976 0.68644 4.46159 0.702895 4.49243 0.732188ZM1.46842 3.605C1.49926 3.6343 1.51658 3.67404 1.51658 3.71547C1.51658 3.7569 1.49926 3.79664 1.46842 3.82594L1.00329 4.26781C0.972269 4.29627 0.930723 4.31202 0.887598 4.31167C0.844474 4.31131 0.803222 4.29488 0.772727 4.26591C0.742233 4.23694 0.724935 4.19775 0.72456 4.15678C0.724185 4.11581 0.740763 4.07634 0.770724 4.04688L1.23586 3.605C1.2667 3.57571 1.30853 3.55925 1.35214 3.55925C1.39575 3.55925 1.43758 3.57571 1.46842 3.605ZM4.49243 4.26781C4.46159 4.2971 4.41976 4.31356 4.37615 4.31356C4.33254 4.31356 4.29071 4.2971 4.25987 4.26781L3.79474 3.82594C3.76478 3.79647 3.7482 3.757 3.74857 3.71603C3.74895 3.67506 3.76625 3.63587 3.79674 3.6069C3.82723 3.57793 3.86849 3.5615 3.91161 3.56114C3.95474 3.56079 3.99628 3.57654 4.0273 3.605L4.49243 4.04688C4.52327 4.07618 4.54059 4.11591 4.54059 4.15734C4.54059 4.19878 4.52327 4.23851 4.49243 4.26781ZM1.46842 1.39531C1.43758 1.4246 1.39575 1.44106 1.35214 1.44106C1.30853 1.44106 1.2667 1.4246 1.23586 1.39531L0.770724 0.953125C0.755015 0.938711 0.742485 0.92147 0.733865 0.902407C0.725245 0.883344 0.720708 0.862841 0.720518 0.842094C0.720328 0.821347 0.72449 0.800772 0.73276 0.78157C0.741029 0.762367 0.753242 0.744922 0.768685 0.730251C0.784128 0.71558 0.802492 0.703978 0.822705 0.696122C0.842918 0.688265 0.864576 0.684312 0.886415 0.684492C0.908253 0.684672 0.929836 0.688983 0.949902 0.697172C0.969968 0.705361 0.988117 0.717264 1.00329 0.732188L1.46842 1.17406C1.48374 1.18858 1.49589 1.20582 1.50418 1.2248C1.51247 1.24378 1.51674 1.26414 1.51674 1.28469C1.51674 1.30524 1.51247 1.32559 1.50418 1.34457C1.49589 1.36356 1.48374 1.3808 1.46842 1.39531Z' fill='%23FF6B35'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: contain;
+  }
+
+  .profile-card__switch--mobile.is-on {
+    background: #525252 !important;
+  }
+
   .profile-card__switch--mobile.is-on span {
-    transform: translate(calc(var(--profile-scale-width) * 16 / 360), -50%) !important;
+    background: #1C1C1C !important;
+    transform: translate(10px, -50%) !important;
+  }
+
+  .profile-card__switch--mobile.is-on span::before {
+    opacity: 0;
   }
 
   .profile-card__meta {
@@ -3051,7 +3174,8 @@ html[data-theme='dark'] .edit-profile-photos-section__header h2 {
     max-width: none !important;
   }
 
-  .user-profile-page .profile-tags span {
+  .user-profile-page .profile-tags span,
+  .user-profile-page .profile-tags .profile-tags__toggle {
     min-height: 0 !important;
     padding: calc(var(--profile-scale-width) * 3.04 / 360) !important;
     border-radius: calc(var(--profile-scale-width) * 3.04 / 360) !important;
@@ -3065,6 +3189,12 @@ html[data-theme='dark'] .edit-profile-photos-section__header h2 {
     white-space: nowrap !important;
   }
 
+  .user-profile-page .profile-tags .profile-tags__toggle {
+    border-color: var(--color-primary) !important;
+    background: var(--color-primary) !important;
+    color: var(--color-text-main) !important;
+  }
+
   .profile-page:not(.user-profile-page) .profile-tags {
     margin-top: calc(var(--profile-scale-width) * 9.72 / 360) !important;
     display: flex !important;
@@ -3074,7 +3204,8 @@ html[data-theme='dark'] .edit-profile-photos-section__header h2 {
     max-width: none !important;
   }
 
-  .profile-page:not(.user-profile-page) .profile-tags span {
+  .profile-page:not(.user-profile-page) .profile-tags span,
+  .profile-page:not(.user-profile-page) .profile-tags .profile-tags__toggle {
     min-height: 0 !important;
     padding: calc(var(--profile-scale-width) * 3.04 / 360) !important;
     border-radius: calc(var(--profile-scale-width) * 3.04 / 360) !important;
@@ -3088,8 +3219,14 @@ html[data-theme='dark'] .edit-profile-photos-section__header h2 {
     white-space: nowrap !important;
   }
 
+  .profile-page:not(.user-profile-page) .profile-tags .profile-tags__toggle {
+    border-color: var(--color-primary) !important;
+    background: var(--color-primary) !important;
+    color: var(--color-text-main) !important;
+  }
+
   .profile-photos-section {
-    margin-top: 0 !important;
+    margin-top: 3px !important;
   }
 
   .profile-photos-section h2 {
@@ -3099,6 +3236,21 @@ html[data-theme='dark'] .edit-profile-photos-section__header h2 {
     color: var(--color-text-headings) !important;
     margin: 0 !important;
     margin-bottom: calc(var(--profile-scale-width) * 4 / 360) !important;
+  }
+
+  .profile-photos__add-button {
+    gap: calc(var(--profile-scale-width) * 6 / 360) !important;
+    min-height: calc(var(--profile-scale-width) * 28 / 360) !important;
+    padding: calc(var(--profile-scale-width) * 7 / 360) calc(var(--profile-scale-width) * 10 / 360) !important;
+    border-radius: calc(var(--profile-scale-width) * 5 / 360) !important;
+    font-size: calc(var(--profile-scale-width) * 12 / 360) !important;
+    line-height: 1.5 !important;
+    letter-spacing: 0 !important;
+  }
+
+  .profile-photos__add-button-icon {
+    width: calc(var(--profile-scale-width) * 12 / 360) !important;
+    height: calc(var(--profile-scale-width) * 12 / 360) !important;
   }
 
   .edit-profile-name-input {
@@ -4224,7 +4376,7 @@ html[data-theme='dark'] .edit-profile-photos-section__header h2 {
   border: none;
   border-radius: clamp(0.625rem, 0.8vw, 1rem);
   background: var(--home-accent);
-  color: var(--home-cta-text);
+  color: var(--home-steps-cta-text, var(--home-cta-text));
   font-family: var(--font-family-base);
   font-size: clamp(1.125rem, 1.6667vw, 4rem);
   font-weight: var(--font-weight-medium);
@@ -4359,8 +4511,8 @@ html[data-theme='dark'] .edit-profile-photos-section__header h2 {
 }
 
 .footer__inner {
-  width: min(calc(100% - (var(--layout-gutter-mobile) * 2)), var(--chrome-shell-width));
-  max-width: var(--chrome-shell-width);
+  width: min(calc(100% - (var(--layout-gutter-mobile) * 2)), var(--layout-content-max));
+  max-width: var(--layout-content-max);
   margin-inline: auto;
   padding: var(--footer-pad-y) var(--footer-pad-x);
   background: var(--footer-fill);
@@ -4514,7 +4666,7 @@ html[data-theme='dark'] .edit-profile-photos-section__header h2 {
   }
 
   .footer__inner {
-    width: min(calc(100% - (var(--layout-gutter-tablet) * 2)), var(--chrome-shell-width));
+    width: min(calc(100% - (var(--layout-gutter-tablet) * 2)), var(--layout-content-max));
   }
 
   .site-link {
@@ -4682,6 +4834,9 @@ html[data-theme='dark'] .edit-profile-photos-section__header h2 {
   }
 
   .home-step-item {
+    position: relative !important;
+    left: auto !important;
+    top: auto !important;
     width: 100%;
     min-height: calc(var(--home-mobile-scale-width) * 48.52 / 360);
     align-items: stretch;
@@ -4736,7 +4891,10 @@ html[data-theme='dark'] .edit-profile-photos-section__header h2 {
   .home-steps-list {
     display: flex;
     flex-direction: column;
-    gap: calc(var(--home-mobile-scale-width) * 7.48 / 360);
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    gap: calc(var(--home-mobile-scale-width) * 8 / 360);
   }
 
   .home-steps-list> :not([hidden])~ :not([hidden]) {
@@ -4744,7 +4902,7 @@ html[data-theme='dark'] .edit-profile-photos-section__header h2 {
   }
 
   .home-steps-cta-gap {
-    margin-top: calc(var(--home-mobile-scale-width) * 15.48 / 360);
+    margin-top: calc(var(--home-mobile-scale-width) * 15 / 360);
   }
 
   .home-steps-cta-form {
@@ -4761,7 +4919,7 @@ html[data-theme='dark'] .edit-profile-photos-section__header h2 {
     font-weight: 500;
     line-height: 1.5;
     letter-spacing: 0;
-    color: var(--color-surface);
+    color: var(--home-steps-cta-text, var(--home-cta-text));
   }
 
   .home-faq-top-gap {
@@ -4825,6 +4983,10 @@ html[data-theme='dark'] .edit-profile-photos-section__header h2 {
     line-height: 0.9;
     letter-spacing: 0;
     color: #000000;
+  }
+
+  html[data-theme='dark'] .home-faq-item-question {
+    color: var(--faq-title-text);
   }
 
   .home-faq-item-answer-measure,
@@ -5035,7 +5197,7 @@ html[data-theme='dark'] .edit-profile-photos-section__header h2 {
     gap: calc(var(--home-mobile-scale-width) * 13 / 360);
     align-items: center;
     justify-content: flex-start;
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
   }
 
   .home-hero__cta-btn {
@@ -5051,11 +5213,12 @@ html[data-theme='dark'] .edit-profile-photos-section__header h2 {
   }
 
   .home-hero__cta-note {
+    flex: 0 0 100%;
     font-size: calc(var(--home-mobile-scale-width) * 10 / 360);
     font-weight: 400;
     line-height: 1.4;
     letter-spacing: 0.004375rem;
-    white-space: nowrap;
+    white-space: normal;
   }
 
   .app-header {
@@ -6458,6 +6621,11 @@ html[data-theme='dark'] .edit-profile-photos-section__header h2 {
   transition: opacity 220ms ease, box-shadow 180ms ease, transform 180ms ease;
 }
 
+.sympathies-page__card::before {
+  background:
+    linear-gradient(180deg, var(--sympathies-card-stroke-start) 0%, var(--sympathies-card-stroke-end) 100%) border-box;
+}
+
 .sympathies-page__card:hover {
   box-shadow: 0 calc(var(--sympathies-scale-width) * 4 / 1920) calc(var(--sympathies-scale-width) * 14 / 1920) rgba(0, 0, 0, 0.1);
   transform: translateY(-5px);
@@ -7367,7 +7535,7 @@ html[data-theme='dark'] .edit-profile-photos-section__header h2 {
   }
 }
 
-/* ─── Dark-theme component overrides (hardcoded colors) ─── */
+/* --- Dark-theme component overrides (hardcoded colors) --- */
 html[data-theme='dark'] .profile-card__switch {
   background: var(--dark-profile-switch-track-off);
 }
@@ -7378,6 +7546,28 @@ html[data-theme='dark'] .profile-card__switch span {
 
 html[data-theme='dark'] .profile-card__switch.is-on {
   background: var(--dark-profile-switch-track-on);
+}
+
+html[data-theme='dark'] .profile-card__switch span::before {
+  background-image: url("data:image/svg+xml,%3Csvg width='9' height='10' viewBox='0 0 9 10' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M3.59987 0.173597C3.65829 0.247808 3.69407 0.338519 3.70263 0.434076C3.71118 0.529633 3.69211 0.625672 3.64787 0.709855C3.30081 1.37321 3.11964 2.11691 3.12109 2.87239C3.12109 5.38555 5.08782 7.42058 7.51174 7.42058C7.82852 7.42016 8.13511 7.38683 8.4315 7.32058C8.52217 7.30037 8.61654 7.30831 8.70292 7.34342C8.7893 7.37853 8.8639 7.43925 8.91749 7.51808C8.97417 7.60012 9.0031 7.69944 8.99974 7.80046C8.99637 7.90148 8.9609 7.99847 8.89889 8.07622C8.42828 8.67834 7.83464 9.16348 7.16122 9.49629C6.4878 9.8291 5.75158 10.0012 5.00622 9.99999C2.24032 9.99999 0 7.67871 0 4.81867C0 2.66613 1.26836 0.819856 3.07429 0.0373445C3.16422 -0.0024686 3.26414 -0.010707 3.35896 0.0138742C3.45378 0.0384554 3.53835 0.0945204 3.59987 0.173597Z' fill='%23E4DED9'/%3E%3C/svg%3E");
+  width: 9px;
+  height: 10px;
+  opacity: 0;
+}
+
+html[data-theme='dark'] .profile-card__switch.is-on span::before {
+  opacity: 1;
+}
+
+html[data-theme='dark'] .profile-card__switch--mobile span::before {
+  background-image: url("data:image/svg+xml,%3Csvg width='9' height='10' viewBox='0 0 9 10' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M3.59987 0.173597C3.65829 0.247808 3.69407 0.338519 3.70263 0.434076C3.71118 0.529633 3.69211 0.625672 3.64787 0.709855C3.30081 1.37321 3.11964 2.11691 3.12109 2.87239C3.12109 5.38555 5.08782 7.42058 7.51174 7.42058C7.82852 7.42016 8.13511 7.38683 8.4315 7.32058C8.52217 7.30037 8.61654 7.30831 8.70292 7.34342C8.7893 7.37853 8.8639 7.43925 8.91749 7.51808C8.97417 7.60012 9.0031 7.69944 8.99974 7.80046C8.99637 7.90148 8.9609 7.99847 8.89889 8.07622C8.42828 8.67834 7.83464 9.16348 7.16122 9.49629C6.4878 9.8291 5.75158 10.0012 5.00622 9.99999C2.24032 9.99999 0 7.67871 0 4.81867C0 2.66613 1.26836 0.819856 3.07429 0.0373445C3.16422 -0.0024686 3.26414 -0.010707 3.35896 0.0138742C3.45378 0.0384554 3.53835 0.0945204 3.59987 0.173597Z' fill='%23E4DED9'/%3E%3C/svg%3E");
+  width: 5px;
+  height: 5px;
+  opacity: 0;
+}
+
+html[data-theme='dark'] .profile-card__switch--mobile.is-on span::before {
+  opacity: 1;
 }
 
 html[data-theme='dark'] .profile-details__about p,
@@ -7402,7 +7592,8 @@ html[data-theme='dark'] .edit-profile-textarea::placeholder {
   color: var(--edit-profile-placeholder-text);
 }
 
-html[data-theme='dark'] .edit-profile-tags span {
+html[data-theme='dark'] .edit-profile-tags span,
+html[data-theme='dark'] .edit-profile-tags .profile-tags__toggle {
   color: var(--edit-profile-value-text);
 }
 
@@ -7441,12 +7632,14 @@ html[data-theme='dark'] .footer-block {
   background: var(--color-surface);
 }
 
-html[data-theme='dark'] .user-profile-page .profile-tags span {
+html[data-theme='dark'] .user-profile-page .profile-tags span,
+html[data-theme='dark'] .user-profile-page .profile-tags .profile-tags__toggle {
   border-color: var(--user-profile-tag-border) !important;
   color: var(--user-profile-tag-text) !important;
 }
 
-html[data-theme='dark'] .profile-page:not(.user-profile-page) .profile-tags span {
+html[data-theme='dark'] .profile-page:not(.user-profile-page) .profile-tags span,
+html[data-theme='dark'] .profile-page:not(.user-profile-page) .profile-tags .profile-tags__toggle {
   color: var(--dark-profile-muted-text) !important;
 }
 
@@ -7923,10 +8116,13 @@ html[data-theme='dark'] .questionnaire-page__option-brick.is-selected {
 /* Mobile responsive rules for option bricks */
 @media (max-width: 767.84px) {
   .questionnaire-page__options-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
     gap: calc(var(--quest-scale-width) * 10 / 360) !important;
     max-width: 100% !important;
     height: auto !important;
     align-content: center !important;
+    align-items: stretch !important;
     margin-bottom: calc(var(--quest-scale-width) * 16 / 360) !important;
   }
 
@@ -7934,7 +8130,14 @@ html[data-theme='dark'] .questionnaire-page__option-brick.is-selected {
     background-color: var(--questionnaire-brick-bg) !important;
     border: calc(var(--quest-scale-width) * 0.63 / 360) solid var(--questionnaire-brick-border) !important;
     border-radius: calc(var(--quest-scale-width) * 6.34 / 360) !important;
+    box-sizing: border-box !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
     padding: calc(var(--quest-scale-width) * 10 / 360) calc(var(--quest-scale-width) * 10 / 360) !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
     
     /* Typography: TT Norms Pro Regular 12px, line-height 100% (1), letter-spacing 0.13px */
     font-family: "TT Norms Pro", sans-serif !important;
@@ -10489,3 +10692,4 @@ html[data-theme='dark'] .questionnaire-page__option-brick.is-selected {
     right: calc(var(--search-mobile-scale-width) * 12 / 360) !important;
   }
 }
+

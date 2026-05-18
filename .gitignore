@@ -19,3 +19,6 @@ db-dumps/
 TInterestAPI.zip
 tools/helm/helm.zip
 tools/helm/windows-amd64/helm.exe
+
+# Local browser profiles / Playwright state
+pw-dark-profile/

@@ -1498,7 +1498,7 @@ export default function Feed(){
          {/* Top Image Section - U-shape */}
          <div className="feed-page__card-photo-wrap relative flex justify-center">
               <div className="feed-page__card-photo overflow-hidden relative">
-                  <img src={resolveAvatarThumbUrl(c.avatarUrl, 768, 'cover')} style={{ objectPosition: '50% 22%' }} className="w-full h-full object-cover" alt="" />
+                  <img src={resolveAvatarThumbUrl(c.avatarUrl, 768, 'cover')} onError={withAvatarFallback()} style={{ objectPosition: '50% 22%' }} className="w-full h-full object-cover" alt="" />
               </div>
          </div>
          

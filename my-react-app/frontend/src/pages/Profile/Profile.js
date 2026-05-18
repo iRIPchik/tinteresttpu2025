@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import Footer from '../../components/Footer';
+import ProfileTagsCollapse from '../../components/ProfileTagsCollapse/ProfileTagsCollapse';
+import { ReactComponent as AddPhotoIcon } from '../../assets/profile-add-photo-icon.svg';
 import 'bootstrap-icons/font/bootstrap-icons.css';
-import Foto_профиль from './Фото_профиль.jpeg';
-import { resolveAvatarUrl } from '../../utils/avatar';
+import { FRONT_DEFAULT_AVATAR, resolveAvatarUrl, withAvatarFallback } from '../../utils/avatar';
 import { API_BASE } from '../../config';
 import useOnboardingGuard from '../../hooks/useOnboardingGuard';
 
@@ -22,6 +23,8 @@ function Profile() {
   const [visibleCount, setVisibleCount] = useState(5);
   const [remainingCount, setRemainingCount] = useState(0);
   const containerRef = useRef(null);
+  const fileInputRef = useRef(null);
+  const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
   const [isDarkMode, setIsDarkMode] = useState(() => {
     return document.documentElement.getAttribute('data-theme') === 'dark';
   });
@@ -149,6 +152,118 @@ function Profile() {
     navigate('/log_in');
   };
 
+  const compressImage = (file, maxWidth, maxHeight) => {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.src = URL.createObjectURL(file);
+      img.onload = () => {
+        let width = img.width;
+        let height = img.height;
+
+        if (width > height) {
+          if (width > maxWidth) {
+            height *= maxWidth / width;
+            width = maxWidth;
+          }
+        } else if (height > maxHeight) {
+          width *= maxHeight / height;
+          height = maxHeight;
+        }
+
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, width, height);
+
+        canvas.toBlob((blob) => {
+          const webpName = file.name.replace(/\.[^/.]+$/, '') + '.webp';
+          resolve(new File([blob], webpName, { type: 'image/webp', lastModified: Date.now() }));
+        }, 'image/webp', 0.85);
+
+        URL.revokeObjectURL(img.src);
+      };
+      img.onerror = (error) => {
+        URL.revokeObjectURL(img.src);
+        reject(error);
+      };
+    });
+  };
+
+  const handleAvatarUploadSelect = () => {
+    if (fileInputRef.current) fileInputRef.current.click();
+  };
+
+  const handleAvatarUploadChange = async (e) => {
+    const files = e.target.files;
+    if (!files || files.length === 0) return;
+    const token = localStorage.getItem('token');
+    if (!token) {
+      alert('Нужна авторизация');
+      return;
+    }
+
+    const fd = new FormData();
+
+    try {
+      setIsUploadingAvatar(true);
+
+      const compressedFiles = await Promise.all(
+        Array.from(files).map(async (file) => {
+          if (file.type.startsWith('image/')) {
+            try {
+              return await compressImage(file, 1920, 1920);
+            } catch (error) {
+              console.error('Failed to compress image:', error);
+              return file;
+            }
+          }
+          return file;
+        })
+      );
+
+      compressedFiles.forEach((file) => fd.append('files', file));
+
+      const resp = await fetch(`${API_BASE}/api/Profile/avatars?makePrimary=true`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+        body: fd
+      });
+
+      if (!resp.ok) {
+        const errorText = await resp.text();
+        alert('Ошибка при загрузке фото: ' + (errorText || resp.statusText));
+        return;
+      }
+
+      const data = await resp.json();
+
+      setUserData((prev) => {
+        if (!prev) return prev;
+        const uploadedPhotos = Array.isArray(data.uploaded) ? data.uploaded : [];
+        const previousPhotos = Array.isArray(prev.photos) ? prev.photos : [];
+
+        return {
+          ...prev,
+          avatarUrl: data.avatarUrl || prev.avatarUrl,
+          photos: [...uploadedPhotos, ...previousPhotos]
+        };
+      });
+
+      if (data.avatarUrl) {
+        const userObj = JSON.parse(localStorage.getItem('user') || '{}');
+        userObj.avatarUrl = data.avatarUrl;
+        localStorage.setItem('user', JSON.stringify(userObj));
+      }
+    } catch (error) {
+      console.error(error);
+      alert('Ошибка сети при загрузке фото');
+    } finally {
+      if (fileInputRef.current) fileInputRef.current.value = '';
+      setIsUploadingAvatar(false);
+    }
+  };
+
   const allPhotos = (userData?.photos || []).map(p => {
     if (typeof p === 'string') return resolveAvatarUrl(p);
     return resolveAvatarUrl(p.url || p.Url);
@@ -245,7 +360,7 @@ function Profile() {
   const lastName = userData?.lastName || "";
   const birthDate = userData?.birthDate ? new Date(userData.birthDate).toLocaleDateString('ru-RU') : "";
   const username = userData?.username || userData?.nickname || "username";
-  const avatarUrl = userData?.avatarUrl ? resolveAvatarUrl(userData.avatarUrl) : Foto_профиль;
+  const avatarUrl = userData?.avatarUrl ? resolveAvatarUrl(userData.avatarUrl) : FRONT_DEFAULT_AVATAR;
 
   const rawInterests = (userData?.onboarding && userData.onboarding.length > 0)
       ? userData.onboarding.flatMap(q => q.selected?.map(s => s.text) || [])
@@ -271,7 +386,7 @@ function Profile() {
                 src={avatarUrl} 
                 alt="Avatar" 
                 className="profile-card__avatar"
-                onError={(e) => { e.target.onerror = null; e.target.src = Foto_профиль; }} 
+                onError={withAvatarFallback()} 
               />
             </div>
 
@@ -285,6 +400,13 @@ function Profile() {
 
             {/* Edit / Switch row */}
             <div className="profile-card__edit-row">
+              <button
+                className={`profile-card__switch--mobile profile-card__switch--mobile-inline ${isDarkMode ? 'is-on' : ''}`}
+                onClick={toggleTheme}
+                title="РџРµСЂРµРєР»СЋС‡РёС‚СЊ С‚РµРјСѓ"
+              >
+                <span></span>
+              </button>
               <button 
                 className={`profile-card__switch ${isDarkMode ? 'is-on' : ''}`} 
                 onClick={toggleTheme}
@@ -328,16 +450,6 @@ function Profile() {
               <span>Выйти из профиля</span>
             </button>
 
-            {/* Mobile Switch row */}
-            <div className="profile-card__switch-row-mobile">
-              <span className="profile-card__switch-label-mobile">Темная тема</span>
-              <button 
-                className={`profile-card__switch--mobile ${isDarkMode ? 'is-on' : ''}`} 
-                onClick={toggleTheme}
-              >
-                <span></span>
-              </button>
-            </div>
           </div>
 
           {/* Right Column Details */}
@@ -368,15 +480,22 @@ function Profile() {
             </div>
 
             {interests.length > 0 && (
-              <div className="profile-tags">
-                {interests.map((tag, idx) => (
-                  <span key={idx}>{tag}</span>
-                ))}
-              </div>
+              <ProfileTagsCollapse tags={interests} className="profile-tags" />
             )}
 
             <div className="profile-photos-section">
               <h2>Фотографии</h2>
+              {displayPhotos.length === 0 ? (
+                <button
+                  type="button"
+                  className="profile-photos__add-button"
+                  onClick={handleAvatarUploadSelect}
+                  disabled={isUploadingAvatar}
+                >
+                  <AddPhotoIcon className="profile-photos__add-button-icon" aria-hidden="true" />
+                  <span>Добавить фото</span>
+                </button>
+              ) : (
               <div className={`profile-photos edit-profile-photos ${isExpanded ? 'edit-profile-photos--expanded' : ''}`} ref={containerRef}>
                 {displayPhotos.map((photo, idx) => {
                   const isHidden = !isExpanded && idx >= visibleCount;
@@ -414,6 +533,7 @@ function Profile() {
                   );
                 })}
               </div>
+              )}
             </div>
           </div>
         </div>
@@ -462,6 +582,14 @@ function Profile() {
           />
         </div>
       )}
+
+      <input
+        type="file"
+        ref={fileInputRef}
+        style={{ position: 'absolute', width: 0, height: 0, opacity: 0, overflow: 'hidden' }}
+        accept="image/*"
+        onChange={handleAvatarUploadChange}
+      />
 
       <Footer />
     </div>

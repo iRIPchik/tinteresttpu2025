@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import useNotificationSummary from '../../hooks/useNotificationSummary';
 
@@ -14,6 +14,8 @@ function Header({
 }) {
   const location = useLocation();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const menuRef = useRef(null);
+  const burgerRef = useRef(null);
 
   const isAuthLayout = variant === 'auth';
   const isAuthenticated = authenticated ?? Boolean(localStorage.getItem('token'));
@@ -24,6 +26,38 @@ function Header({
   const isAccountActive = currentHref === resolvedAccountHref;
   const { hasUnreadMessages: hasUnreadMessagesFromNotifications, hasSympathyNotifications } = useNotificationSummary();
   const showChatNotifications = hasUnreadMessages || hasUnreadMessagesFromNotifications;
+
+  useEffect(() => {
+    if (!isMenuOpen) return undefined;
+
+    const handlePointerDown = (event) => {
+      const target = event.target;
+      if (menuRef.current?.contains(target) || burgerRef.current?.contains(target)) {
+        return;
+      }
+      setIsMenuOpen(false);
+    };
+
+    const handleEscape = (event) => {
+      if (event.key === 'Escape') {
+        setIsMenuOpen(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('touchstart', handlePointerDown);
+    document.addEventListener('keydown', handleEscape);
+
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('touchstart', handlePointerDown);
+      document.removeEventListener('keydown', handleEscape);
+    };
+  }, [isMenuOpen]);
+
+  useEffect(() => {
+    setIsMenuOpen(false);
+  }, [location.pathname]);
 
   const navLinks = [
     { href: '/', label: 'Главная' },
@@ -57,6 +91,7 @@ function Header({
           <div className={`app-header__main flex-1 basis-0 min-w-0 flex items-center justify-between${isAuthLayout ? ' app-header__main--auth' : ''}`}>
             <div className="app-header__mobile-brand flex items-center md:hidden">
               <button
+                ref={burgerRef}
                 onClick={() => setIsMenuOpen((prev) => !prev)}
                 className="text-[var(--header-text)] focus:outline-none flex items-center justify-center app-header__burger"
                 aria-label="Открыть меню"
@@ -116,11 +151,16 @@ function Header({
       </div>
 
       {isMenuOpen && (
-        <div className="absolute top-full left-0 w-full z-50 md:hidden" style={{ backgroundColor: 'var(--header-menu-bg)', boxShadow: `0 4px 12px var(--header-menu-shadow)` }}>
+        <div
+          ref={menuRef}
+          className="absolute top-full left-0 w-full z-50 md:hidden"
+          style={{ backgroundColor: 'var(--header-menu-bg)', boxShadow: `0 4px 12px var(--header-menu-shadow)` }}
+        >
           <div className="layout-12 mx-auto py-4 pl-4 pr-4 flex flex-col gap-4">
             {navLinks.slice(1).map((link) => (
               <span key={link.href} className="relative flex w-fit items-center">
                 <Link
+                  onClick={() => setIsMenuOpen(false)}
                   className={`text-[clamp(1rem,4vw,1.125rem)] font-tt-norms py-2 ${link.href === currentHref ? 'font-bold' : 'font-medium'}`}
                   style={{ color: link.href === currentHref ? 'var(--header-mobile-link-active)' : 'var(--header-mobile-link)' }}
                   to={link.href}

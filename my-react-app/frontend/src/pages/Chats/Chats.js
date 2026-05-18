@@ -3,7 +3,6 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import Footer from '../../components/Footer';
 import 'bootstrap-icons/font/bootstrap-icons.css';
 import { FRONT_DEFAULT_AVATAR, resolveAvatarUrl, withAvatarFallback } from '../../utils/avatar';
-import defaultAvatar from '../Profile/Фото_профиль.jpeg';
 import Вова from './Вова.jpg'
 import Котеры from './Котеры.jpg'
 import Оля from './Оля.jpg'
@@ -1489,7 +1488,7 @@ function Chats() {
                           className={`chats-item ${selectedChat?.id === chat.id ? 'is-active' : ''}`}
                         >
                                 <div className="relative flex-shrink-0">
-                                    <img src={chat.avatar} alt={chat.name} className="chats-item-avatar" />
+                                    <img src={chat.avatar} alt={chat.name} className="chats-item-avatar" onError={withAvatarFallback()} />
                                     {chat.isOnline && (
                                         <span className="absolute bottom-0 right-0 block w-3 h-3 rounded-full bg-[#10B981] border-2 border-white"></span>
                                     )}
@@ -1549,7 +1548,7 @@ function Chats() {
                                 className="chats-main-header-profile-link hover:opacity-80 transition-opacity"
                                 title="Перейти в профиль"
                             >
-                                <img src={selectedAvatar} alt={selectedName} className="chats-main-header-avatar m-0" />
+                                <img src={selectedAvatar} alt={selectedName} className="chats-main-header-avatar m-0" onError={withAvatarFallback()} />
                                 <div className="chats-main-header-user-info m-0">
                                     <h3 className="chats-main-header-name">{selectedName}</h3>
                                     <p className="chats-main-header-status flex items-center">
@@ -1674,7 +1673,7 @@ function Chats() {
                               className={`chats-bubble-wrapper ${isOutgoing ? 'is-outgoing' : 'is-incoming'} msg-spacing-${marginTop} ${isMatched ? (isCurrentMatch ? 'search-match-current' : 'search-match-other') : ''}`}
                             >
                                 <div className="chats-message-avatar-container">
-                                    {!hideAvatar && <img src={messageAvatar} alt="avatar" className="chats-message-avatar" onError={withAvatarFallback(defaultAvatar)} />}
+                                    {!hideAvatar && <img src={messageAvatar} alt="avatar" className="chats-message-avatar" onError={withAvatarFallback()} />}
                                 </div>
                                 {(() => {
                                   const hasAttachments = message.attachments && message.attachments.length > 0;
@@ -1847,7 +1846,10 @@ function Chats() {
 
       {/* Search Modal */}
       {showSearchModal && (
-        <div className="fixed inset-0 bg-black/50 flex justify-center items-center z-50">
+        <div
+            className="fixed inset-0 flex justify-center items-center z-50"
+            style={{ backgroundColor: 'var(--registration-modal-overlay)' }}
+        >
             <div className="bg-[#FFF9F2] p-8 rounded-[20px] w-[520px] text-center shadow-lg relative">
                 <h3 className="text-xl font-bold text-[#2C2C2C] mb-6 leading-snug">
                     Поиск по сообщениям
@@ -1888,9 +1890,18 @@ function Chats() {
 
       {/* Block Modal */}
       {showBlockModal && (
-        <div className="fixed inset-0 bg-black/50 flex justify-center items-center z-50">
-            <div className="bg-[#FFF9F2] p-8 rounded-[20px] w-[400px] text-center shadow-lg relative">
-                <h3 className="text-xl font-bold text-[#2C2C2C] mb-8 leading-snug whitespace-pre-line">
+        <div
+            className="fixed inset-0 flex justify-center items-center z-50"
+            style={{ backgroundColor: 'var(--registration-modal-overlay)' }}
+        >
+            <div
+                className="p-8 rounded-[20px] w-[400px] text-center shadow-lg relative"
+                style={{ backgroundColor: 'var(--chat-modal-bg)' }}
+            >
+                <h3
+                    className="text-xl font-bold mb-8 leading-snug whitespace-pre-line"
+                    style={{ color: 'var(--chat-modal-title)' }}
+                >
                     {isBlocked 
                         ? 'Действительно хочешь\nразблокировать пользователя?' 
                         : 'Действительно хочешь\nзаблокировать пользователя?'}
@@ -1898,13 +1909,21 @@ function Chats() {
                 <div className="flex justify-center gap-4">
                     <button 
                         onClick={handleBlockUser}
-                        className="bg-[#FF855F] text-white px-8 py-2 rounded-xl text-lg font-medium border-none cursor-pointer hover:opacity-90 transition-opacity"
+                        className="px-8 py-2 rounded-xl text-lg font-medium border-none cursor-pointer hover:opacity-90 transition-opacity"
+                        style={{
+                          backgroundColor: 'var(--chat-modal-button)',
+                          color: 'var(--theme-light-surface)',
+                        }}
                     >
                         Да
                     </button>
                     <button 
                         onClick={() => setShowBlockModal(false)}
-                        className="bg-transparent border border-[#E0E0E0] text-[#2C2C2C] px-8 py-2 rounded-xl text-lg font-medium cursor-pointer hover:bg-gray-50 transition-colors"
+                        className="bg-transparent border px-8 py-2 rounded-xl text-lg font-medium cursor-pointer transition-colors"
+                        style={{
+                          borderColor: 'var(--chat-modal-secondary-border)',
+                          color: 'var(--chat-modal-secondary-text)',
+                        }}
                     >
                         Нет
                     </button>

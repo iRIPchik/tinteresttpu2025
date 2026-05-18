@@ -2,8 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import Footer from '../../components/Footer';
 import 'bootstrap-icons/font/bootstrap-icons.css';
-import defaultAvatar from '../Profile/Фото_профиль.jpeg';
-import { resolveAvatarUrl, withAvatarFallback } from '../../utils/avatar';
+import { FRONT_DEFAULT_AVATAR, resolveAvatarUrl, withAvatarFallback } from '../../utils/avatar';
 import { API_BASE } from '../../config';
 import useOnboardingGuard from '../../hooks/useOnboardingGuard';
 
@@ -103,7 +102,7 @@ function Profile() {
   const profession = (userData?.jobTitle && userData.jobTitle.toString().trim()) ? userData.jobTitle : "РџСЂРѕС„РµСЃСЃРёСЏ";
   const birthDate = (userData?.birthDate && userData.birthDate.toString().trim()) ? userData.birthDate : "Р”Р°С‚Р° СЂРѕР¶РґРµРЅРёСЏ";
   const bio = (userData?.bio && userData.bio.toString().trim()) ? userData.bio : "РћРїРёСЃР°РЅРёРµ";
-  const avatarUrl = userData?.avatarUrl ? resolveAvatarUrl(userData.avatarUrl) : defaultAvatar;
+  const avatarUrl = userData?.avatarUrl ? resolveAvatarUrl(userData.avatarUrl) : FRONT_DEFAULT_AVATAR;
 
   // Build interest tags from server onboarding if present
   const interestTags = (() => {
@@ -129,7 +128,7 @@ function Profile() {
                 {/* Main Image */}
                 <div className="ml-12 relative z-10 w-[339px] h-[322px] rounded-xl overflow-hidden shadow-xl border-4 border-white bg-white">
                     <img src={avatarUrl} alt="Profile" className="w-full h-full object-cover" 
-                         onError={withAvatarFallback(defaultAvatar)} />
+                         onError={withAvatarFallback()} />
                 </div>
             </div>
 

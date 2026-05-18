@@ -1,10 +1,11 @@
 import { API_BASE } from '../config';
-const FRONT_DEFAULT_AVATAR = '/avatars/default-avatar.jpg';
+const FRONT_DEFAULT_AVATAR = '/avatars/default-avatar-fallback.png';
 const LOCAL_PUBLIC_AVATARS = new Set([
   '/avatars/anfisa.jpg',
   '/avatars/milana.jpg',
   '/avatars/antonio.jpg',
-  '/avatars/kostik.jpg'
+  '/avatars/kostik.jpg',
+  FRONT_DEFAULT_AVATAR
 ]);
 
 export const resolveAvatarUrl = (url) => {

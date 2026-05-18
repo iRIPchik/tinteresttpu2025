@@ -108,6 +108,7 @@ function Sympathies() {
     ))
   ), [mutualItems, mutualNotificationUserIds]);
   const isMobileViewport = gridColumns === 1;
+  const shouldShowFooter = !onboardingLoading && (!loading || items.length > 0 || Boolean(error));
 
   useEffect(() => {
     window.dispatchEvent(new CustomEvent(SYMPATHY_DOT_EVENT, {
@@ -829,7 +830,7 @@ function Sympathies() {
         )}
       </main>
 
-      <Footer />
+      {shouldShowFooter && <Footer />}
     </div>
   );
 }
