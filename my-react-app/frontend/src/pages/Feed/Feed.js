@@ -1608,12 +1608,12 @@ export default function Feed(){
     <div className="feed-page min-h-screen flex flex-col font-tt-norms overflow-hidden">
       <style>{`
         @keyframes slideInFromLeft {
-          from { transform: translateX(-100%); }
+          from { transform: translateX(-100vw); }
           to { transform: translateX(0); }
         }
         @keyframes slideOutToLeft {
           from { transform: translateX(0); }
-          to { transform: translateX(-115%); }
+          to { transform: translateX(-100vw); }
         }
         .animate-slide-in-left {
           animation: slideInFromLeft 0.65s ease-in-out forwards;

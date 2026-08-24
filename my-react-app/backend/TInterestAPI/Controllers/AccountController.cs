@@ -2,8 +2,11 @@ using MailKit.Net.Smtp;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.WebUtilities;
+using Microsoft.Extensions.Caching.Distributed;
+using Microsoft.Extensions.Options;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using System.Globalization;
 using System.IdentityModel.Tokens.Jwt;
 using System.Net;
 using System.Net.Mail;
@@ -26,15 +29,24 @@ public class AccountController : ControllerBase
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly ICustomEmailSender _emailSender;
     private readonly IConfiguration _config;
+    private readonly IDistributedCache _cache;
+    private readonly IOptions<AutoLoginOptions> _autoLoginOptions;
+    private readonly ILogger<AccountController> _logger;
 
     public AccountController(
         UserManager<ApplicationUser> userManager,
         ICustomEmailSender emailSender,
-        IConfiguration config)
+        IConfiguration config,
+        IDistributedCache cache,
+        IOptions<AutoLoginOptions> autoLoginOptions,
+        ILogger<AccountController> logger)
     {
         _userManager = userManager;
         _emailSender = emailSender;
         _config = config;
+        _cache = cache;
+        _autoLoginOptions = autoLoginOptions;
+        _logger = logger;
     }
 
     private IReadOnlyList<string> ToUserFriendlyErrors(IEnumerable<IdentityError> errors)
@@ -175,6 +187,69 @@ public class AccountController : ControllerBase
     //
     // Подтверждение email по ссылке из письма.
     // 
+    [HttpGet("auto-login/{linkId}")]
+    public async Task<IActionResult> AutoLogin(string linkId, [FromQuery] string key)
+    {
+        if (string.IsNullOrWhiteSpace(linkId) || string.IsNullOrWhiteSpace(key))
+            return BadRequest("Некорректная ссылка автовхода.");
+
+        var links = _autoLoginOptions.Value.Links;
+        if (!links.TryGetValue(linkId, out var linkOptions))
+            return NotFound("Ссылка автовхода не найдена.");
+
+        if (string.IsNullOrWhiteSpace(linkOptions.AccessKey) ||
+            !string.Equals(linkOptions.AccessKey, key, StringComparison.Ordinal))
+        {
+            return Unauthorized("Неверный ключ автовхода.");
+        }
+
+        var configuredNicknames = linkOptions.Nicknames
+            .Select(NormalizeNickname)
+            .Where(static nickname => !string.IsNullOrWhiteSpace(nickname))
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+
+        if (configuredNicknames.Count == 0)
+            return BadRequest("Для этой ссылки не настроены аккаунты автовхода.");
+
+        var availableUsers = await _userManager.Users
+            .Where(u => configuredNicknames.Contains(u.Nickname) && u.EmailConfirmed)
+            .ToListAsync();
+
+        var usersByNickname = availableUsers
+            .GroupBy(u => u.Nickname, StringComparer.Ordinal)
+            .ToDictionary(group => group.Key, group => group.First(), StringComparer.Ordinal);
+
+        var orderedAvailableUsers = configuredNicknames
+            .Where(usersByNickname.ContainsKey)
+            .Select(nickname => usersByNickname[nickname])
+            .ToList();
+
+        if (orderedAvailableUsers.Count == 0)
+            return NotFound("Нет доступных аккаунтов для автовхода.");
+
+        var counterCacheKey = $"auto-login:counter:{linkId}";
+        var currentCounter = await GetNextAutoLoginCounterAsync(counterCacheKey);
+        var selectedUser = orderedAvailableUsers[currentCounter % orderedAvailableUsers.Count];
+
+        _logger.LogInformation(
+            "Auto-login link {LinkId} selected nickname {Nickname} at counter {Counter}",
+            linkId,
+            selectedUser.Nickname,
+            currentCounter);
+
+        var token = GenerateJwtToken(selectedUser);
+        return Ok(new AuthResponseDto
+        {
+            Token = token,
+            UserId = selectedUser.Id,
+            Email = selectedUser.Email ?? string.Empty,
+            Nickname = selectedUser.Nickname,
+            AvatarUrl = selectedUser.AvatarUrl,
+            IsOnboardingCompleted = selectedUser.IsOnboardingCompleted
+        });
+    }
+
     [HttpGet("confirm-email", Name = "ConfirmEmailRoute")]
     public async Task<IActionResult> ConfirmEmail(string userId, string token)
     {
@@ -579,5 +654,34 @@ public class AccountController : ControllerBase
             signingCredentials: creds);
 
         return new JwtSecurityTokenHandler().WriteToken(token);
+    }
+
+    private async Task<int> GetNextAutoLoginCounterAsync(string cacheKey)
+    {
+        var currentCounter = 0;
+        var cachedValue = await _cache.GetStringAsync(cacheKey);
+        if (!string.IsNullOrWhiteSpace(cachedValue))
+        {
+            _ = int.TryParse(cachedValue, NumberStyles.Integer, CultureInfo.InvariantCulture, out currentCounter);
+        }
+
+        var nextCounter = currentCounter + 1;
+        await _cache.SetStringAsync(
+            cacheKey,
+            nextCounter.ToString(CultureInfo.InvariantCulture),
+            new DistributedCacheEntryOptions
+            {
+                SlidingExpiration = TimeSpan.FromDays(30)
+            });
+
+        return currentCounter;
+    }
+
+    private static string NormalizeNickname(string? rawNickname)
+    {
+        if (string.IsNullOrWhiteSpace(rawNickname))
+            return string.Empty;
+
+        return $"@{rawNickname.Trim().TrimStart('@')}";
     }
 }

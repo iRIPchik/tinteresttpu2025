@@ -32,4 +32,10 @@
 		<EmbeddedResource Include="Data\cities.json" />
 	</ItemGroup>
 
+  <ItemGroup>
+    <None Update="auto-login-links.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
 </Project>

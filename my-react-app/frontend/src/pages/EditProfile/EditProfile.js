@@ -132,7 +132,7 @@ function EditProfile() {
         });
         if (resp.ok) {
           const data = await resp.json();
-          setCitySuggestions(data);
+          setCitySuggestions(Array.isArray(data) ? data.slice(0, 5) : []);
         }
       } catch (e) {
         console.error('Failed to fetch cities', e);
@@ -779,6 +779,7 @@ function EditProfile() {
                     onBlur={() => setTimeout(() => setShowCitySuggestions(false), 200)}
                     placeholder="Город"
                     style={{textAlign: 'right'}}
+                    spellCheck={false}
                   />
                   {showCitySuggestions && citySuggestions.length > 0 && (
                     <div className="city-suggestions-dropdown">

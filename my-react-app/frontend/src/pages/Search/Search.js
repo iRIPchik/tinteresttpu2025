@@ -451,7 +451,10 @@ function Search() {
                      )}
                      
                      {/* Details */}
-                     <p className="search-page__details flex-grow opacity-90">
+                     <p
+                         className="search-page__details flex-grow opacity-90"
+                         title={detailsParts.join(', ')}
+                     >
                          {detailsParts.join(', ')}
                      </p>
 

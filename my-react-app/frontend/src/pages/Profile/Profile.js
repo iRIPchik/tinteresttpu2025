@@ -7,6 +7,7 @@ import 'bootstrap-icons/font/bootstrap-icons.css';
 import { FRONT_DEFAULT_AVATAR, resolveAvatarUrl, withAvatarFallback } from '../../utils/avatar';
 import { API_BASE } from '../../config';
 import useOnboardingGuard from '../../hooks/useOnboardingGuard';
+import { resolveTheme, setTheme, subscribeToThemeChange } from '../../utils/theme';
 
 function Profile() {
   const navigate = useNavigate();
@@ -25,9 +26,7 @@ function Profile() {
   const containerRef = useRef(null);
   const fileInputRef = useRef(null);
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
-  const [isDarkMode, setIsDarkMode] = useState(() => {
-    return document.documentElement.getAttribute('data-theme') === 'dark';
-  });
+  const [isDarkMode, setIsDarkMode] = useState(() => resolveTheme() === 'dark');
 
   const [lightbox, setLightbox] = useState({
     isOpen: false,
@@ -67,11 +66,18 @@ function Profile() {
 
   const toggleTheme = () => {
     const nextTheme = isDarkMode ? 'light' : 'dark';
-    document.documentElement.setAttribute('data-theme', nextTheme);
-    localStorage.setItem('theme', nextTheme);
-    setIsDarkMode(!isDarkMode);
+    setTheme(nextTheme);
+    setIsDarkMode(nextTheme === 'dark');
   };
   const description = userData?.description || userData?.bio || "";
+
+  useEffect(() => {
+    setIsDarkMode(resolveTheme() === 'dark');
+
+    return subscribeToThemeChange((theme) => {
+      setIsDarkMode(theme === 'dark');
+    });
+  }, []);
 
   useEffect(() => {
     let isActive = true;

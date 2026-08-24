@@ -291,7 +291,6 @@ function Chats() {
   const isNearBottomRef = useRef(true);
   const lastSelectedChatIdRef = useRef(null);
   const [isLoadingHistory, setIsLoadingHistory] = useState(false);
-  const [isLiked, setIsLiked] = useState(true);
   const [showBlockModal, setShowBlockModal] = useState(false);
   const [chatItems, setChatItems] = useState([]);
   const [selectedChat, setSelectedChat] = useState(null);
@@ -327,6 +326,7 @@ function Chats() {
   const notificationsPolling = useRef(null);
   const lastMessageCountRef = useRef(0);
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
+  const emojiPickerRef = useRef(null);
   const currentUserId = getStoredUserId();
   const unreadByConversation = useMemo(
     () => buildUnreadByConversation(messageNotifications),
@@ -348,7 +348,6 @@ function Chats() {
     ? (selectedChat?.isBackend ? searchResults : (isDemoChat ? demoSearchMessages : []))
     : activeMessages;
   const messageRows = buildMessageRows(displayMessages);
-  const firstIncomingId = displayMessages.find((message) => !isOutgoingMessage(message, currentUserId))?.id;
   const isBlocked = selectedChat ? Boolean(blockedByChatId[selectedChat.id]) : false;
 
   const [isSearching, setIsSearching] = useState(false);
@@ -362,6 +361,24 @@ function Chats() {
       .filter(m => m.text && m.text.toLowerCase().includes(q))
       .map(m => m.id);
   }, [inlineSearchQuery, activeMessages]);
+
+  useEffect(() => {
+    if (!showEmojiPicker) return undefined;
+
+    const handlePointerDownOutside = (event) => {
+      if (!emojiPickerRef.current?.contains(event.target)) {
+        setShowEmojiPicker(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handlePointerDownOutside);
+    document.addEventListener('touchstart', handlePointerDownOutside);
+
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDownOutside);
+      document.removeEventListener('touchstart', handlePointerDownOutside);
+    };
+  }, [showEmojiPicker]);
 
   useEffect(() => {
     setCurrentSearchIndex(0);
@@ -475,6 +492,7 @@ function Chats() {
 
         const sortedChats = sortChatsByActivity(chatsFromApi);
 
+        const isMobile = window.innerWidth < 768;
         const isReload = performance.getEntriesByType("navigation")[0]?.type === 'reload';
         const lastChatId = sessionStorage.getItem('lastSelectedChatId');
 
@@ -483,7 +501,7 @@ function Chats() {
         
         if (pendingChat) {
           setSelectedChat(pendingChat);
-        } else if (isReload && lastChatId) {
+        } else if (lastChatId && (!isMobile || !isReload)) {
           const restored = sortedChats.find(c => String(c.id) === String(lastChatId));
           if (restored) {
             setSelectedChat(restored);
@@ -491,7 +509,7 @@ function Chats() {
             setSelectedChat(null);
           }
         } else {
-          // New navigation from another page: always show list
+          // On mobile reload we intentionally reset to the chat list.
           setSelectedChat(null);
         }
       } catch (error) {
@@ -1650,8 +1668,6 @@ function Chats() {
                           const message = row.message;
                           const isOutgoing = isOutgoingMessage(message, currentUserId);
                           const timeLabel = message.time || formatMessageTime(message.createdAt);
-                          const showLike = !isOutgoing && message.id === firstIncomingId;
-
                           // Compute dynamic vertical spacing margin
                           const marginTop = getMessageMarginTop(row, index, messageRows, currentUserId);
                           const isMatched = matchedMessageIds.includes(message.id);
@@ -1685,14 +1701,6 @@ function Chats() {
                                     <div className={`chats-bubble ${isOutgoing ? 'is-outgoing' : 'is-incoming'}`}>
                                         <p className="chats-bubble-text">{message.text || ''}</p>
                                         <div className="chats-bubble-meta">
-                                            {showLike && (
-                                                <button 
-                                                    onClick={() => setIsLiked(!isLiked)}
-                                                    className="border-none bg-transparent p-0 cursor-pointer flex items-center"
-                                                >
-                                                    <i className={`bi ${isLiked ? 'bi-heart-fill text-[#FF0000]' : 'bi-heart text-[#999]'} text-xs mr-1`}></i>
-                                                </button>
-                                            )}
                                             <span className="chats-bubble-time">{timeLabel}</span>
                                             {isOutgoing && <i className={`chats-bubble-status bi ${message.isRead ? 'bi-check2-all is-read' : 'bi-check2-all is-unread'}`}></i>}
                                         </div>
@@ -1752,7 +1760,15 @@ function Chats() {
                                 </button>
                             )}
                             <div className="chats-input-wrapper">
-                                <div className="relative flex items-center">
+                                {showEmojiPicker && (
+                                    <button
+                                        type="button"
+                                        className="chats-emoji-picker-overlay"
+                                        onClick={() => setShowEmojiPicker(false)}
+                                        aria-label="Закрыть окно выбора эмодзи"
+                                    />
+                                )}
+                                <div ref={emojiPickerRef} className="chats-emoji-picker-anchor relative flex items-center">
                                     <button 
                                         type="button"
                                         onClick={() => setShowEmojiPicker(!showEmojiPicker)}

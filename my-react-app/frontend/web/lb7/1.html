@@ -1,0 +1,31 @@
+<!-- 1.Необходимо получить доступ к элементам страницы по id (1 элемент) и классу (2 элемент) 
+и изменить его содержимое на "учим Js". Для этого вам необходимо сверстать простую 
+страницу, указать элемент с id и классом, получить доступ с помощью определенного 
+метода и заменить его текстовое наполнение.  -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+</head>
+<body>
+    <div id="1">1</div>
+
+    <div class="2">2</div>
+    <div class="2">3</div>
+
+    <script>
+        const id = document.getElementById('1');
+        if (id) {
+            id.textContent = "4";
+        }
+
+        const Class = document.getElementsByClassName('2');
+
+        for (let i = 0; i < Class.length; i++) {
+            Class[i].textContent = "5";
+        }
+    </script>
+</body>
+</html>

@@ -744,7 +744,10 @@ function Sympathies() {
                       <div className="search-page__username w-full truncate" title={username}>{username}</div>
                     )}
 
-                    <p className="search-page__details flex-grow opacity-90">
+                    <p
+                      className="search-page__details flex-grow opacity-90"
+                      title={detailsParts.join(', ')}
+                    >
                       {detailsParts.join(', ')}
                     </p>
 

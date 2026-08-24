@@ -24,7 +24,7 @@ C:\Users\safron\.kube\tinterest-k3s.yaml
 ```text
 https://127.0.0.1:16443
 ```
-
+11,835
 Это сделано специально: прямой порт Kubernetes API `6443` наружу не открыт. Для работы нужен SSH-туннель.
 
 ### Открыть SSH-туннель
@@ -518,7 +518,7 @@ $internalKey = ($secretLine.Line -replace '^\s*INTERNAL_API_KEY\s*:\s*', '').Tri
 
 .\my-react-app\backend\TInterestAPI\seed-test-users.ps1 `
   -Count 250 `
-  -StartIndex 10001 `
+  -StartIndex 1    `
   -BaseUrl "https://tinterest.safronspace.ru" `
   -InternalApiKey $internalKey `
   -Password "Qwerty123!"

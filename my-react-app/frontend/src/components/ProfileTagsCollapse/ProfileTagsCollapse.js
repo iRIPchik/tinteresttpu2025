@@ -12,18 +12,20 @@ function ProfileTagsCollapse({ tags, className = 'profile-tags' }) {
   const [hasOverflow, setHasOverflow] = useState(false);
 
   const tagsKey = useMemo(() => tags.join('||'), [tags]);
+  const tagCount = tags.length;
 
   useEffect(() => {
     setIsExpanded(false);
-  }, [tagsKey]);
+    measureItemRefs.current = measureItemRefs.current.slice(0, tagCount);
+  }, [tagsKey, tagCount]);
 
   useEffect(() => {
     const measure = () => {
       const container = measureContainerRef.current;
-      const items = measureItemRefs.current.filter(Boolean);
+      const items = measureItemRefs.current.slice(0, tagCount).filter(Boolean);
 
       if (!container || items.length === 0) {
-        setVisibleCount(tags.length);
+        setVisibleCount(tagCount);
         setHasOverflow(false);
         return;
       }
@@ -31,7 +33,7 @@ function ProfileTagsCollapse({ tags, className = 'profile-tags' }) {
       const uniqueRowTops = [...new Set(items.map((item) => Math.round(item.offsetTop)))];
 
       if (uniqueRowTops.length <= MAX_VISIBLE_ROWS) {
-        setVisibleCount(tags.length);
+        setVisibleCount(tagCount);
         setHasOverflow(false);
         return;
       }
@@ -45,7 +47,7 @@ function ProfileTagsCollapse({ tags, className = 'profile-tags' }) {
         0;
       const containerWidth = container.clientWidth;
 
-      let nextVisibleCount = firstHiddenIndex === -1 ? tags.length : firstHiddenIndex;
+      let nextVisibleCount = firstHiddenIndex === -1 ? tagCount : firstHiddenIndex;
 
       while (nextVisibleCount > 0) {
         const lastVisibleItem = items[nextVisibleCount - 1];
@@ -72,7 +74,7 @@ function ProfileTagsCollapse({ tags, className = 'profile-tags' }) {
       cancelAnimationFrame(handle);
       window.removeEventListener('resize', measure);
     };
-  }, [tags, isExpanded]);
+  }, [tagCount, tags, isExpanded]);
 
   const shownTags = isExpanded || !hasOverflow ? tags : tags.slice(0, visibleCount);
 

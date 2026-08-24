@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
@@ -10,6 +11,8 @@ using TInterestAPI.Services;
 using TInterestAPI.Middlewares;
 
 var builder = WebApplication.CreateBuilder(args);
+
+builder.Configuration.AddJsonFile("auto-login-links.json", optional: true, reloadOnChange: true);
 
 builder.Services.AddDistributedMemoryCache(); // хранилище в памяти
 builder.Services.AddSession(options =>
@@ -53,6 +56,7 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
 // SMTP (Mail.ru - исправленный порт)
 // ──────────────────────────────────────────────────────────────
 builder.Services.Configure<SmtpSettings>(builder.Configuration.GetSection("SmtpSettings"));
+builder.Services.Configure<AutoLoginOptions>(builder.Configuration.GetSection("AutoLogin"));
 builder.Services.AddScoped<ICustomEmailSender, EmailSender>();
 
 // ⭐ 4. КОРРЕКТНЫЕ НАСТРОЙКИ ДЛЯ MAIL.RU

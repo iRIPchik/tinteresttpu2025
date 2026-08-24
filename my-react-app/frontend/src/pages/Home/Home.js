@@ -1,25 +1,34 @@
-import React from 'react';
-import dailyCommunication from './daily_communication.png';
-import dailyCommunicationDark from './daily_communication_dark.png';
+import React, { useEffect, useState } from 'react';
+import dailyCommunication from './daily_communication.webp';
+import dailyCommunicationDark from './daily_communication_dark.webp';
 import CardSwiper from '../../components/CardSwiper';
 import Footer from '../../components/Footer';
 import FAQSection from '../../components/FAQSection';
-import image1 from './image1.png';
-import image1Dark from './image1_dark.png';
-import clubsImage from './clubs.png';
-import clubsImageDark from './clubs_dark.png';
-import groupChatsImage from './group_chats.png';
-import groupChatsImageDark from './group_chats_dark.png';
-import digit1 from './digit_step_1.png';
-import digit2 from './digit_step_2.png';
-import digit3 from './digit_step_3.png';
-import digit4 from './digit_step_4.png';
+import image1 from './image1.webp';
+import image1Dark from './image1_dark.webp';
+import clubsImage from './clubs.webp';
+import clubsImageDark from './clubs_dark.webp';
+import groupChatsImage from './group_chats.webp';
+import groupChatsImageDark from './group_chats_dark.webp';
+import dancingDoodle from './DancingDoodle.webp';
+import dancingDoodleDark from './DancingDoodle_dark.webp';
+import digit1 from './digit_step_1_light.svg';
+import digit2 from './digit_step_2_light.svg';
+import digit3 from './digit_step_3_light.svg';
+import digit4 from './digit_step_4_light.svg';
 import digit1Dark from './digit_step_1_dark.svg';
 import digit2Dark from './digit_step_2_dark.svg';
 import digit3Dark from './digit_step_3_dark.svg';
 import digit4Dark from './digit_step_4_dark.svg';
+import { resolveTheme, subscribeToThemeChange } from '../../utils/theme';
 
 function Home() {
+  const [isDarkTheme, setIsDarkTheme] = useState(() => resolveTheme() === 'dark');
+
+  useEffect(() => subscribeToThemeChange((theme) => {
+    setIsDarkTheme(theme === 'dark');
+  }), []);
+
   return (
     <div className="home">
       <main className="home-main-content">
@@ -61,14 +70,10 @@ function Home() {
 
           <div className="home-hero__image-wrap">
             <img
-              src={image1}
+              src={isDarkTheme ? image1Dark : image1}
               alt="Карточка пользователя"
-              className="home-hero__image light-only"
-            />
-            <img
-              src={image1Dark}
-              alt="Карточка пользователя"
-              className="home-hero__image dark-only"
+              className="home-hero__image"
+              decoding="async"
             />
           </div>
         </section>
@@ -77,11 +82,11 @@ function Home() {
 
         <CardSwiper
           cards={[
-            { id: 1, img: require('./1.png'), text: 'Ты новичок и не знаешь,\nс кем общаться' },
-            { id: 2, img: require('./2.png'), text: 'Хочешь найти людей\nдля спорта, игр или хобби' },
-            { id: 3, img: require('./3.png'), text: 'Нужны живые разговоры,\nа не только рабочие чаты' },
-            { id: 4, img: require('./4.png'), text: 'Ищешь команду для\nстартапа или хакатона' },
-            { id: 5, img: require('./5.png'), text: 'Хочешь расширить круг общения без неловкости' },
+            { id: 1, img: require('./1.webp'), text: 'Ты новичок �� не знаешь,\nс кем общаться' },
+            { id: 2, img: require('./2.webp'), text: 'Хочешь найти людей\nдля спорта, игр или хобби' },
+            { id: 3, img: require('./3.webp'), text: 'Нужны живые разговоры,\nа не только рабочие чаты' },
+            { id: 4, img: require('./4.webp'), text: 'Ищешь команду для\nстартапа или хакатона' },
+            { id: 5, img: require('./5.webp'), text: 'Хочешь расширить круг общения без неловкости' },
           ]}
         />
 
@@ -93,8 +98,7 @@ function Home() {
           </h2>
           <div className="home-offers-grid">
             <div className="home-offer-card home-offer-card--wide group">
-              <img src={require('./DancingDoodle.png')} alt="Новые знакомства" className="absolute inset-0 h-full w-full pointer-events-none object-contain object-left-top light-only" />
-              <img src={require('./DancingDoodle_dark.png')} alt="Новые знакомства" className="absolute inset-0 h-full w-full pointer-events-none object-contain object-left-top dark-only" />
+              <img src={isDarkTheme ? dancingDoodleDark : dancingDoodle} alt="Новые знакомства" className="absolute inset-0 h-full w-full pointer-events-none object-contain object-left-top" loading="lazy" decoding="async" />
               <div className="home-offer-copy home-offer-copy--right home-offer-copy--acquaintance">
                 <h3 className="offer-card-title mb-0 text-right">Новые знакомства</h3>
                 <p className="offer-card-desc text-right md:mt-1">
@@ -113,8 +117,7 @@ function Home() {
                 </p>
               </div>
               <div className="absolute inset-0 h-full w-full">
-                <img src={dailyCommunication} alt="Живое общение" className="h-full w-full object-contain object-right-top light-only" />
-                <img src={dailyCommunicationDark} alt="Живое общение" className="h-full w-full object-contain object-right-top dark-only" />
+                <img src={isDarkTheme ? dailyCommunicationDark : dailyCommunication} alt="Живое общение" className="h-full w-full object-contain object-right-top" loading="lazy" decoding="async" />
               </div>
             </div>
 
@@ -127,15 +130,13 @@ function Home() {
                 </p>
               </div>
               <div className="absolute inset-0 h-full w-full">
-                <img src={clubsImage} alt="Клубы по интересам" className="h-full w-full object-contain object-right-top pointer-events-none light-only" />
-                <img src={clubsImageDark} alt="Клубы по интересам" className="h-full w-full object-contain object-right-top pointer-events-none dark-only" />
+                <img src={isDarkTheme ? clubsImageDark : clubsImage} alt="Клубы по интересам" className="h-full w-full object-contain object-right-top pointer-events-none" loading="lazy" decoding="async" />
               </div>
             </div>
 
             <div className="home-offer-card home-offer-card--wide">
               <div className="absolute inset-0 h-full w-full">
-                <img src={groupChatsImage} alt="Групповые чаты" className="h-full w-full object-contain object-left-top light-only" />
-                <img src={groupChatsImageDark} alt="Групповые чаты" className="h-full w-full object-contain object-left-top dark-only" />
+                <img src={isDarkTheme ? groupChatsImageDark : groupChatsImage} alt="Групповые чаты" className="h-full w-full object-contain object-left-top" loading="lazy" decoding="async" />
               </div>
               <div className="home-offer-copy home-offer-copy--right home-offer-copy--group">
                 <h3 className="offer-card-title mb-0 text-right">Групповые чаты</h3>
@@ -161,8 +162,7 @@ function Home() {
             <div className="home-steps-list relative space-y-8 md:space-y-8 xl:space-y-0" style={{ height: 'var(--home-steps-height-xl)' }}>
               <div className="home-step-item flex flex-row items-center relative z-10 xl:absolute xl:left-0 xl:top-0">
                 <div className="home-step-icon-wrap flex-shrink-0 mr-4 md:mr-6 mb-0">
-                  <img src={digit1} alt="1" className="home-step-icon object-contain light-only" style={{ width: 'var(--home-step-icon-size)', height: 'var(--home-step-icon-size)' }} />
-                  <img src={digit1Dark} alt="1" className="home-step-icon object-contain dark-only" style={{ width: 'var(--home-step-icon-size)', height: 'var(--home-step-icon-size)' }} />
+                  <img src={isDarkTheme ? digit1Dark : digit1} alt="1" className="home-step-icon object-contain" loading="lazy" decoding="async" style={{ width: 'var(--home-step-icon-size)', height: 'var(--home-step-icon-size)' }} />
                 </div>
                 <div className="home-step-text pt-0 flex flex-col justify-center">
                   <h3 className="home-step-heading font-tt-norms font-bold" style={{ color: 'var(--home-title)' }}>Расскажи о себе</h3>
@@ -180,8 +180,7 @@ function Home() {
 
               <div className="home-step-item flex flex-row items-center relative z-10 xl:absolute" style={{ left: 'var(--home-steps-item-2-left)', top: 'var(--home-steps-item-2-top)' }}>
                 <div className="home-step-icon-wrap flex-shrink-0 mr-4 md:mr-6 mb-0">
-                  <img src={digit2} alt="2" className="home-step-icon object-contain light-only" style={{ width: 'var(--home-step-icon-size)', height: 'var(--home-step-icon-size)' }} />
-                  <img src={digit2Dark} alt="2" className="home-step-icon object-contain dark-only" style={{ width: 'var(--home-step-icon-size)', height: 'var(--home-step-icon-size)' }} />
+                  <img src={isDarkTheme ? digit2Dark : digit2} alt="2" className="home-step-icon object-contain" loading="lazy" decoding="async" style={{ width: 'var(--home-step-icon-size)', height: 'var(--home-step-icon-size)' }} />
                 </div>
                 <div className="home-step-text pt-0 flex flex-col justify-center">
                   <h3 className="home-step-heading font-tt-norms font-bold" style={{ color: 'var(--home-title)' }}>Получи персональные рекомендации</h3>
@@ -199,8 +198,7 @@ function Home() {
 
               <div className="home-step-item flex flex-row items-center relative z-10 xl:absolute" style={{ left: 'var(--home-steps-item-3-left)', top: 'var(--home-steps-item-3-top)' }}>
                 <div className="home-step-icon-wrap flex-shrink-0 mr-4 md:mr-6 mb-0">
-                  <img src={digit3} alt="3" className="home-step-icon object-contain light-only" style={{ width: 'var(--home-step-icon-size)', height: 'var(--home-step-icon-size)' }} />
-                  <img src={digit3Dark} alt="3" className="home-step-icon object-contain dark-only" style={{ width: 'var(--home-step-icon-size)', height: 'var(--home-step-icon-size)' }} />
+                  <img src={isDarkTheme ? digit3Dark : digit3} alt="3" className="home-step-icon object-contain" loading="lazy" decoding="async" style={{ width: 'var(--home-step-icon-size)', height: 'var(--home-step-icon-size)' }} />
                 </div>
                 <div className="home-step-text pt-0 flex flex-col justify-center">
                   <h3 className="home-step-heading font-tt-norms font-bold" style={{ color: 'var(--home-title)' }}>Выбери тех, кто откликнулся</h3>
@@ -218,8 +216,7 @@ function Home() {
 
               <div className="home-step-item flex flex-row items-center relative z-10 xl:absolute" style={{ left: 'var(--home-steps-item-4-left)', top: 'var(--home-steps-item-4-top)' }}>
                 <div className="home-step-icon-wrap flex-shrink-0 mr-4 md:mr-6 mb-0">
-                  <img src={digit4} alt="4" className="home-step-icon object-contain light-only" style={{ width: 'var(--home-step-icon-size)', height: 'var(--home-step-icon-size)' }} />
-                  <img src={digit4Dark} alt="4" className="home-step-icon object-contain dark-only" style={{ width: 'var(--home-step-icon-size)', height: 'var(--home-step-icon-size)' }} />
+                  <img src={isDarkTheme ? digit4Dark : digit4} alt="4" className="home-step-icon object-contain" loading="lazy" decoding="async" style={{ width: 'var(--home-step-icon-size)', height: 'var(--home-step-icon-size)' }} />
                 </div>
                 <div className="home-step-text pt-0 flex flex-col justify-center">
                   <h3 className="home-step-heading font-tt-norms font-bold" style={{ color: 'var(--home-title)' }}>Начни диалог</h3>

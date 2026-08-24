@@ -306,6 +306,10 @@ html[data-theme='dark'] {
   --header-text: var(--theme-dark-text-main);
   --header-fill: var(--core-dark-header);
   --footer-fill: var(--core-dark-header);
+  --footer-social-bg: var(--header-bg);
+  --footer-social-icon-filter: brightness(0) saturate(100%) invert(96%) sepia(7%) saturate(285%) hue-rotate(180deg) brightness(102%) contrast(93%);
+  --footer-ok-bg: #F0F1F5;
+  --footer-ok-mark: var(--core-dark-header);
   --search-page-bg: var(--theme-dark-page-soft);
   --search-card-bg: var(--theme-dark-surface-alt);
   --search-photo-bg: var(--theme-dark-image-placeholder-soft);
@@ -316,6 +320,7 @@ html[data-theme='dark'] {
   --search-filter-bg-active: transparent;
   --search-filter-icon: var(--theme-dark-text-headings);
   --search-input-text: var(--theme-dark-text-headings);
+  --search-input-placeholder: var(--theme-dark-text-placeholder);
   --search-filter-menu-text-color: var(--theme-dark-text-headings);
   --search-card-name: var(--theme-dark-text-headings);
   --search-card-username: var(--theme-dark-text-headings);
@@ -338,6 +343,7 @@ html[data-theme='dark'] {
   --card-swiper-text: #F0F1F5;
   --feed-page-bg: var(--theme-dark-page-base);
   --feed-card-bg: var(--header-bg);
+  --feed-card-border: var(--theme-dark-border-card);
   --feed-side-film-rgb: 96, 96, 96;
   --feed-side-film-opacity: 0.5;
   --feed-card-stroke-start: rgba(255, 255, 255, 0.2);
@@ -435,8 +441,8 @@ html[data-theme='dark'] {
   --chat-sidebar-border: var(--theme-dark-border);
   --chat-sidebar-header-bg: #171717;
   --chat-sidebar-search-bg: #232323;
-  --chat-sidebar-search-text: #90A5A9;
-  --chat-sidebar-search-foreground: #E4DED9;
+  --chat-sidebar-search-text: var(--theme-dark-text-headings);
+  --chat-sidebar-search-foreground: var(--theme-dark-text-headings);
   --chat-sidebar-search-focus-bg: #232323;
   --chat-sidebar-search-focus-border: #525252;
   --chat-sidebar-search-focus-ring: rgba(82, 82, 82, 0.2);
@@ -503,13 +509,13 @@ html[data-theme='dark'] {
   --profile-legacy-danger-hover: var(--theme-dark-danger-profile-hover);
   --profile-legacy-danger-strong: var(--theme-dark-danger-profile-strong);
   --profile-legacy-danger-strong-hover: var(--theme-dark-danger-profile-strong-hover);
-  --profile-modal-surface: var(--theme-dark-surface-panel);
+  --profile-modal-surface: var(--chat-modal-bg);
   --profile-modal-shadow: rgba(0, 0, 0, 0.42);
-  --profile-modal-title: var(--theme-dark-text-headings);
-  --profile-modal-cancel-border: var(--theme-dark-border-soft);
-  --profile-modal-cancel-text: var(--theme-dark-text-headings);
-  --profile-modal-confirm-bg: var(--theme-dark-danger-profile-strong);
-  --profile-modal-confirm-text: #FFFAF5;
+  --profile-modal-title: var(--chat-modal-title);
+  --profile-modal-cancel-border: var(--chat-modal-secondary-border);
+  --profile-modal-cancel-text: var(--chat-modal-secondary-text);
+  --profile-modal-confirm-bg: var(--chat-modal-button);
+  --profile-modal-confirm-text: var(--theme-light-surface);
   --profile-legacy-chip-bg: var(--theme-dark-primary-soft);
   --profile-legacy-chip-text: var(--theme-dark-text-strong);
   --card-swiper-title: var(--theme-dark-text-headings);
@@ -568,7 +574,7 @@ html[data-theme='dark'] {
   /* Dark override для hover-состояния кнопки сохранения (EditProfile, сценарии редактирования профиля). */
   --dark-profile-save-button-hover: #FF6B35;
   /* Dark override для backdrop профиля и image-модалок (EditProfile, modal-сценарии Profile). */
-  --dark-profile-modal-backdrop: rgba(0, 0, 0, 0.7);
+  --dark-profile-modal-backdrop: var(--registration-modal-overlay);
   /* Dark override для конечной точки fade-градиента текста about (UserProfile, длинные блоки описания в Profile). */
   --dark-profile-about-fade-end: #171717;
   /* Dark override для цвета текста about (UserProfile). */

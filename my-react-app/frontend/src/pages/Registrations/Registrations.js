@@ -246,7 +246,7 @@ function Registrations() {
         </div>
       </main>
 
-      <Footer variant="auth" />
+      <Footer />
 
       {(isRegistering || showSuccessModal) && (
         <div className="registration-modal-overlay">

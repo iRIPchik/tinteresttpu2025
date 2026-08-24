@@ -2,12 +2,13 @@ import React, { useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { primeFeedData } from './utils/feedPrefetch';
 import { Home, Log_in, Registrations, Profile, EditProfile, Search,
-  NewQuestionnaire, Chats, Profile2 } from './pages';
+  NewQuestionnaire, Chats, Profile2, AutoLogin } from './pages';
 import Feed from './pages/Feed/Feed';
 import Sympathies from './pages/Sympathies/Sympathies';
 import Header from './components/Header';
 import UserProfile from './pages/UserProfile/UserProfile';
 import UiPreview from './pages/UiPreview/UiPreview';
+import { initializeTheme } from './utils/theme';
 
 function AppLayout() {
   const location = useLocation();
@@ -17,6 +18,7 @@ function AppLayout() {
     if (pathname === '/') return <Header />;
     if (pathname === '/log_in') return <Header activeHref="/log_in" authenticated={false} />;
     if (pathname === '/registrations') return <Header activeHref="/log_in" authenticated={false} />;
+    if (pathname.startsWith('/auto-login/')) return <Header activeHref="/log_in" authenticated={false} />;
     if (pathname === '/feed') return <Header activeHref="/feed" authenticated />;
     if (pathname === '/profile' || pathname === '/edit-profile' || pathname === '/profile2') {
       return <Header activeHref="/profile" authenticated />;
@@ -61,48 +63,11 @@ function ProfileBackLayout() {
 
 function App() {
   useEffect(() => {
-    const mediaQuery = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
-
-    const applyTheme = () => {
-      const savedTheme = localStorage.getItem('theme');
-
-      if (savedTheme) {
-        document.documentElement.setAttribute('data-theme', savedTheme);
-        return;
-      }
-
-      document.documentElement.setAttribute('data-theme', mediaQuery?.matches ? 'dark' : 'light');
-    };
-
-    applyTheme();
-
-    const handleSystemThemeChange = () => {
-      if (!localStorage.getItem('theme')) {
-        applyTheme();
-      }
-    };
-
-    if (mediaQuery) {
-      if (typeof mediaQuery.addEventListener === 'function') {
-        mediaQuery.addEventListener('change', handleSystemThemeChange);
-      } else if (typeof mediaQuery.addListener === 'function') {
-        mediaQuery.addListener(handleSystemThemeChange);
-      }
-    }
+    initializeTheme();
 
     if (localStorage.getItem('token')) {
       primeFeedData();
     }
-
-    return () => {
-      if (mediaQuery) {
-        if (typeof mediaQuery.removeEventListener === 'function') {
-          mediaQuery.removeEventListener('change', handleSystemThemeChange);
-        } else if (typeof mediaQuery.removeListener === 'function') {
-          mediaQuery.removeListener(handleSystemThemeChange);
-        }
-      }
-    };
   }, []);
 
   return (
@@ -113,6 +78,7 @@ function App() {
             <Route path="/" element={<Home />} />
             <Route path="/feed" element={<Feed />} />
             <Route path="/log_in" element={<Log_in />} />
+            <Route path="/auto-login/:linkId" element={<AutoLogin />} />
             <Route path="/registrations" element={<Registrations />} />
             <Route path="/search" element={<Search />} />
             <Route path="/new-questionnaire" element={<NewQuestionnaire />} />

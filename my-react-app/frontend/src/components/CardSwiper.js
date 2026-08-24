@@ -2,27 +2,14 @@ import React, { useEffect, useRef, useState } from 'react';
 
 export default function CardSwiper({ cards }) {
   const sectionTitle = 'Когда будет полезно';
-  const sectionRef = useRef(null);
-  const titleWrapRef = useRef(null);
+  const maxSpeedFactor = 6;
   const viewportRef = useRef(null);
   const trackRef = useRef(null);
   const rafRef = useRef(0);
-  const maxScrollRef = useRef(0);
+  const lastFrameTimeRef = useRef(0);
   const progressRef = useRef(0);
-  const targetProgressRef = useRef(0);
-  const renderProgressRef = useRef(0);
-  const isLockedRef = useRef(false);
-  const lockAnchorYRef = useRef(0);
-  const lastScrollYRef = useRef(0);
-  const lastTopRef = useRef(0);
-  const scrollLockStylesRef = useRef({
-    active: false,
-    htmlOverflow: '',
-    bodyOverflow: '',
-    bodyPaddingRight: '',
-    htmlOverscrollBehaviorY: '',
-    bodyOverscrollBehaviorY: '',
-  });
+  const loopDistanceRef = useRef(0);
+  const speedFactorRef = useRef(1);
 
   const [isMobile, setIsMobile] = useState(() => {
     if (typeof window !== 'undefined') return window.innerWidth < 640;
@@ -40,122 +27,76 @@ export default function CardSwiper({ cards }) {
     const designCardWidth = (designContainerWidth - designGap * 2) / 3;
     const designCardHeight = 561;
     const visibleCards = 3;
-    const maxWheelStep = 140;
-    const lockTolerance = 2;
-    const edgeEpsilon = 1;
-    const triggerLine = 0;
-    const lineHeightUnit = 16;
-
-    const normalizeWheelDelta = (event) => {
-      const base = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
-
-      if (event.deltaMode === 1) return base * lineHeightUnit;
-      if (event.deltaMode === 2) return base * window.innerHeight;
-
-      return base;
-    };
+    const desktopSpeed = 54;
 
     const applyProgress = () => {
       if (!trackRef.current) return;
-      trackRef.current.style.transform = `translate3d(-${renderProgressRef.current / 16}rem, 0, 0)`;
+      trackRef.current.style.transform = `translate3d(-${progressRef.current / 16}rem, 0, 0)`;
     };
 
-    const animate = () => {
-      const current = renderProgressRef.current;
-      const target = targetProgressRef.current;
-      const diff = target - current;
-
-      if (Math.abs(diff) < 0.2) {
-        renderProgressRef.current = target;
-        applyProgress();
+    const animate = (timestamp) => {
+      if (!trackRef.current || isMobile || loopDistanceRef.current <= 0) {
         rafRef.current = 0;
+        lastFrameTimeRef.current = 0;
         return;
       }
 
-      renderProgressRef.current = current + diff * 0.22;
-      applyProgress();
-      rafRef.current = requestAnimationFrame(animate);
-    };
-
-    const scheduleApply = () => {
-      if (rafRef.current) return;
-      rafRef.current = requestAnimationFrame(animate);
-    };
-
-    const lockPageScroll = () => {
-      if (scrollLockStylesRef.current.active) return;
-
-      const html = document.documentElement;
-      const body = document.body;
-      const scrollbarWidth = window.innerWidth - html.clientWidth;
-
-      scrollLockStylesRef.current = {
-        active: true,
-        htmlOverflow: html.style.overflow,
-        bodyOverflow: body.style.overflow,
-        bodyPaddingRight: body.style.paddingRight,
-        htmlOverscrollBehaviorY: html.style.overscrollBehaviorY,
-        bodyOverscrollBehaviorY: body.style.overscrollBehaviorY,
-      };
-
-      html.style.overflow = 'hidden';
-      body.style.overflow = 'hidden';
-      html.style.overscrollBehaviorY = 'none';
-      body.style.overscrollBehaviorY = 'none';
-      if (scrollbarWidth > 0) {
-        body.style.paddingRight = `${scrollbarWidth / 16}rem`;
+      if (lastFrameTimeRef.current === 0) {
+        lastFrameTimeRef.current = timestamp;
       }
+
+      const deltaSeconds = Math.min((timestamp - lastFrameTimeRef.current) / 1000, 0.05);
+      lastFrameTimeRef.current = timestamp;
+
+      progressRef.current += desktopSpeed * speedFactorRef.current * deltaSeconds;
+      if (progressRef.current >= loopDistanceRef.current) {
+        progressRef.current %= loopDistanceRef.current;
+      }
+      applyProgress();
+
+      rafRef.current = requestAnimationFrame(animate);
     };
 
-    const unlockPageScroll = () => {
-      if (!scrollLockStylesRef.current.active) return;
-
-      const html = document.documentElement;
-      const body = document.body;
-
-      html.style.overflow = scrollLockStylesRef.current.htmlOverflow;
-      body.style.overflow = scrollLockStylesRef.current.bodyOverflow;
-      body.style.paddingRight = scrollLockStylesRef.current.bodyPaddingRight;
-      html.style.overscrollBehaviorY = scrollLockStylesRef.current.htmlOverscrollBehaviorY;
-      body.style.overscrollBehaviorY = scrollLockStylesRef.current.bodyOverscrollBehaviorY;
-
-      scrollLockStylesRef.current.active = false;
+    const startAnimation = () => {
+      if (rafRef.current || isMobile || loopDistanceRef.current <= 0) return;
+      lastFrameTimeRef.current = 0;
+      rafRef.current = requestAnimationFrame(animate);
     };
 
-    const unlock = () => {
-      isLockedRef.current = false;
-      lockAnchorYRef.current = 0;
-      unlockPageScroll();
-      lastScrollYRef.current = window.scrollY;
-      lastTopRef.current = titleWrapRef.current?.getBoundingClientRect().top || 0;
+    const stopAnimation = () => {
+      if (!rafRef.current) return;
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = 0;
+      lastFrameTimeRef.current = 0;
     };
 
     const measure = () => {
-      if (!sectionRef.current || !viewportRef.current) return;
-
       const mobile = window.innerWidth < 640;
       setIsMobile(mobile);
 
       if (mobile) {
-        maxScrollRef.current = 0;
+        loopDistanceRef.current = 0;
         progressRef.current = 0;
-        targetProgressRef.current = 0;
-        renderProgressRef.current = 0;
-        unlock();
+        speedFactorRef.current = 1;
+        setCardWidth(0);
+        setCardHeight(0);
+        setTrackGap(32);
         if (trackRef.current) {
           trackRef.current.style.width = 'auto';
           trackRef.current.style.transform = 'translate3d(0rem, 0, 0)';
         }
-        setCardWidth(0);
-        setCardHeight(0);
-        setTrackGap(32);
+        stopAnimation();
         return;
       }
 
-      const viewportWidth = viewportRef.current?.clientWidth || 0;
-      const trackNode = trackRef.current;
+      if (!viewportRef.current || !trackRef.current) {
+        stopAnimation();
+        return;
+      }
+
+      const viewportWidth = viewportRef.current.clientWidth || 0;
       const cardCount = cards?.length || 0;
-      if (!viewportWidth || !cardCount || !trackNode) return;
+      if (!viewportWidth || !cardCount) return;
 
       const viewportScale = Math.min(window.innerWidth, maxScaleViewportWidth) / designViewportWidth;
       let nextGap = designGap * viewportScale;
@@ -170,178 +111,31 @@ export default function CardSwiper({ cards }) {
         nextCardHeight *= fitScale;
       }
 
-      const totalTrackWidth = cardCount * nextCardWidth + (cardCount - 1) * nextGap;
-      const nextMaxScroll = Math.max(0, totalTrackWidth - viewportWidth);
+      const singleTrackWidth = cardCount * nextCardWidth + (cardCount - 1) * nextGap;
+      const loopDistance = singleTrackWidth + nextGap;
+      const totalTrackWidth = singleTrackWidth * 2 + nextGap;
 
-      maxScrollRef.current = nextMaxScroll;
-      progressRef.current = Math.min(progressRef.current, nextMaxScroll);
-      targetProgressRef.current = progressRef.current;
-      renderProgressRef.current = progressRef.current;
+      loopDistanceRef.current = loopDistance;
+      progressRef.current = progressRef.current % loopDistance;
       setCardWidth(nextCardWidth);
       setCardHeight(nextCardHeight);
       setTrackGap(nextGap);
-      trackNode.style.width = `${totalTrackWidth / 16}rem`;
-
-      if (nextMaxScroll <= 0) unlock();
+      trackRef.current.style.width = `${totalTrackWidth / 16}rem`;
       applyProgress();
-    };
-
-    const lockToSectionTop = (sectionTop, line) => {
-      const anchorY = Math.round(window.scrollY + (sectionTop - line));
-      if (Math.abs(window.scrollY - anchorY) > lockTolerance) {
-        window.scrollTo({ top: anchorY, behavior: 'auto' });
-      }
-      lockAnchorYRef.current = anchorY;
-      isLockedRef.current = true;
-      lockPageScroll();
-      lastScrollYRef.current = anchorY;
-      lastTopRef.current = line;
-    };
-
-    const onWheel = (event) => {
-      if (window.innerWidth < 640 || maxScrollRef.current <= 0) return;
-      if (!sectionRef.current) return;
-
-      const rawDelta = normalizeWheelDelta(event);
-      if (rawDelta === 0) return;
-
-      const delta = Math.max(-maxWheelStep, Math.min(rawDelta, maxWheelStep));
-      const rect = sectionRef.current.getBoundingClientRect();
-      const titleRect = titleWrapRef.current?.getBoundingClientRect();
-      const top = titleRect ? titleRect.top : rect.top;
-      const bottom = rect.bottom;
-      const predictedTop = top - rawDelta;
-      const movingDown = delta > 0;
-      const movingUp = delta < 0;
-      const isNearTrigger = top <= lockTolerance && top >= -lockTolerance;
-
-      if (isLockedRef.current) {
-        if (bottom <= 0 || top >= window.innerHeight) {
-          unlock();
-          return;
-        }
-
-        const current = progressRef.current;
-        const max = maxScrollRef.current;
-        const unclamped = current + delta;
-        const next = Math.max(0, Math.min(unclamped, max));
-        const pushingPastEnd = movingDown && current >= max - edgeEpsilon && unclamped > max + edgeEpsilon;
-        const pushingPastStart = movingUp && current <= edgeEpsilon && unclamped < -edgeEpsilon;
-
-        if (pushingPastEnd || pushingPastStart) {
-          unlock();
-          return;
-        }
-
-        event.preventDefault();
-
-        progressRef.current = next;
-        targetProgressRef.current = next;
-        scheduleApply();
-        return;
-      }
-
-      const willCrossFromDown =
-        movingDown &&
-        top > triggerLine + lockTolerance &&
-        predictedTop <= triggerLine + lockTolerance;
-      const willCrossFromUp =
-        movingUp &&
-        top < triggerLine - lockTolerance &&
-        predictedTop >= triggerLine - lockTolerance &&
-        progressRef.current > 0;
-      const canLockDown =
-        progressRef.current < maxScrollRef.current &&
-        (willCrossFromDown || (movingDown && isNearTrigger));
-      const canLockUp =
-        progressRef.current > 0 &&
-        (willCrossFromUp || (movingUp && isNearTrigger));
-
-      if (!(canLockDown || canLockUp)) return;
-
-      event.preventDefault();
-      const alignDelta = top - triggerLine;
-      lockToSectionTop(top, triggerLine);
-
-      const alignConsumed = Math.min(Math.abs(alignDelta), Math.abs(delta));
-      const remainder = delta - Math.sign(delta) * alignConsumed;
-      const current = progressRef.current;
-      const max = maxScrollRef.current;
-      progressRef.current = Math.max(0, Math.min(current + remainder, max));
-      targetProgressRef.current = progressRef.current;
-      scheduleApply();
-    };
-
-    const runScrollFallback = () => {
-      if (window.innerWidth < 640 || maxScrollRef.current <= 0) return;
-      if (!sectionRef.current) return;
-
-      const rect = sectionRef.current.getBoundingClientRect();
-      const titleRect = titleWrapRef.current?.getBoundingClientRect();
-      const top = titleRect ? titleRect.top : rect.top;
-      const y = window.scrollY;
-      const prevY = lastScrollYRef.current;
-      const prevTop = lastTopRef.current;
-      const movingDown = y > prevY + 0.5;
-      const movingUp = y < prevY - 0.5;
-      const isNearTrigger = top <= lockTolerance && top >= -lockTolerance;
-
-      if (isLockedRef.current) {
-        lastScrollYRef.current = y;
-        lastTopRef.current = top;
-        return;
-      }
-
-      const crossedDown =
-        movingDown &&
-        prevTop > triggerLine + lockTolerance &&
-        top <= triggerLine + lockTolerance;
-      const crossedUp =
-        movingUp &&
-        prevTop < triggerLine - lockTolerance &&
-        top >= triggerLine - lockTolerance;
-      const canLockDown =
-        progressRef.current < maxScrollRef.current &&
-        (crossedDown || (movingDown && isNearTrigger));
-      const canLockUp =
-        progressRef.current > 0 &&
-        (crossedUp || (movingUp && isNearTrigger));
-
-      if (canLockDown || canLockUp) {
-        lockToSectionTop(top, triggerLine);
-      }
-
-      lastScrollYRef.current = window.scrollY;
-      lastTopRef.current = getCurrentTop();
-    };
-
-    const onScroll = () => {
-      runScrollFallback();
-    };
-
-    const getCurrentTop = () => {
-      const titleTop = titleWrapRef.current?.getBoundingClientRect().top;
-      if (typeof titleTop === 'number') return titleTop;
-      return sectionRef.current?.getBoundingClientRect().top ?? 0;
+      stopAnimation();
+      startAnimation();
     };
 
     measure();
-    lastScrollYRef.current = window.scrollY;
-    lastTopRef.current = getCurrentTop();
     window.addEventListener('resize', measure);
     window.addEventListener('load', measure);
-    window.addEventListener('wheel', onWheel, { passive: false });
-    window.addEventListener('scroll', onScroll, { passive: true });
 
     return () => {
-      if (rafRef.current) cancelAnimationFrame(rafRef.current);
-      unlockPageScroll();
+      stopAnimation();
       window.removeEventListener('resize', measure);
       window.removeEventListener('load', measure);
-      window.removeEventListener('wheel', onWheel);
-      window.removeEventListener('scroll', onScroll);
     };
-  }, [cards]);
+  }, [cards, isMobile]);
 
   if (!cards || cards.length === 0) return null;
 
@@ -365,6 +159,8 @@ export default function CardSwiper({ cards }) {
                   src={card.img}
                   alt={card.text}
                   className="home-card-swiper-mobile-image pointer-events-none w-full object-contain"
+                  loading="lazy"
+                  decoding="async"
                 />
               </div>
               <p className="home-card-swiper-mobile-text m-0 w-full whitespace-pre-line text-left font-tt-norms font-medium" style={{ color: 'var(--card-swiper-text)' }}>
@@ -377,24 +173,40 @@ export default function CardSwiper({ cards }) {
     );
   }
 
+  const loopCards = [...cards, ...cards];
+
   return (
-    <section ref={sectionRef} className="relative overflow-x-hidden pt-0 pb-4 md:pt-0 md:pb-0" style={{ backgroundColor: 'var(--card-swiper-bg)' }}>
+    <section className="home-card-swiper-section relative pt-0 pb-4 md:pt-0 md:pb-0" style={{ backgroundColor: 'var(--card-swiper-bg)' }}>
       <div className="flex flex-col">
-        <div ref={titleWrapRef} className="layout-12 mx-auto home-title-gap">
+        <div className="layout-12 mx-auto home-title-gap">
           <h3 className="section-title-main">
             {sectionTitle}
           </h3>
         </div>
 
-        <div ref={viewportRef} className="layout-12 mx-auto overflow-hidden">
+        <div
+          ref={viewportRef}
+          className="home-card-swiper-viewport overflow-hidden"
+          onMouseMove={(event) => {
+            const rect = event.currentTarget.getBoundingClientRect();
+            if (!rect.width) return;
+
+            const relativeX = Math.max(0, Math.min(event.clientX - rect.left, rect.width));
+            const ratio = relativeX / rect.width;
+            speedFactorRef.current = ratio * maxSpeedFactor;
+          }}
+          onMouseLeave={() => {
+            speedFactorRef.current = 1;
+          }}
+        >
           <div
             ref={trackRef}
             className="flex flex-nowrap items-stretch will-change-transform"
             style={{ transform: 'translate3d(0rem, 0, 0)', gap: `${trackGap / 16}rem` }}
           >
-            {cards.map((card) => (
+            {loopCards.map((card, index) => (
               <div
-                key={card.id}
+                key={`${card.id}-${index}`}
                 style={{
                   width: cardWidth ? `${cardWidth / 16}rem` : 'calc((100% - 4rem) / 3)',
                   height: cardHeight ? `${cardHeight / 16}rem` : 'auto',
@@ -409,6 +221,8 @@ export default function CardSwiper({ cards }) {
                       src={card.img}
                       alt={card.text}
                       className="pointer-events-none max-h-[100%] w-full object-contain"
+                      loading="lazy"
+                      decoding="async"
                     />
                   </div>
                   <p className="home-card-swiper-desktop-text w-full whitespace-pre-line font-tt-norms font-medium" style={{ color: 'var(--card-swiper-text)' }}>

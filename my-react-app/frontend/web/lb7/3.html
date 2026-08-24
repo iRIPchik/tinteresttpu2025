@@ -1,0 +1,27 @@
+<!-- 3. Сверстайте страницу с 3 блоками div, наполните их контентом, далее получите каждый 
+элемент на странице и на странице и установите им разные фоновые цвета.  -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+</head>
+<body>
+    <div>1</div>
+    <div>2</div>
+    <div>3</div>
+
+    <script>
+        const blocks = document.getElementsByTagName('div');
+
+        const colors = ['#FF7F50', '#98FB98', '#87CEFA']; 
+
+        for (let i = 0; i < blocks.length; i++) {
+
+            blocks[i].style.backgroundColor = colors[i];
+            
+        }
+    </script>
+</body>
+</html>

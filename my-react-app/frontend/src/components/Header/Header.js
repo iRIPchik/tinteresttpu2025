@@ -26,6 +26,7 @@ function Header({
   const isAccountActive = currentHref === resolvedAccountHref;
   const { hasUnreadMessages: hasUnreadMessagesFromNotifications, hasSympathyNotifications } = useNotificationSummary();
   const showChatNotifications = hasUnreadMessages || hasUnreadMessagesFromNotifications;
+  const resolveGuestHref = (href) => (isAuthenticated || href === '/' ? href : '/log_in');
 
   useEffect(() => {
     if (!isMenuOpen) return undefined;
@@ -117,7 +118,7 @@ function Header({
                 <span key={link.href} className="relative flex items-center">
                   <Link
                     className={`header-nav-link ${link.href === currentHref ? 'header-nav-link--active' : ''}${isAuthLayout ? ' header-nav-link--auth' : ''}`}
-                    to={link.href}
+                    to={resolveGuestHref(link.href)}
                   >
                     <span className="header-nav-link__label">
                       <span>{link.label}</span>
@@ -163,7 +164,7 @@ function Header({
                   onClick={() => setIsMenuOpen(false)}
                   className={`text-[clamp(1rem,4vw,1.125rem)] font-tt-norms py-2 ${link.href === currentHref ? 'font-bold' : 'font-medium'}`}
                   style={{ color: link.href === currentHref ? 'var(--header-mobile-link-active)' : 'var(--header-mobile-link)' }}
-                  to={link.href}
+                  to={resolveGuestHref(link.href)}
                 >
                   <span className="header-nav-link__label">
                     <span>{link.label}</span>

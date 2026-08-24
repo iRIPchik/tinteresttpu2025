@@ -503,10 +503,6 @@ public class ProfileController : ControllerBase
 
         var user = await GetCurrentUserAsync();
 
-        var existingCount = await _db.UserAvatars.CountAsync(a => a.UserId == user.Id);
-        if (existingCount + files.Count > 10)
-            return BadRequest("Максимум 10 аватаров");
-
         var client = _httpClientFactory.CreateClient("StorageService");
         var createdEntities = new List<UserAvatar>();
 

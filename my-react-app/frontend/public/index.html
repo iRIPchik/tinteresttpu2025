@@ -7,6 +7,20 @@
     <meta name="theme-color" content="#000000" />
     <meta name="description" content="TInterest web application" />
     <link rel="manifest" href="%PUBLIC_URL%/manifest.json" />
+    <script>
+      (function () {
+        try {
+          var storedTheme = window.localStorage.getItem('theme');
+          var theme =
+            storedTheme === 'dark' || storedTheme === 'light'
+              ? storedTheme
+              : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+          document.documentElement.setAttribute('data-theme', theme);
+        } catch (error) {
+          document.documentElement.setAttribute('data-theme', 'light');
+        }
+      })();
+    </script>
     <title>T-Interest</title>
   </head>
   <body>
