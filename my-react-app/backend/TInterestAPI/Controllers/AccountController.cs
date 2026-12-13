@@ -6,6 +6,7 @@ using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Options;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using Microsoft.AspNetCore.RateLimiting;
 using System.Globalization;
 using System.IdentityModel.Tokens.Jwt;
 using System.Net;
@@ -94,6 +95,7 @@ public class AccountController : ControllerBase
     // Регистрация нового пользователя.
     // 
     [HttpPost("register")]
+    [EnableRateLimiting(RateLimitingConfiguration.AuthenticationPolicy)]
     public async Task<IActionResult> Register([FromBody] RegisterDto model)
     {
         // Валидация email
@@ -163,6 +165,7 @@ public class AccountController : ControllerBase
     // Авторизация пользователя.
     // 
     [HttpPost("login")]
+    [EnableRateLimiting(RateLimitingConfiguration.AuthenticationPolicy)]
     public async Task<IActionResult> Login([FromBody] LoginDto model)
     {
         var user = await _userManager.FindByEmailAsync(model.Email);
@@ -188,6 +191,7 @@ public class AccountController : ControllerBase
     // Подтверждение email по ссылке из письма.
     // 
     [HttpGet("auto-login/{linkId}")]
+    [EnableRateLimiting(RateLimitingConfiguration.AuthenticationPolicy)]
     public async Task<IActionResult> AutoLogin(string linkId, [FromQuery] string key)
     {
         if (string.IsNullOrWhiteSpace(linkId) || string.IsNullOrWhiteSpace(key))
@@ -251,6 +255,7 @@ public class AccountController : ControllerBase
     }
 
     [HttpGet("confirm-email", Name = "ConfirmEmailRoute")]
+    [EnableRateLimiting(RateLimitingConfiguration.AuthenticationPolicy)]
     public async Task<IActionResult> ConfirmEmail(string userId, string token)
     {
         if (string.IsNullOrEmpty(userId) || string.IsNullOrEmpty(token))
@@ -290,6 +295,7 @@ public class AccountController : ControllerBase
     // Запрос на сброс пароля (отправка письма).
     // 
     [HttpPost("request-password-reset")]
+    [EnableRateLimiting(RateLimitingConfiguration.AuthenticationPolicy)]
     public async Task<IActionResult> RequestPasswordReset([FromBody] PasswordResetRequestDto model)
     {
         if (string.IsNullOrWhiteSpace(model.Email) || !model.Email.Contains("@"))
@@ -453,6 +459,7 @@ public class AccountController : ControllerBase
     // Сброс пароля (JSON).
     // 
     [HttpPost("reset-password")]
+    [EnableRateLimiting(RateLimitingConfiguration.AuthenticationPolicy)]
     public async Task<IActionResult> ResetPassword([FromBody] PasswordResetDto model)
     {
         var result = await TryResetPasswordAsync(model);

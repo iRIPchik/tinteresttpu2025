@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import './CardSwiper.css';
 
 export default function CardSwiper({ cards }) {
   const sectionTitle = 'Когда будет полезно';
@@ -141,9 +142,9 @@ export default function CardSwiper({ cards }) {
 
   if (isMobile) {
     return (
-      <section className="relative pt-0 pb-0" style={{ backgroundColor: 'var(--card-swiper-bg)' }}>
+      <section className="home-card-swiper-mobile-section relative pt-0 pb-0">
         <div className="layout-12 mx-auto home-card-swiper-title-wrap">
-          <h3 className="home-card-swiper-title flex items-center justify-center font-bold font-tt-norms" style={{ color: 'var(--card-swiper-title)' }}>
+          <h3 className="home-card-swiper-title flex items-center justify-center font-bold font-tt-norms">
             {sectionTitle}
           </h3>
         </div>
@@ -152,7 +153,6 @@ export default function CardSwiper({ cards }) {
             <div
               key={card.id}
               className="home-card-swiper-mobile-card flex flex-col items-center border-2 shadow-sm"
-              style={{ borderColor: 'var(--card-swiper-card-border)', backgroundColor: 'var(--card-swiper-card-bg)' }}
             >
               <div className="home-card-swiper-mobile-image-wrap flex w-full items-center justify-center">
                 <img
@@ -163,7 +163,7 @@ export default function CardSwiper({ cards }) {
                   decoding="async"
                 />
               </div>
-              <p className="home-card-swiper-mobile-text m-0 w-full whitespace-pre-line text-left font-tt-norms font-medium" style={{ color: 'var(--card-swiper-text)' }}>
+              <p className="home-card-swiper-mobile-text m-0 w-full whitespace-pre-line text-left font-tt-norms font-medium">
                 {card.text}
               </p>
             </div>
@@ -176,7 +176,7 @@ export default function CardSwiper({ cards }) {
   const loopCards = [...cards, ...cards];
 
   return (
-    <section className="home-card-swiper-section relative pt-0 pb-4 md:pt-0 md:pb-0" style={{ backgroundColor: 'var(--card-swiper-bg)' }}>
+    <section className="home-card-swiper-section relative pt-0 pb-4 md:pt-0 md:pb-0">
       <div className="flex flex-col">
         <div className="layout-12 mx-auto home-title-gap">
           <h3 className="section-title-main">
@@ -202,7 +202,7 @@ export default function CardSwiper({ cards }) {
           <div
             ref={trackRef}
             className="flex flex-nowrap items-stretch will-change-transform"
-            style={{ transform: 'translate3d(0rem, 0, 0)', gap: `${trackGap / 16}rem` }}
+            style={{ gap: `${trackGap / 16}rem` }}
           >
             {loopCards.map((card, index) => (
               <div
@@ -210,10 +210,8 @@ export default function CardSwiper({ cards }) {
                 style={{
                   width: cardWidth ? `${cardWidth / 16}rem` : 'calc((100% - 4rem) / 3)',
                   height: cardHeight ? `${cardHeight / 16}rem` : 'auto',
-                  borderColor: 'var(--card-swiper-card-border)',
-                  backgroundColor: 'var(--card-swiper-card-bg)'
                 }}
-                className="flex-shrink-0 rounded-2xl border-2 p-6 shadow-sm transition-shadow hover:shadow-md"
+                className="home-card-swiper-desktop-card flex-shrink-0 rounded-2xl border-2 p-6 shadow-sm transition-shadow hover:shadow-md"
               >
                 <div className="flex h-full flex-col">
                   <div className="flex flex-1 items-center justify-center">
@@ -225,7 +223,7 @@ export default function CardSwiper({ cards }) {
                       decoding="async"
                     />
                   </div>
-                  <p className="home-card-swiper-desktop-text w-full whitespace-pre-line font-tt-norms font-medium" style={{ color: 'var(--card-swiper-text)' }}>
+                  <p className="home-card-swiper-desktop-text w-full whitespace-pre-line font-tt-norms font-medium">
                     {card.text}
                   </p>
                 </div>

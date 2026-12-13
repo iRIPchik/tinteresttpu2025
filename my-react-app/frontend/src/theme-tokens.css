@@ -1,0 +1,396 @@
+/* Shared design tokens and semantic page contracts.
+ * Theme-specific values are supplied by dark-theme-colors.css.
+ */
+
+:root {
+
+  /* Palette tokens */
+  --color-peach-100: var(--theme-light-peach-100);
+
+  /* Figma raw tokens */
+  --figma-image: var(--theme-light-image-placeholder);
+  --figma-heading-muted: var(--theme-light-image-mask);
+  --figma-text-muted: var(--theme-light-text-muted-soft);
+  --figma-button-muted: var(--theme-light-button-muted);
+  --figma-accent: var(--theme-light-accent);
+  --figma-heading: var(--theme-light-text-main);
+  --figma-background: var(--theme-light-cream-50);
+  --figma-base: var(--theme-light-text-strong);
+  --figma-button: var(--theme-light-primary);
+  --figma-border: var(--theme-light-border);
+  --figma-changes: var(--theme-light-danger-warm);
+
+  /* Shared fixed colors for translucent accents and neutral shadows. */
+  --shadow-black-05: rgba(0, 0, 0, 0.05);
+  --shadow-black-06: rgba(0, 0, 0, 0.06);
+  --shadow-black-10: rgba(0, 0, 0, 0.1);
+  --shadow-black-15: rgba(0, 0, 0, 0.15);
+  --shadow-black-25: rgba(0, 0, 0, 0.25);
+  --accent-orange-18: rgba(255, 107, 53, 0.18);
+  --accent-orange-70: rgba(255, 107, 53, 0.7);
+  --accent-orange-80: rgba(255, 107, 53, 0.8);
+  --accent-orange-85: rgba(255, 107, 53, 0.85);
+  --text-dark-40: rgba(26, 26, 26, 0.4);
+
+  /* Semantic color tokens */
+  --color-primary: var(--figma-button);
+  --color-primary-hover: var(--theme-light-primary-hover);
+  --color-accent: var(--figma-accent);
+  --color-surface: var(--theme-light-surface);
+  --color-bg-warm: var(--theme-light-page-base);
+  --color-text-headings: var(--theme-light-text-headings);
+  --color-text-main: var(--figma-heading);
+  --color-text-strong: var(--figma-base);
+  --color-border: var(--figma-border);
+  --color-border-accent: var(--theme-light-border-accent);
+  --color-heading-muted: var(--figma-heading-muted);
+  --color-changes: var(--figma-changes);
+
+  /* Shared page-level tokens */
+  --header-shell-bg: var(--theme-light-page-base);
+  --header-bg: var(--theme-light-page-base);
+  --header-text: var(--theme-light-text-strong);
+  --status-notification-dot: #FF7A3D;
+  --header-notification-dot: var(--status-notification-dot);
+  --chrome-scale-width: min(100vw, 2560px);
+  --header-fill: var(--theme-light-peach-100);
+  --footer-fill: var(--theme-light-peach-100);
+  --footer-divider: #d6c1b5;
+  --footer-social-icon-filter: none;
+  --footer-ok-bg: #524D48;
+  --footer-ok-mark: var(--theme-light-peach-100);
+
+  --search-page-bg: var(--theme-light-page-soft);
+  --search-card-bg: var(--theme-light-surface-alt);
+  --search-photo-bg: var(--theme-light-image-placeholder-soft);
+  --search-muted: var(--theme-light-text-muted);
+  --search-icon-muted: var(--theme-light-text-headings);
+  --search-filter-border: var(--theme-light-primary);
+  --search-filter-bg: transparent;
+  --search-filter-bg-active: transparent;
+  --search-filter-icon: var(--theme-light-text-headings);
+  --search-input-text: var(--theme-light-text-headings);
+  --search-input-placeholder: var(--theme-light-text-placeholder);
+  --search-filter-menu-text-color: var(--theme-light-text-headings);
+  --search-card-name: var(--theme-light-text-headings);
+  --search-card-username: var(--theme-light-text-headings);
+  --search-card-details: var(--theme-light-text-headings);
+  --search-card-stats-text: var(--theme-light-text-strong);
+  --search-filter-radio: var(--theme-light-border-radio);
+  --search-bar-bg: var(--theme-light-surface);
+  --search-bar-border: var(--color-border);
+  --search-filter-menu-bg: var(--header-bg);
+  --search-filter-menu-border: var(--color-border);
+  --search-submit-hover: var(--theme-light-primary-hover-strong);
+
+  --registration-page-bg: var(--theme-light-page-base);
+  --registration-input-bg: var(--theme-light-surface);
+  --registration-modal-bg: var(--theme-light-surface);
+  --registration-note: var(--theme-light-text-body);
+  --registration-placeholder: var(--theme-light-text-placeholder);
+  --registration-error: var(--theme-light-danger);
+  --registration-button-text: var(--theme-light-page-base);
+  --registration-login-muted: var(--theme-light-text-muted);
+  --registration-modal-overlay: var(--theme-light-overlay-modal);
+  --registration-title-text: var(--login-title-text);
+  --registration-label-text: var(--login-label-text);
+  --registration-link-text: var(--login-link-text);
+  --registration-input-border: var(--login-input-border);
+  --registration-input-text: var(--login-input-text);
+  --registration-input-icon: var(--login-input-icon);
+  --registration-input-focus: var(--login-input-focus);
+  --registration-submit-bg: var(--login-submit-bg);
+  --registration-submit-hover: var(--login-submit-hover);
+
+  --login-page-bg: var(--color-bg-warm);
+  --login-title-text: var(--theme-light-text-headings);
+  --login-label-text: var(--theme-light-text-strong);
+  --login-link-text: var(--theme-light-primary);
+  --login-input-bg: var(--theme-light-surface);
+  --login-input-border: var(--theme-light-border);
+  --login-input-text: var(--theme-light-text-strong);
+  --login-input-placeholder: var(--theme-light-text-placeholder);
+  --login-input-icon: var(--theme-light-text-placeholder);
+  --login-input-focus: var(--theme-light-primary);
+  --login-error: var(--theme-light-danger);
+  --login-submit-bg: var(--theme-light-primary);
+  --login-submit-hover: var(--theme-light-primary-hover-strong);
+  --login-submit-text: var(--theme-light-page-base);
+  --login-register-text: var(--theme-light-text-muted-soft);
+
+  --faq-page-bg: var(--theme-light-page-base);
+  --faq-title-text: var(--theme-light-text-headings);
+  --faq-icon-text: var(--theme-light-text-strong);
+  --faq-open-bg: var(--theme-light-primary);
+  --faq-closed-bg: var(--theme-light-peach-100);
+  --faq-answer-text: var(--theme-light-text-body);
+  --faq-answer-bg: var(--theme-light-surface-cream);
+  --faq-question-mobile-text: #000000;
+
+  --home-accent: var(--theme-light-primary);
+  --home-accent-hover: var(--theme-light-primary-hover-strong);
+  --home-title: var(--theme-light-text-headings);
+  --home-copy-text: var(--theme-light-text-strong);
+  --home-card-bg: var(--theme-light-page-base);
+  --home-offer-card-bg: var(--home-card-bg);
+  --home-card-border: var(--theme-light-primary);
+  --home-step-text: var(--theme-light-text-caption);
+  --home-step-arrow: var(--theme-light-home-arrow);
+  --home-card-shadow: var(--theme-light-shadow-warm);
+  --home-cta-text: var(--theme-light-page-base);
+  --home-brand-accent: var(--theme-light-primary);
+  --home-brand-text: var(--theme-light-text-headings);
+  --home-page-bg: var(--theme-light-page-base);
+  --home-scale-width: min(100vw, 2560px);
+  --home-mobile-scale-width: 100vw;
+
+  --notification-bg: var(--theme-light-surface);
+  --notification-border: var(--theme-light-border-notification);
+  --notification-divider: var(--theme-light-border-divider);
+  --notification-title: var(--theme-light-text-main);
+  --notification-empty-text: #7D7D7D;
+  --notification-icon: var(--theme-light-text-main);
+  --notification-dot: var(--theme-light-primary);
+  --notification-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
+  --notification-dot-border: var(--theme-light-peach-100);
+
+  --chat-icon-muted: var(--theme-light-chat-icon);
+  --chat-online: var(--theme-light-success);
+  --chat-modal-bg: var(--theme-light-surface-chat);
+  --chat-modal-title: var(--theme-light-text-soft);
+  --chat-modal-button: var(--theme-light-primary-chat);
+  --chat-modal-secondary-border: var(--theme-light-border-soft);
+  --chat-modal-secondary-text: var(--theme-light-text-soft);
+  --chat-name-text: var(--theme-light-text-headings);
+  --chat-incoming-text: var(--theme-light-text-headings);
+  --chat-incoming-meta: var(--theme-light-text-headings);
+  --chat-sidebar-bg: var(--theme-light-page-soft);
+  --chat-sidebar-border: var(--theme-light-border);
+  --chat-sidebar-header-bg: var(--theme-light-page-soft);
+  --chat-sidebar-search-bg: var(--palette-chat-neutral);
+  --chat-sidebar-search-foreground: var(--theme-light-text-headings);
+  --chat-sidebar-search-focus-bg: var(--theme-light-surface);
+  --chat-sidebar-search-focus-border: var(--theme-light-primary);
+  --chat-sidebar-search-focus-ring: rgba(255, 107, 53, 0.15);
+  --chat-sidebar-name: var(--theme-light-text-headings);
+  --chat-sidebar-sender: #011627;
+  --chat-sidebar-preview: var(--theme-light-chat-icon);
+  --chat-sidebar-time: var(--theme-light-chat-icon);
+  --chat-sidebar-item-hover: #FAF6F0;
+  --chat-sidebar-item-active: #F1ECE7;
+  --chat-unread-badge-bg: #2ECC71;
+  --chat-unread-badge-text: var(--theme-light-surface);
+  --chat-main-surface: var(--theme-light-surface);
+  --chat-main-border: var(--theme-light-border);
+  --chat-main-header-bg: var(--theme-light-page-base);
+  --chat-main-header-border: #EAE6DF;
+  --chat-header-action: var(--theme-light-chat-icon);
+  --chat-header-action-hover: var(--theme-light-primary);
+  --chat-main-header-name: var(--chat-name-text);
+  --chat-main-header-status: var(--chat-icon-muted);
+  --chat-inline-search-bg: #F5F5F5;
+  --chat-inline-search-border: #DDDDDD;
+  --chat-inline-search-text: #333333;
+  --chat-inline-search-icon: var(--theme-light-chat-icon);
+  --chat-inline-search-meta: #888888;
+  --chat-light-accent-translucent: rgba(255, 107, 53, 0.6);
+  --chat-date-chip-bg: var(--chat-light-accent-translucent);
+  --chat-date-chip-text: var(--theme-light-surface);
+  --chat-bubble-outgoing-bg: var(--theme-light-primary);
+  --chat-bubble-outgoing-text: var(--theme-light-cream-50);
+  --chat-bubble-outgoing-meta: var(--theme-light-surface);
+  --chat-bubble-incoming-bg: var(--theme-light-page-base);
+  --chat-history-bg: var(--chat-light-accent-translucent);
+  --chat-media-divider: var(--chat-sidebar-item-hover);
+  --chat-media-overlay-bg: rgba(42, 36, 34, 0.45);
+  --chat-media-shutter-bg: linear-gradient(to top, rgba(42, 36, 34, 0.72) 0%, rgba(42, 36, 34, 0.12) 55%, rgba(42, 36, 34, 0) 100%);
+  --chat-lightbox-arrow-bg: var(--chat-lightbox-control-light-bg);
+  --chat-lightbox-arrow-fg: var(--theme-light-surface);
+  --chat-scroll-button-bg: var(--theme-light-surface);
+  --chat-scroll-button-border: #E2E8F0;
+  --chat-scroll-button-fg: var(--theme-light-chat-icon);
+  --chat-scroll-button-hover-fg: var(--theme-light-primary);
+  --chat-bottom-area-bg: transparent;
+  --chat-input-container-bg: var(--theme-light-surface);
+  --chat-input-wrapper-bg: var(--theme-light-surface);
+  --chat-input-text: var(--core-light-base);
+  --chat-input-placeholder: var(--theme-light-chat-icon);
+  --chat-input-icon: var(--core-light-base);
+  --chat-input-send: var(--theme-light-primary);
+  --chat-bottom-area-shadow: none;
+  --chat-bottom-area-border: none;
+  /* These controls intentionally retain their current colors in both themes. */
+  --chat-active-indicator: var(--core-light-button);
+  --chat-emoji-hover-bg: var(--palette-chat-neutral);
+  --chat-attachment-accent: var(--palette-chat-sand);
+  --chat-attachment-accent-hover: var(--palette-chat-sand-hover);
+  --chat-attachment-overlay: var(--palette-chat-sand-overlay);
+  --chat-attachment-remove-bg: var(--palette-alert-bright);
+  --chat-emoji-picker-bg: var(--theme-light-surface);
+  --chat-emoji-picker-border: var(--chat-scroll-button-border);
+  --chat-emoji-picker-shadow: 0 25px 50px -12px var(--shadow-black-25);
+
+  /* These attachment and scrollbar colors are intentionally fixed across themes. */
+  --chat-surface-shadow-color: rgba(42, 36, 34, 0.04);
+  --chat-scrollbar-thumb: rgba(82, 82, 82, 0.75);
+  --chat-scrollbar-thumb-hover: rgba(82, 82, 82, 0.95);
+  --chat-upload-overlay: rgba(0, 0, 0, 0.4);
+  --chat-preview-remove-bg: rgba(1, 22, 39, 0.8);
+  --chat-search-match-outline: rgba(255, 255, 255, 0.6);
+  --chat-media-shadow-color: rgba(0, 0, 0, 0.08);
+  --chat-media-caption-border: rgba(0, 0, 0, 0.04);
+  --chat-lightbox-backdrop: rgba(10, 12, 15, 0.9);
+  --chat-lightbox-control-light-bg: rgba(255, 255, 255, 0.12);
+  --chat-lightbox-close-hover-bg: rgba(255, 255, 255, 0.22);
+  --chat-lightbox-image-shadow-color: rgba(0, 0, 0, 0.5);
+  --chat-input-shadow-color: var(--shadow-black-05);
+  --chat-scroll-button-shadow-color: var(--shadow-black-10);
+
+  --profile-switch-icon: url("data:image/svg+xml,%3Csvg width='6' height='5' viewBox='0 0 6 5' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M3.94737 2.5C3.94737 2.83152 3.80874 3.14946 3.56198 3.38388C3.31522 3.6183 2.98055 3.75 2.63158 3.75C2.28261 3.75 1.94793 3.6183 1.70118 3.38388C1.45442 3.14946 1.31579 2.83152 1.31579 2.5C1.31579 2.16848 1.45442 1.85054 1.70118 1.61612C1.94793 1.3817 2.28261 1.25 2.63158 1.25C2.98055 1.25 3.31522 1.3817 3.56198 1.61612C3.80874 1.85054 3.94737 2.16848 3.94737 2.5ZM2.63158 0C2.6752 0 2.71703 0.016462 2.74788 0.0457646C2.77872 0.0750671 2.79605 0.11481 2.79605 0.15625V0.78125C2.79605 0.82269 2.77872 0.862433 2.74788 0.891735C2.71703 0.921038 2.6752 0.9375 2.63158 0.9375C2.58796 0.9375 2.54612 0.921038 2.51528 0.891735C2.48443 0.862433 2.46711 0.82269 2.46711 0.78125V0.15625C2.46711 0.11481 2.48443 0.0750671 2.51528 0.0457646C2.54612 0.016462 2.58796 0 2.63158 0ZM2.63158 4.0625C2.6752 4.0625 2.71703 4.07896 2.74788 4.10826C2.77872 4.13757 2.79605 4.17731 2.79605 4.21875V4.84375C2.79605 4.88519 2.77872 4.92493 2.74788 4.95424C2.71703 4.98354 2.6752 5 2.63158 5C2.58796 5 2.54612 4.98354 2.51528 4.95424C2.48443 4.92493 2.46711 4.88519 2.46711 4.84375V4.21875C2.46711 4.17731 2.48443 4.13757 2.51528 4.10826C2.54612 4.07896 2.58796 4.0625 2.63158 4.0625ZM5.26316 2.5C5.26316 2.54144 5.24583 2.58118 5.21498 2.61049C5.18414 2.63979 5.14231 2.65625 5.09868 2.65625H4.44079C4.39717 2.65625 4.35533 2.63979 4.32449 2.61049C4.29364 2.58118 4.27632 2.54144 4.27632 2.5C4.27632 2.45856 4.29364 2.41882 4.32449 2.38951C4.35533 2.36021 4.39717 2.34375 4.44079 2.34375H5.09868C5.14231 2.34375 5.18414 2.36021 5.21498 2.38951C5.24583 2.41882 5.26316 2.45856 5.26316 2.5ZM0.986842 2.5C0.986842 2.54144 0.969514 2.58118 0.938669 2.61049C0.907824 2.63979 0.86599 2.65625 0.822368 2.65625H0.164474C0.120853 2.65625 0.079018 2.63979 0.0481732 2.61049C0.0173284 2.58118 0 2.54144 0 2.5C0 2.45856 0.0173284 2.41882 0.0481732 2.38951C0.079018 2.36021 0.120853 2.34375 0.164474 2.34375H0.822368C0.86599 2.34375 0.907824 2.36021 0.938669 2.38951C0.969514 2.41882 0.986842 2.45856 0.986842 2.5ZM4.49243 0.732188C4.52327 0.761489 4.54059 0.801224 4.54059 0.842656C4.54059 0.884088 4.52327 0.923824 4.49243 0.953125L4.0273 1.39531C4.01201 1.40982 3.99386 1.42132 3.97389 1.42917C3.95392 1.43701 3.93251 1.44104 3.9109 1.44102C3.86726 1.441 3.82541 1.4245 3.79457 1.39516C3.7793 1.38063 3.76719 1.36339 3.75894 1.34441C3.75068 1.32544 3.74644 1.30511 3.74645 1.28458C3.74649 1.24311 3.76385 1.20336 3.79474 1.17406L4.25987 0.732188C4.29071 0.702895 4.33254 0.68644 4.37615 0.68644C4.41976 0.68644 4.46159 0.702895 4.49243 0.732188ZM1.46842 3.605C1.49926 3.6343 1.51658 3.67404 1.51658 3.71547C1.51658 3.7569 1.49926 3.79664 1.46842 3.82594L1.00329 4.26781C0.972269 4.29627 0.930723 4.31202 0.887598 4.31167C0.844474 4.31131 0.803222 4.29488 0.772727 4.26591C0.742233 4.23694 0.724935 4.19775 0.72456 4.15678C0.724185 4.11581 0.740763 4.07634 0.770724 4.04688L1.23586 3.605C1.2667 3.57571 1.30853 3.55925 1.35214 3.55925C1.39575 3.55925 1.43758 3.57571 1.46842 3.605ZM4.49243 4.26781C4.46159 4.2971 4.41976 4.31356 4.37615 4.31356C4.33254 4.31356 4.29071 4.2971 4.25987 4.26781L3.79474 3.82594C3.76478 3.79647 3.7482 3.757 3.74857 3.71603C3.74895 3.67506 3.76625 3.63587 3.79674 3.6069C3.82723 3.57793 3.86849 3.5615 3.91161 3.56114C3.95474 3.56079 3.99628 3.57654 4.0273 3.605L4.49243 4.04688C4.52327 4.07618 4.54059 4.11591 4.54059 4.15734C4.54059 4.19878 4.52327 4.23851 4.49243 4.26781ZM1.46842 1.39531C1.43758 1.4246 1.39575 1.44106 1.35214 1.44106C1.30853 1.44106 1.2667 1.4246 1.23586 1.39531L0.770724 0.953125C0.755015 0.938711 0.742485 0.92147 0.733865 0.902407C0.725245 0.883344 0.720708 0.862841 0.720518 0.842094C0.720328 0.821347 0.72449 0.800772 0.73276 0.78157C0.741029 0.762367 0.753242 0.744922 0.768685 0.730251C0.784128 0.71558 0.802492 0.703978 0.822705 0.696122C0.842918 0.688265 0.864576 0.684312 0.886415 0.684492C0.908253 0.684672 0.929836 0.688983 0.949902 0.697172C0.969968 0.705361 0.988117 0.717264 1.00329 0.732188L1.46842 1.17406C1.48374 1.18858 1.49589 1.20582 1.50418 1.2248C1.51247 1.24378 1.51674 1.26414 1.51674 1.28469C1.51674 1.30524 1.51247 1.32559 1.50418 1.34457C1.49589 1.36356 1.48374 1.3808 1.46842 1.39531Z' fill='%23FF6B35'/%3E%3C/svg%3E");
+
+  /* Profile and edit-profile scrollbars share the same colors in both themes. */
+  --profile-scrollbar-thumb: rgba(255, 107, 53, 0.3);
+  --profile-scrollbar-thumb-hover: rgba(255, 107, 53, 0.5);
+  --profile-switch-track-off: rgba(189, 189, 189, 0.5);
+  --profile-switch-thumb-off: var(--theme-light-surface);
+  --profile-switch-track-on: var(--core-dark-border);
+  --profile-switch-thumb-on: var(--core-dark-background);
+
+  /* Profile flow semantic colors shared by Profile and UserProfile. */
+  --profile-photo-film: rgba(26, 26, 26, 0.35);
+  --user-profile-about-bg: var(--theme-light-surface);
+  --user-profile-about-title: #181818;
+  --user-profile-about-text: var(--core-light-profile-hobby-button);
+  --user-profile-tag-border: var(--core-light-border);
+  --user-profile-tag-text: var(--theme-light-primary);
+
+  /* The same shadow colors are used at desktop and mobile sizes. */
+  --edit-profile-menu-shadow-color: rgba(0, 0, 0, 0.3);
+  --edit-profile-dropdown-shadow-color: var(--shadow-black-10);
+  --edit-profile-photo-delete-shadow-color: var(--shadow-black-15);
+  --edit-profile-photo-modal-shadow-color: var(--shadow-black-25);
+  --edit-profile-photo-close-shadow-color: rgba(0, 0, 0, 0.35);
+  --profile-modal-light-shadow-color: rgba(42, 36, 34, 0.18);
+
+  /* Profile logout modal. Theme overrides live in dark-theme-colors.css. */
+  --profile-modal-backdrop: rgba(0, 0, 0, 0.2);
+  --profile-modal-surface: var(--theme-light-surface);
+  --profile-modal-shadow: var(--profile-modal-light-shadow-color);
+  --profile-modal-title: var(--theme-light-text-strong);
+  --profile-modal-cancel-border: #CCCCCC;
+  --profile-modal-cancel-text: var(--theme-light-text-strong);
+  --profile-modal-confirm-bg: var(--theme-light-primary-soft);
+  --profile-modal-confirm-text: var(--theme-light-surface);
+
+  --theme-light-danger-hover-surface: #FEF2F2;
+  --theme-light-profile-storage-text: #666666;
+
+  --card-swiper-bg: var(--theme-light-page-base);
+  --card-swiper-card-bg: var(--theme-light-page-base);
+  --card-swiper-card-border: var(--theme-light-primary);
+  --card-swiper-title: var(--theme-light-text-headings);
+  --card-swiper-text: var(--theme-light-text-strong);
+
+  --header-menu-bg: var(--theme-light-page-base);
+  --header-menu-shadow: var(--theme-light-shadow-popup);
+  --header-mobile-link: var(--theme-light-text-strong);
+  --header-mobile-link-active: var(--theme-light-primary);
+
+  --search-load-more-border: var(--theme-light-primary);
+  --search-load-more-bg: var(--theme-light-surface);
+  --search-load-more-hover: var(--theme-light-surface-search-active);
+  --search-load-more-text: var(--theme-light-text-strong);
+  --search-card-icon-mask: var(--theme-light-image-mask);
+  --search-card-icon-accent: var(--color-primary);
+  --search-card-photo-stroke: var(--color-border);
+  --search-card-stroke-start: rgba(255, 255, 255, 0.4);
+  --search-card-stroke-end: rgba(42, 36, 34, 0);
+  --sympathies-card-stroke-start: rgba(42, 36, 34, 0);
+  --sympathies-card-stroke-end: rgba(42, 36, 34, 0.2);
+  --feed-page-bg: var(--theme-light-page-base);
+  --feed-card-bg: var(--header-bg);
+  --feed-card-border: var(--theme-light-border-card);
+  --feed-card-stroke-start: rgba(255, 255, 255, 0.2);
+  --feed-card-stroke-mid: rgba(42, 36, 34, 0);
+  --feed-card-stroke-end: rgba(255, 255, 255, 0.2);
+  --feed-card-meta-text: var(--theme-light-text-strong);
+  --feed-card-bio-text: var(--theme-light-text-strong);
+  --feed-interest-border: var(--color-border);
+  --feed-interest-text: var(--color-primary);
+  --feed-interest-bg: var(--feed-card-bg);
+
+  --faq-icon-open-foreground: var(--theme-light-surface);
+  --faq-icon-closed-foreground: var(--theme-light-primary);
+
+  --edit-profile-required: var(--theme-light-primary);
+  --edit-profile-avatar-icon: var(--core-light-base);
+  --edit-profile-photo-empty-bg: var(--theme-light-surface);
+  --edit-profile-questionnaire-icon: var(--theme-light-primary);
+  --edit-profile-page-bg: var(--theme-light-page-base);
+  --edit-profile-avatar-frame: var(--theme-light-border-card);
+  --edit-profile-avatar-overlay: rgba(42, 36, 34, 0.65);
+  --edit-profile-menu-bg: var(--theme-light-page-soft);
+  --edit-profile-menu-border: var(--theme-light-image-placeholder-soft);
+  --edit-profile-menu-text: var(--core-light-base);
+  --edit-profile-menu-hover: var(--theme-light-surface-search-active);
+  --edit-profile-menu-danger: #EF4444;
+  --edit-profile-menu-danger-hover: var(--theme-light-danger-hover-surface);
+  --edit-profile-menu-separator: var(--theme-light-image-placeholder-soft);
+  --edit-profile-value-text: var(--core-light-profile-hobby-button);
+  --edit-profile-secondary-text: var(--theme-light-text-secondary);
+  --edit-profile-label-text: var(--core-light-base);
+  --edit-profile-placeholder-text: rgba(30, 30, 30, 0.5);
+  --edit-profile-dropdown-bg: var(--theme-light-surface);
+  --edit-profile-dropdown-border: var(--theme-light-image-placeholder-soft);
+  --edit-profile-dropdown-hover: var(--theme-light-surface-search-active);
+  --edit-profile-section-title: #181818;
+  --edit-profile-upload-bg: var(--accent-orange-80);
+  --edit-profile-upload-bg-hover: rgba(255, 107, 53, 0.95);
+  --edit-profile-upload-text: var(--theme-light-surface);
+  --edit-profile-photo-delete-bg: rgba(255, 255, 255, 0.8);
+  --edit-profile-photo-delete-bg-hover: var(--theme-light-surface);
+  --edit-profile-photo-delete-icon: var(--theme-light-danger-bright);
+  --edit-profile-photo-selected-border: var(--theme-light-primary);
+  --edit-profile-modal-backdrop: rgba(0, 0, 0, 0.8);
+  --edit-profile-modal-close: var(--theme-light-surface);
+  --edit-profile-modal-close-hover: #D1D5DB;
+  --edit-profile-save-bg: var(--theme-light-primary);
+  --edit-profile-save-text: var(--theme-light-surface);
+  --edit-profile-save-hover: #F45F29;
+  --sympathies-tab-border: var(--theme-light-border-accent);
+  --sympathies-tab-active-text: var(--theme-light-page-base);
+  --sympathies-mobile-tab-active-text: var(--theme-light-surface);
+  --sympathies-message-text: #808080;
+  --sympathies-card-dot-border: #fff3e8;
+  --sympathies-photo-bg: var(--theme-light-image-placeholder-soft);
+
+
+  --font-family-base: "TT Norms Pro", sans-serif;
+  --font-weight-light: 300;
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-bold: 700;
+
+  --text-h1-size: 2.5rem;
+  --text-h2-size: 2rem;
+  --text-h3-size: 1.5rem;
+  --text-body-size: 1.125rem;
+
+  --text-line-height-tight: 1.2;
+  --text-line-height-base: 1.4;
+  --text-line-height-loose: 1.6;
+
+
+  --layout-content-max: 100%;
+  --layout-gutter-mobile: clamp(1rem, 3.2vw, 2.75rem);
+  --layout-gutter-tablet: clamp(1.5rem, 11.875vw, 18rem);
+  --footer-top-space: clamp(2rem, 2.9167vw, 6rem);
+  --footer-pad-y: clamp(0.75rem, 0.8333vw, 1.75rem);
+  --footer-pad-x: clamp(1rem, 2.0833vw, 4rem);
+  --footer-logo-gap: clamp(0.5rem, 0.7813vw, 1.5rem);
+  --footer-section-gap: clamp(0.875rem, 1.3021vw, 2.5rem);
+  --footer-nav-gap: clamp(1rem, 1.5625vw, 3rem);
+  --footer-icon-size: clamp(2.5rem, 2.0833vw, 4rem);
+  --footer-icon-gap: clamp(1rem, 1.0417vw, 1.25rem);
+}
+

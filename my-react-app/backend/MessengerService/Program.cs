@@ -7,15 +7,60 @@ using System.Text;
 using MessengerService.Data;
 using MessengerService.Hubs;
 using MessengerService.Services;
+using Prometheus;
 
 var builder = WebApplication.CreateBuilder(args);
+var migrationJob = string.Equals(Environment.GetEnvironmentVariable("MIGRATION_JOB"), "true", StringComparison.OrdinalIgnoreCase);
+if (migrationJob && string.IsNullOrWhiteSpace(builder.Configuration.GetConnectionString("DefaultConnection")))
+    throw new InvalidOperationException("ConnectionStrings:DefaultConnection must be configured for a migration job.");
+MessengerProductionConfiguration.Validate(
+    builder.Configuration,
+    builder.Environment.IsProduction() && !migrationJob);
+
+if (builder.Environment.IsProduction() && !migrationJob)
+{
+    if (!builder.Configuration.GetValue("NotificationOutbox:Enabled", false))
+        throw new InvalidOperationException("NotificationOutbox:Enabled must be true in Production.");
+
+    if (string.IsNullOrWhiteSpace(builder.Configuration["NotificationService:InternalApiKey"]))
+        throw new InvalidOperationException(
+            "NotificationService:InternalApiKey must be configured in Production.");
+
+    if (string.IsNullOrWhiteSpace(builder.Configuration["InternalAuth:ApiKey"]))
+        throw new InvalidOperationException("InternalAuth:ApiKey must be configured in Production.");
+
+    if (!builder.Configuration.GetValue("Security:FailClosedBlockCheck", false))
+        throw new InvalidOperationException(
+            "Security:FailClosedBlockCheck must be true in Production.");
+}
 
 builder.Services.AddControllers();
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddTransient<CorrelationHeaderHandler>();
+builder.Services.AddTransient<ResilientHttpMessageHandler>();
+builder.Services.AddHostedService<RuntimeMetricsService>();
+var messengerRedisConfiguration = MessengerSignalRConfiguration.GetRedisBackplaneConfiguration(
+    builder.Configuration,
+    builder.Environment.IsProduction() && !migrationJob);
+MessengerRateLimitingConfiguration.AddRateLimiting(
+    builder.Services,
+    builder.Configuration,
+    builder.Environment.IsProduction());
+builder.Services
+    .AddHealthChecks()
+    .AddDbContextCheck<MessengerDbContext>("database", tags: ["ready"]);
+if (!string.IsNullOrWhiteSpace(messengerRedisConfiguration) && !migrationJob)
+{
+    builder.Services.AddSingleton<StackExchange.Redis.IConnectionMultiplexer>(
+        _ => StackExchange.Redis.ConnectionMultiplexer.Connect(messengerRedisConfiguration));
+    builder.Services.AddHealthChecks().AddCheck<RedisConnectivityHealthCheck>("redis", tags: ["ready"]);
+}
 
 // База данных для диалогов и сообщений.
 builder.Services.AddDbContext<MessengerDbContext>(options =>
 {
     options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection"))
+           .AddInterceptors(new DbMetricsInterceptor(), new DbConnectionMetricsInterceptor())
            .ConfigureWarnings(warnings => warnings.Ignore(Microsoft.EntityFrameworkCore.Diagnostics.RelationalEventId.PendingModelChangesWarning));
 });
 
@@ -97,30 +142,63 @@ builder.Services.AddAuthentication(options =>
 builder.Services.AddAuthorization();
 
 // SignalR-хаб для доставки сообщений в реальном времени.
-builder.Services.AddSignalR();
+var messengerSignalR = builder.Services.AddSignalR();
+if (!string.IsNullOrWhiteSpace(messengerRedisConfiguration))
+{
+    messengerSignalR.AddStackExchangeRedis(messengerRedisConfiguration, options =>
+        options.Configuration.ChannelPrefix = StackExchange.Redis.RedisChannel.Literal("tinterest:messenger"));
+}
 
 // HTTP-клиент для вызовов сервиса уведомлений.
 builder.Services.AddHttpClient("NotificationService", client =>
 {
     var baseUrl = builder.Configuration["NotificationService:BaseUrl"] ?? "http://localhost:7033";
     client.BaseAddress = new Uri(baseUrl);
-});
+    client.Timeout = TimeSpan.FromSeconds(builder.Configuration.GetValue("HttpClients:TimeoutSeconds", 10));
+}).AddHttpMessageHandler<CorrelationHeaderHandler>()
+  .AddHttpMessageHandler<ResilientHttpMessageHandler>();
 
 // HTTP-клиент для проверки блокировок в основном API.
 builder.Services.AddHttpClient("TInterestApi", client =>
 {
     var baseUrl = builder.Configuration["TInterestApi:BaseUrl"] ?? "http://localhost:7031";
     client.BaseAddress = new Uri(baseUrl);
-});
+    client.Timeout = TimeSpan.FromSeconds(builder.Configuration.GetValue("HttpClients:TimeoutSeconds", 10));
+}).AddHttpMessageHandler<CorrelationHeaderHandler>()
+  .AddHttpMessageHandler<ResilientHttpMessageHandler>();
 
 // HTTP-клиент для вызовов микросервиса хранилища.
 builder.Services.AddHttpClient("StorageService", client =>
 {
     var baseUrl = builder.Configuration["StorageService:BaseUrl"] ?? "http://localhost:7034";
     client.BaseAddress = new Uri(baseUrl);
-});
+    client.Timeout = TimeSpan.FromSeconds(builder.Configuration.GetValue("HttpClients:StorageTimeoutSeconds", 30));
+    var apiKey = builder.Configuration["StorageService:InternalApiKey"];
+    if (!string.IsNullOrWhiteSpace(apiKey))
+        client.DefaultRequestHeaders.Add("X-Internal-Api-Key", apiKey);
+}).AddHttpMessageHandler<CorrelationHeaderHandler>()
+  .AddHttpMessageHandler<ResilientHttpMessageHandler>();
+if (builder.Configuration.GetValue("NotificationOutbox:Enabled", false))
+    builder.Services.AddHostedService<NotificationOutboxWorker>();
+
+if (builder.Environment.IsProduction() ||
+    builder.Configuration.GetValue("Retention:OutboxCleanupEnabled", false))
+{
+    builder.Services.AddHostedService<OutboxCleanupService>();
+}
 
 builder.Services.AddHostedService<TempUploadsCleanupService>();
+if (builder.Environment.IsProduction() ||
+    builder.Configuration.GetValue("Retention:AttachmentCleanupEnabled", false))
+{
+    builder.Services.AddHostedService<AttachmentCleanupService>();
+}
+builder.Services.AddScoped<MessageStorageReferenceLookup>();
+if (builder.Environment.IsProduction() ||
+    builder.Configuration.GetValue("Retention:PersistentStorageCleanupEnabled", false))
+{
+    builder.Services.AddHostedService<MessageStorageReconciliationService>();
+}
 
 // Swagger для документации и проверки API.
 builder.Services.AddEndpointsApiExplorer();
@@ -159,6 +237,17 @@ builder.Services.AddSwaggerGen(c =>
 });
 
 var app = builder.Build();
+app.UseHttpMetrics();
+app.Use(async (context, next) =>
+{
+    var correlationId = context.Request.Headers["X-Correlation-ID"].ToString();
+    if (correlationId.Length is > 0 and <= 64 &&
+        correlationId.All(character => char.IsAsciiLetterOrDigit(character) || character == '-'))
+        context.TraceIdentifier = correlationId;
+
+    context.Response.Headers["X-Correlation-ID"] = context.TraceIdentifier;
+    await next();
+});
 
 var uploadsRoot = Path.Combine(app.Environment.ContentRootPath, "uploads");
 Directory.CreateDirectory(uploadsRoot);
@@ -183,9 +272,19 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseAuthentication();
+app.UseRateLimiter();
 app.UseAuthorization();
 
 app.MapControllers();
+app.MapHealthChecks("/health/live", new Microsoft.AspNetCore.Diagnostics.HealthChecks.HealthCheckOptions
+{
+    Predicate = _ => false
+});
+app.MapHealthChecks("/health/ready", new Microsoft.AspNetCore.Diagnostics.HealthChecks.HealthCheckOptions
+{
+    Predicate = check => check.Tags.Contains("ready")
+});
+app.MapMetrics();
 // Хаб реального времени для чата.
 app.MapHub<ChatHub>("/hubs/chat");
 
@@ -195,7 +294,7 @@ var services = scope.ServiceProvider;
 var logger = services.GetRequiredService<ILogger<Program>>();
 var context = services.GetRequiredService<MessengerDbContext>();
 
-var shouldApplyMigrations = app.Environment.IsDevelopment() ||
+var shouldApplyMigrations = migrationJob || app.Environment.IsDevelopment() ||
     string.Equals(Environment.GetEnvironmentVariable("APPLY_MIGRATIONS"), "true", StringComparison.OrdinalIgnoreCase);
 
 if (shouldApplyMigrations)
@@ -227,6 +326,9 @@ if (shouldApplyMigrations)
         catch (Exception ex)
         {
             logger.LogError(ex, "Error while configuring database");
+            if (!app.Environment.IsDevelopment())
+                throw;
+
             break;
         }
     }
@@ -234,6 +336,12 @@ if (shouldApplyMigrations)
 else
 {
     logger.LogInformation("Skipping migrations because APPLY_MIGRATIONS is not enabled.");
+}
+
+if (migrationJob)
+{
+    Console.WriteLine("Migration job completed; exiting without starting the web host.");
+    return;
 }
 
 app.Run();

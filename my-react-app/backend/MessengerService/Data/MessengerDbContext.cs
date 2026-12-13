@@ -14,6 +14,7 @@ public class MessengerDbContext : DbContext
     public DbSet<ConversationMember> ConversationMembers => Set<ConversationMember>();
     public DbSet<Message> Messages => Set<Message>();
     public DbSet<MessageAttachment> MessageAttachments => Set<MessageAttachment>();
+    public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -40,5 +41,14 @@ public class MessengerDbContext : DbContext
 
         modelBuilder.Entity<MessageAttachment>()
             .HasIndex(a => new { a.MessageId, a.CreatedAt });
+
+        modelBuilder.Entity<OutboxMessage>()
+            .HasIndex(e => e.IdempotencyKey)
+            .IsUnique();
+
+        modelBuilder.Entity<OutboxMessage>()
+            .HasIndex(e => new { e.ProcessedAt, e.AvailableAt, e.LockedUntil });
+
+
     }
 }

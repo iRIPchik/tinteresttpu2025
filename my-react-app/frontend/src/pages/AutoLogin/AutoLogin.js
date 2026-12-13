@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { primeFeedData } from '../../utils/feedPrefetch';
 import { API_BASE } from '../../config';
+import '../Log_in/Log_in.css';
 
 function AutoLogin() {
   const navigate = useNavigate();

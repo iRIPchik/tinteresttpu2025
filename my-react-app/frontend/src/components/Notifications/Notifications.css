@@ -1,0 +1,76 @@
+.notifications {
+  position: relative;
+}
+
+.notifications__trigger {
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding: 6px;
+  border: 0;
+  background: transparent;
+  color: var(--notification-icon);
+  cursor: pointer;
+}
+
+.notifications__badge {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 8px;
+  height: 8px;
+  border: 2px solid var(--notification-dot-border);
+  border-radius: 9999px;
+  background: var(--notification-dot);
+}
+
+.notifications__panel {
+  position: absolute;
+  top: 36px;
+  left: 50%;
+  z-index: 40;
+  width: 240px;
+  padding: 8px;
+  border: 1px solid var(--notification-border);
+  border-radius: 10px;
+  background: var(--notification-bg);
+  box-shadow: var(--notification-shadow);
+  transform: translateX(-50%);
+}
+
+.notifications__title {
+  padding: 6px 8px;
+  color: var(--notification-title);
+  font-size: 14px;
+  font-weight: var(--font-weight-bold);
+}
+
+.notifications__empty {
+  padding: 10px 8px;
+  color: var(--notification-empty-text);
+  font-size: 13px;
+}
+
+.notifications__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  border-radius: 8px;
+}
+
+.notifications__item:not(:last-child) {
+  border-bottom: 1px solid var(--notification-divider);
+}
+
+.notifications__item-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: var(--notification-dot);
+}
+
+.notifications__item-label {
+  color: var(--notification-title);
+  font-size: 14px;
+}

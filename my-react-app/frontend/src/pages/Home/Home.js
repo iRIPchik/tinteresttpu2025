@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import './Home.css';
 import dailyCommunication from './daily_communication.webp';
 import dailyCommunicationDark from './daily_communication_dark.webp';
 import CardSwiper from '../../components/CardSwiper';
@@ -42,11 +43,11 @@ function Home() {
             </div>
 
             <h1 className="home-hero__title">
-              <span className="font-bold" style={{ color: 'var(--home-brand-accent)' }}>T</span>
-              <span className="font-bold" style={{ color: 'var(--home-brand-text)' }}>-Interest </span>
+              <span className="font-bold home-brand-accent">T</span>
+              <span className="font-bold home-brand-text">-Interest </span>
               — независимый сервис
               <br />
-              для поиска коллег по интересам, <span style={{ whiteSpace: 'nowrap' }}>общению и совместным активностям</span>
+              для поиска коллег по интересам, <span className="home-hero__title-nowrap">общению и совместным активностям</span>
             </h1>
 
             <p className="home-hero__desc">
@@ -82,7 +83,7 @@ function Home() {
 
         <CardSwiper
           cards={[
-            { id: 1, img: require('./1.webp'), text: 'Ты новичок �� не знаешь,\nс кем общаться' },
+            { id: 1, img: require('./1.webp'), text: 'Ты новичок и не знаешь,\nс кем общаться' },
             { id: 2, img: require('./2.webp'), text: 'Хочешь найти людей\nдля спорта, игр или хобби' },
             { id: 3, img: require('./3.webp'), text: 'Нужны живые разговоры,\nа не только рабочие чаты' },
             { id: 4, img: require('./4.webp'), text: 'Ищешь команду для\nстартапа или хакатона' },
@@ -151,7 +152,7 @@ function Home() {
 
         <div className="home-gap-100 home-gap-offers-to-steps" />
 
-        <div className="home-steps-section pb-10" style={{ backgroundColor: 'var(--home-card-bg)' }}>
+        <div className="home-steps-section pb-10">
           <div className="layout-12 mx-auto">
             <h2 className="section-title-main home-title-gap home-steps-title flex justify-center text-center md:justify-start md:text-left">
               Всего несколько шагов{' '}
@@ -159,18 +160,18 @@ function Home() {
               до живого общения
             </h2>
 
-            <div className="home-steps-list relative space-y-8 md:space-y-8 xl:space-y-0" style={{ height: 'var(--home-steps-height-xl)' }}>
+            <div className="home-steps-list relative space-y-8 md:space-y-8 xl:space-y-0">
               <div className="home-step-item flex flex-row items-center relative z-10 xl:absolute xl:left-0 xl:top-0">
                 <div className="home-step-icon-wrap flex-shrink-0 mr-4 md:mr-6 mb-0">
-                  <img src={isDarkTheme ? digit1Dark : digit1} alt="1" className="home-step-icon object-contain" loading="lazy" decoding="async" style={{ width: 'var(--home-step-icon-size)', height: 'var(--home-step-icon-size)' }} />
+                  <img src={isDarkTheme ? digit1Dark : digit1} alt="1" className="home-step-icon object-contain" loading="lazy" decoding="async" />
                 </div>
                 <div className="home-step-text pt-0 flex flex-col justify-center">
-                  <h3 className="home-step-heading font-tt-norms font-bold" style={{ color: 'var(--home-title)' }}>Расскажи о себе</h3>
-                  <p className="home-step-desc font-light" style={{ color: 'var(--home-step-text)' }}>Укажи интересы, хобби и формат общения</p>
+                  <h3 className="home-step-heading font-tt-norms font-bold">Расскажи о себе</h3>
+                  <p className="home-step-desc font-light">Укажи интересы, хобби и формат общения</p>
                 </div>
               </div>
 
-              <div className="hidden xl:block absolute xl:left-0 z-0" style={{ top: 'var(--home-step-icon-size)' }}>
+              <div className="home-step-arrow-wrap home-step-arrow-wrap--1">
                 <svg className="home-step-arrow" viewBox="0 0 150 173" fill="none" xmlns="http://www.w3.org/2000/svg">
                   <path d="M60 0L60 95Q60 110 77 110L140 110" stroke="var(--home-step-arrow)" strokeWidth="8" strokeLinecap="round" strokeLinejoin="round" fill="none" />
                   <path d="M145 110L120 80" stroke="var(--home-step-arrow)" strokeWidth="8" strokeLinecap="round" fill="none" />
@@ -178,17 +179,17 @@ function Home() {
                 </svg>
               </div>
 
-              <div className="home-step-item flex flex-row items-center relative z-10 xl:absolute" style={{ left: 'var(--home-steps-item-2-left)', top: 'var(--home-steps-item-2-top)' }}>
+              <div className="home-step-item home-step-item--2 flex flex-row items-center relative z-10 xl:absolute">
                 <div className="home-step-icon-wrap flex-shrink-0 mr-4 md:mr-6 mb-0">
-                  <img src={isDarkTheme ? digit2Dark : digit2} alt="2" className="home-step-icon object-contain" loading="lazy" decoding="async" style={{ width: 'var(--home-step-icon-size)', height: 'var(--home-step-icon-size)' }} />
+                  <img src={isDarkTheme ? digit2Dark : digit2} alt="2" className="home-step-icon object-contain" loading="lazy" decoding="async" />
                 </div>
                 <div className="home-step-text pt-0 flex flex-col justify-center">
-                  <h3 className="home-step-heading font-tt-norms font-bold" style={{ color: 'var(--home-title)' }}>Получи персональные рекомендации</h3>
-                  <p className="home-step-desc font-light" style={{ color: 'var(--home-step-text)' }}>Мы подберём людей, которые тебе реально подходят</p>
+                  <h3 className="home-step-heading font-tt-norms font-bold">Получи персональные рекомендации</h3>
+                  <p className="home-step-desc font-light">Мы подберём людей, которые тебе реально подходят</p>
                 </div>
               </div>
 
-              <div className="hidden xl:block absolute z-0" style={{ left: 'var(--home-steps-item-2-left)', top: 'calc(var(--home-steps-item-2-top) + var(--home-step-icon-size))' }}>
+              <div className="home-step-arrow-wrap home-step-arrow-wrap--2">
                 <svg className="home-step-arrow" viewBox="0 0 150 173" fill="none" xmlns="http://www.w3.org/2000/svg">
                   <path d="M60 0L60 95Q60 110 77 110L140 110" stroke="var(--home-step-arrow)" strokeWidth="8" strokeLinecap="round" strokeLinejoin="round" fill="none" />
                   <path d="M145 110L120 80" stroke="var(--home-step-arrow)" strokeWidth="8" strokeLinecap="round" fill="none" />
@@ -196,17 +197,17 @@ function Home() {
                 </svg>
               </div>
 
-              <div className="home-step-item flex flex-row items-center relative z-10 xl:absolute" style={{ left: 'var(--home-steps-item-3-left)', top: 'var(--home-steps-item-3-top)' }}>
+              <div className="home-step-item home-step-item--3 flex flex-row items-center relative z-10 xl:absolute">
                 <div className="home-step-icon-wrap flex-shrink-0 mr-4 md:mr-6 mb-0">
-                  <img src={isDarkTheme ? digit3Dark : digit3} alt="3" className="home-step-icon object-contain" loading="lazy" decoding="async" style={{ width: 'var(--home-step-icon-size)', height: 'var(--home-step-icon-size)' }} />
+                  <img src={isDarkTheme ? digit3Dark : digit3} alt="3" className="home-step-icon object-contain" loading="lazy" decoding="async" />
                 </div>
                 <div className="home-step-text pt-0 flex flex-col justify-center">
-                  <h3 className="home-step-heading font-tt-norms font-bold" style={{ color: 'var(--home-title)' }}>Выбери тех, кто откликнулся</h3>
-                  <p className="home-step-desc font-light" style={{ color: 'var(--home-step-text)' }}>Просматривай профили и интересы</p>
+                  <h3 className="home-step-heading font-tt-norms font-bold">Выбери тех, кто откликнулся</h3>
+                  <p className="home-step-desc font-light">Просматривай профили и интересы</p>
                 </div>
               </div>
 
-              <div className="hidden xl:block absolute z-0" style={{ left: 'var(--home-steps-item-3-left)', top: 'calc(var(--home-steps-item-3-top) + var(--home-step-icon-size))' }}>
+              <div className="home-step-arrow-wrap home-step-arrow-wrap--3">
                 <svg className="home-step-arrow" viewBox="0 0 150 173" fill="none" xmlns="http://www.w3.org/2000/svg">
                   <path d="M60 0L60 95Q60 110 77 110L140 110" stroke="var(--home-step-arrow)" strokeWidth="8" strokeLinecap="round" strokeLinejoin="round" fill="none" />
                   <path d="M145 110L120 80" stroke="var(--home-step-arrow)" strokeWidth="8" strokeLinecap="round" fill="none" />
@@ -214,13 +215,13 @@ function Home() {
                 </svg>
               </div>
 
-              <div className="home-step-item flex flex-row items-center relative z-10 xl:absolute" style={{ left: 'var(--home-steps-item-4-left)', top: 'var(--home-steps-item-4-top)' }}>
+              <div className="home-step-item home-step-item--4 flex flex-row items-center relative z-10 xl:absolute">
                 <div className="home-step-icon-wrap flex-shrink-0 mr-4 md:mr-6 mb-0">
-                  <img src={isDarkTheme ? digit4Dark : digit4} alt="4" className="home-step-icon object-contain" loading="lazy" decoding="async" style={{ width: 'var(--home-step-icon-size)', height: 'var(--home-step-icon-size)' }} />
+                  <img src={isDarkTheme ? digit4Dark : digit4} alt="4" className="home-step-icon object-contain" loading="lazy" decoding="async" />
                 </div>
                 <div className="home-step-text pt-0 flex flex-col justify-center">
-                  <h3 className="home-step-heading font-tt-norms font-bold" style={{ color: 'var(--home-title)' }}>Начни диалог</h3>
-                  <p className="home-step-desc font-light" style={{ color: 'var(--home-step-text)' }}>Пиши первым и находи свою компанию</p>
+                  <h3 className="home-step-heading font-tt-norms font-bold">Начни диалог</h3>
+                  <p className="home-step-desc font-light">Пиши первым и находи свою компанию</p>
                 </div>
               </div>
             </div>

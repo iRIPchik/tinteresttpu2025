@@ -1,0 +1,90 @@
+@media (max-width: 47.99rem) {
+  .profile-photos__item {
+    width: auto;
+    height: calc(var(--profile-scale-width) * 81.69 / 360);
+    max-height: calc(var(--profile-scale-width) * 81.69 / 360);
+    aspect-ratio: auto;
+    flex-shrink: 0;
+    border-radius: calc(var(--profile-scale-width) * 5.9 / 360);
+    overflow: hidden;
+  }
+
+  .profile-photos__item img {
+    height: 100%;
+    width: auto;
+    display: block;
+    object-fit: cover;
+    border-radius: calc(var(--profile-scale-width) * 5.9 / 360);
+  }
+
+  .profile-photos__item:nth-child(n + 4) {
+    display: block;
+  }
+
+  .profile-photos__item--more img {
+    filter: blur(calc(var(--profile-scale-width) * 6 / 360));
+    transform: scale(1.04);
+  }
+
+  .profile-photos__more {
+    font-size: calc(var(--profile-scale-width) * 22 / 360);
+  }
+
+  .profile-logout-modal__actions {
+    gap: calc(var(--profile-scale-width) * 12 / 360);
+  }
+
+  .profile-logout-modal {
+    padding: calc(var(--profile-scale-width) * 16 / 360);
+  }
+
+  .profile-logout-modal__backdrop {
+    backdrop-filter: blur(calc(var(--profile-scale-width) * 3 / 360));
+  }
+
+  .profile-logout-modal__content {
+    width: calc(var(--profile-scale-width) * 328 / 360);
+    padding: calc(var(--profile-scale-width) * 20 / 360);
+    border-radius: calc(var(--profile-scale-width) * 12 / 360);
+    box-shadow: 0 calc(var(--profile-scale-width) * 16 / 360) calc(var(--profile-scale-width) * 44 / 360) var(--profile-modal-light-shadow-color);
+  }
+
+  .profile-logout-modal__content h2 {
+    margin-bottom: calc(var(--profile-scale-width) * 24 / 360);
+    font-size: calc(var(--profile-scale-width) * 16 / 360);
+  }
+
+  .profile-logout-modal__actions button {
+    min-height: calc(var(--profile-scale-width) * 36 / 360);
+    padding: 0 calc(var(--profile-scale-width) * 14 / 360);
+    border-radius: calc(var(--profile-scale-width) * 8 / 360);
+    font-size: calc(var(--profile-scale-width) * 16 / 360);
+  }
+
+  .profile-logout-modal__actions button:first-child {
+    width: calc(var(--profile-scale-width) * 72 / 360);
+    border-width: calc(var(--profile-scale-width) * 1 / 360);
+  }
+
+  .profile-logout-modal__actions button:last-child {
+    width: calc(var(--profile-scale-width) * 150 / 360);
+    border-width: calc(var(--profile-scale-width) * 1 / 360);
+  }
+}
+
+
+.layout-12 {
+  width: min(calc(100% - (var(--layout-gutter-mobile) * 2)), var(--layout-content-max));
+}
+
+
+.profile-card__edit-icon path {
+  fill: var(--color-primary);
+}
+
+.profile-page--own .profile-photos__empty {
+  width: 100%;
+  height: 100%;
+  background: var(--theme-light-surface);
+}
+

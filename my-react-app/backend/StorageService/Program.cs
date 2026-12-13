@@ -1,9 +1,21 @@
 using Microsoft.Extensions.FileProviders;
 using Microsoft.OpenApi.Models;
+using Prometheus;
+using StorageService;
 
 var builder = WebApplication.CreateBuilder(args);
 
+StorageProductionConfiguration.Validate(
+    builder.Configuration,
+    builder.Environment.IsProduction());
+StorageRateLimitingConfiguration.AddRateLimiting(
+    builder.Services,
+    builder.Configuration,
+    builder.Environment.IsProduction());
+
 builder.Services.AddControllers();
+builder.Services.AddHostedService<RuntimeMetricsService>();
+builder.Services.AddHealthChecks();
 
 // CORS для React-фронтенда.
 builder.Services.AddCors(options =>
@@ -49,6 +61,18 @@ builder.Services.AddSwaggerGen(c =>
 });
 
 var app = builder.Build();
+app.UseHttpMetrics();
+app.UseRateLimiter();
+app.Use(async (context, next) =>
+{
+    var correlationId = context.Request.Headers["X-Correlation-ID"].ToString();
+    if (correlationId.Length is > 0 and <= 64 &&
+        correlationId.All(character => char.IsAsciiLetterOrDigit(character) || character == '-'))
+        context.TraceIdentifier = correlationId;
+
+    context.Response.Headers["X-Correlation-ID"] = context.TraceIdentifier;
+    await next();
+});
 
 var storageRoot = Path.Combine(app.Environment.ContentRootPath, "storage");
 Directory.CreateDirectory(storageRoot);
@@ -89,5 +113,11 @@ app.UseSwaggerUI(c =>
 app.UseAuthorization();
 
 app.MapControllers();
+app.MapHealthChecks("/health/live", new Microsoft.AspNetCore.Diagnostics.HealthChecks.HealthCheckOptions
+{
+    Predicate = _ => false
+});
+app.MapHealthChecks("/health/ready");
+app.MapMetrics();
 
 app.Run();

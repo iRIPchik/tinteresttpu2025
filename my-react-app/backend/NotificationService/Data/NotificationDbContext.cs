@@ -19,5 +19,10 @@ public class NotificationDbContext : DbContext
         // Индексы для быстрой выборки по пользователю и статусу.
         modelBuilder.Entity<Notification>()
             .HasIndex(n => new { n.UserId, n.CreatedAt });
+
+        modelBuilder.Entity<Notification>()
+            .HasIndex(n => n.SourceKey)
+            .IsUnique()
+            .HasFilter("\"SourceKey\" IS NOT NULL");
     }
 }

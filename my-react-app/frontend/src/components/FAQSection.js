@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import './FAQSection.css';
 
 const faqData = [
   {
@@ -40,22 +41,18 @@ function FAQSection() {
       <div key={idx} className="home-faq-item relative">
         <button
           className="home-faq-item-btn flex items-center w-full text-left transition font-tt-norms font-medium"
-          style={{ color: 'var(--faq-title-text)' }}
           onClick={() => handleToggle(idx)}
         >
           <span
             className="home-faq-item-icon-slot mr-5 flex items-center justify-center w-12 h-12 text-[1rem]"
-            style={{ color: 'var(--faq-icon-text)' }}
           >
             {isOpen ? (
               <span
-                className="rounded-full w-12 h-12 flex items-center justify-center"
-                style={{ backgroundColor: 'var(--faq-open-bg)' }}
+                className="home-faq-item-icon home-faq-item-icon--open rounded-full w-12 h-12 flex items-center justify-center"
               >
                 <svg width="28" height="28" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                   <path
                     d="M6 10L12 16L18 10"
-                    stroke="var(--faq-icon-open-foreground)"
                     strokeWidth="2"
                     strokeLinecap="round"
                     strokeLinejoin="round"
@@ -64,13 +61,11 @@ function FAQSection() {
               </span>
             ) : (
               <span
-                className="rounded-full w-12 h-12 flex items-center justify-center"
-                style={{ backgroundColor: 'var(--faq-closed-bg)' }}
+                className="home-faq-item-icon home-faq-item-icon--closed rounded-full w-12 h-12 flex items-center justify-center"
               >
                 <svg width="28" height="28" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                   <path
                     d="M10 6L16 12L10 18"
-                    stroke="var(--faq-icon-closed-foreground)"
                     strokeWidth="2"
                     strokeLinecap="round"
                     strokeLinejoin="round"
@@ -83,13 +78,7 @@ function FAQSection() {
         </button>
 
         {isOpen && (
-          <div
-            className="home-faq-item-answer font-tt-norms font-light"
-            style={{
-              color: 'var(--faq-answer-text)',
-              backgroundColor: 'var(--faq-answer-bg)',
-            }}
-          >
+          <div className="home-faq-item-answer font-tt-norms font-light">
             {item.answer}
           </div>
         )}
@@ -98,14 +87,13 @@ function FAQSection() {
   };
 
   return (
-    <div className="w-full home-faq-top-gap" style={{ backgroundColor: 'var(--faq-page-bg)' }}>
+    <div className="home-faq w-full home-faq-top-gap">
       <div className="layout-12 mx-auto pl-0 pr-0">
         <p className="section-title-main home-faq-title flex justify-center text-center md:justify-start md:text-left">
           У тебя остались какие-либо вопросы?
         </p>
         <p
           className="home-faq-subtitle flex items-center justify-center font-tt-norms md:justify-start font-normal"
-          style={{ color: 'var(--faq-title-text)' }}
         >
           Прочитай популярные ответы ниже
         </p>

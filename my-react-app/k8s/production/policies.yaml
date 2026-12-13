@@ -1,0 +1,156 @@
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: api
+  namespace: tinterest
+spec:
+  minAvailable: 1
+  selector: { matchLabels: { app: api } }
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: messenger
+  namespace: tinterest
+spec:
+  minAvailable: 1
+  selector: { matchLabels: { app: messenger } }
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: notificationservice
+  namespace: tinterest
+spec:
+  minAvailable: 1
+  selector: { matchLabels: { app: notificationservice } }
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: api
+  namespace: tinterest
+spec:
+  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: api }
+  minReplicas: 2
+  maxReplicas: 3
+  behavior:
+    scaleDown: { stabilizationWindowSeconds: 300 }
+  metrics:
+    - type: Resource
+      resource: { name: cpu, target: { type: Utilization, averageUtilization: 65 } }
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: messenger
+  namespace: tinterest
+spec:
+  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: messenger }
+  minReplicas: 2
+  maxReplicas: 3
+  behavior:
+    scaleDown: { stabilizationWindowSeconds: 300 }
+  metrics:
+    - type: Resource
+      resource: { name: cpu, target: { type: Utilization, averageUtilization: 65 } }
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: notificationservice
+  namespace: tinterest
+spec:
+  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: notificationservice }
+  minReplicas: 2
+  maxReplicas: 3
+  behavior:
+    scaleDown: { stabilizationWindowSeconds: 300 }
+  metrics:
+    - type: Resource
+      resource: { name: cpu, target: { type: Utilization, averageUtilization: 65 } }
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: backend-default
+  namespace: tinterest
+spec:
+  podSelector:
+    matchLabels: { app: api }
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - ports: [{ port: 7031 }]
+  egress:
+    - to: [{ podSelector: { matchLabels: { app: db } } }]
+      ports: [{ port: 5432 }]
+    - to: [{ podSelector: { matchLabels: { app: redis } } }]
+      ports: [{ port: 6379 }]
+    - to: [{ podSelector: { matchLabels: { app: messenger } } }]
+      ports: [{ port: 7032 }]
+    - to: [{ podSelector: { matchLabels: { app: notificationservice } } }]
+      ports: [{ port: 7033 }]
+    - to: [{ podSelector: { matchLabels: { app: storageservice } } }]
+      ports: [{ port: 7034 }]
+    - to: [{ ipBlock: { cidr: 0.0.0.0/0 } }]
+      ports: [{ protocol: TCP, port: 465 }, { protocol: TCP, port: 587 }]
+    - ports: [{ protocol: UDP, port: 53 }, { protocol: TCP, port: 53 }]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: messenger-egress
+  namespace: tinterest
+spec:
+  podSelector:
+    matchLabels: { app: messenger }
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - ports: [{ port: 7032 }]
+  egress:
+    - to: [{ podSelector: { matchLabels: { app: db } } }]
+      ports: [{ port: 5432 }]
+    - to: [{ podSelector: { matchLabels: { app: redis } } }]
+      ports: [{ port: 6379 }]
+    - to: [{ podSelector: { matchLabels: { app: api } } }]
+      ports: [{ port: 7031 }]
+    - to: [{ podSelector: { matchLabels: { app: notificationservice } } }]
+      ports: [{ port: 7033 }]
+    - to: [{ podSelector: { matchLabels: { app: storageservice } } }]
+      ports: [{ port: 7034 }]
+    - ports: [{ protocol: UDP, port: 53 }, { protocol: TCP, port: 53 }]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: notificationservice-network
+  namespace: tinterest
+spec:
+  podSelector:
+    matchLabels: { app: notificationservice }
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - ports: [{ port: 7033 }]
+  egress:
+    - to: [{ podSelector: { matchLabels: { app: db } } }]
+      ports: [{ port: 5432 }]
+    - to: [{ podSelector: { matchLabels: { app: redis } } }]
+      ports: [{ port: 6379 }]
+    - ports: [{ protocol: UDP, port: 53 }, { protocol: TCP, port: 53 }]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: storageservice-network
+  namespace: tinterest
+spec:
+  podSelector:
+    matchLabels: { app: storageservice }
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector: { matchLabels: { app: api } }
+        - podSelector: { matchLabels: { app: messenger } }
+      ports: [{ port: 7034 }]
+  egress:
+    - ports: [{ protocol: UDP, port: 53 }, { protocol: TCP, port: 53 }]

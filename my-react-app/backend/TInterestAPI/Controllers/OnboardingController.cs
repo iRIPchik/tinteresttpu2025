@@ -4,7 +4,6 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using TInterestAPI.Data;
 using TInterestAPI.Services;
-using static TInterestAPI.Services.OnboardingData;
 
 namespace TInterestAPI.Controllers;
 
@@ -18,11 +17,16 @@ public class OnboardingController : ControllerBase
 {
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly AppDbContext _context;
+    private readonly IUserClusterService _userClusterService;
 
-    public OnboardingController(UserManager<ApplicationUser> userManager, AppDbContext context)
+    public OnboardingController(
+        UserManager<ApplicationUser> userManager,
+        AppDbContext context,
+        IUserClusterService userClusterService)
     {
         _userManager = userManager;
         _context = context;
+        _userClusterService = userClusterService;
     }
 
     // 1️ Проверка, нужно ли показывать онбординг
@@ -102,138 +106,71 @@ public IActionResult GetQuestionByIndex(int index)
         if (user == null)
             return Unauthorized();
 
-        if (payload == null || payload.Count == 0)
-            return BadRequest("Пустые данные");
-
-        // 1) валидируем индексы
-        foreach (var idx in payload.Keys)
+        if (!OnboardingAnswerValidator.TryNormalizeAnswersByIndex(
+                payload,
+                out var normalizedByIndex,
+                out var validationError))
         {
-            if (idx < 1 || idx > OnboardingData.Questions.Count)
-                return BadRequest($"Неверный индекс вопроса: {idx}");
+            return BadRequest(validationError);
         }
 
-        // 2) проверяем, что есть ответы на каждый вопрос и минимум один вариант
-        var normalizedByIndex = new Dictionary<int, int[]>();
-        for (int idx = 1; idx <= OnboardingData.Questions.Count; idx++)
+        await using var transaction = await _context.Database.BeginTransactionAsync();
+        try
         {
-            if (!payload.TryGetValue(idx, out var selectedIds))
-                return BadRequest($"Вопрос {idx}: требуется ответ");
+            var userAnswers = await _context.OnboardingAnswers
+                .Where(answer => answer.UserId == user.Id)
+                .ToListAsync();
 
-            var normalizedSelectedIds = (selectedIds ?? Array.Empty<int>())
-                .Distinct()
-                .ToArray();
+            var byQuestionId = userAnswers.ToDictionary(answer => answer.QuestionId);
 
-            if (normalizedSelectedIds.Length == 0)
-                return BadRequest($"Вопрос {idx}: выберите минимум один вариант");
-
-            normalizedByIndex[idx] = normalizedSelectedIds;
-        }
-
-        // 3) подгружаем существующие ответы пользователя
-        var userAnswers = await _context.OnboardingAnswers
-            .Where(a => a.UserId == user.Id)
-            .ToListAsync();
-
-        var byQuestionId = userAnswers.ToDictionary(a => a.QuestionId, a => a);
-
-        // 4) upsert
-        foreach (var (index, normalizedSelectedIds) in normalizedByIndex)
-        {
-            var questionId = OnboardingData.Questions[index - 1].Id;
-
-            if (!byQuestionId.TryGetValue(questionId, out var existing))
+            foreach (var (index, selectedOptionIds) in normalizedByIndex)
             {
+                var questionId = OnboardingData.Questions[index - 1].Id;
+
+                if (byQuestionId.TryGetValue(questionId, out var existing))
+                {
+                    existing.SelectedOptionIds = selectedOptionIds;
+                    existing.AnsweredAt = DateTime.UtcNow;
+                    continue;
+                }
+
                 var created = new OnboardingAnswer
                 {
                     UserId = user.Id,
                     QuestionId = questionId,
-                    SelectedOptionIds = normalizedSelectedIds,
+                    SelectedOptionIds = selectedOptionIds,
                     AnsweredAt = DateTime.UtcNow
                 };
 
                 _context.OnboardingAnswers.Add(created);
-                byQuestionId[questionId] = created; // важно: чтобы проверка ниже учитывала новые
+                byQuestionId[questionId] = created;
             }
-            else
+
+            var completed = OnboardingData.Questions
+                .Select(question => question.Id)
+                .All(questionId =>
+                    byQuestionId.TryGetValue(questionId, out var answer) &&
+                    answer.SelectedOptionIds is { Length: > 0 });
+
+            user.IsOnboardingCompleted = completed;
+            await _context.SaveChangesAsync();
+
+            var clusters = await _userClusterService.RecalculateAsync(user.Id);
+            await transaction.CommitAsync();
+
+            return Ok(new
             {
-                existing.SelectedOptionIds = normalizedSelectedIds;
-                existing.AnsweredAt = DateTime.UtcNow;
-            }
+                message = "Ответы сохранены",
+                onboardingCompleted = user.IsOnboardingCompleted,
+                clusters
+            });
+        }
+        catch
+        {
+            await transaction.RollbackAsync();
+            throw;
         }
 
-        await _context.SaveChangesAsync();
-
-        // 5) проверяем: есть ли для КАЖДОГО вопроса хотя бы один выбранный вариант
-        //    (берём актуальные данные из byQuestionId; оно уже обновлено)
-        var allQuestionIds = OnboardingData.Questions.Select(q => q.Id).ToList();
-
-        var completed = allQuestionIds.All(qid =>
-            byQuestionId.TryGetValue(qid, out var ans) &&
-            ans.SelectedOptionIds != null &&
-            ans.SelectedOptionIds.Length > 0);
-
-        // 6) если всё заполнено - помечаем онбординг завершённым
-        if (completed && !user.IsOnboardingCompleted)
-        {
-            user.IsOnboardingCompleted = true;
-            await _userManager.UpdateAsync(user);
-        }
-        // 7) пересчитать кластеры при любом обновлении ответов
-        var clusters = await RecalculateAndUpsertUserClustersAsync(user.Id);
-        return Ok(new
-        {
-            message = "Ответы сохранены",
-            onboardingCompleted = user.IsOnboardingCompleted,
-            clusters
-        });
-
-    }
-    private async Task<IReadOnlyList<UserClusterScore>> RecalculateAndUpsertUserClustersAsync(string userId)
-    {
-        // 1) собрать все выбранные optionIds пользователя
-        var optionIds = await _context.OnboardingAnswers
-            .AsNoTracking()
-            .Where(a => a.UserId == userId)
-            .SelectMany(a => a.SelectedOptionIds)
-            .Distinct()
-            .ToListAsync();
-
-        // 2) посчитать кластеры (Top-5 + Top-2 primary)
-        var computed = CalculateUserClusters(optionIds, topK: 5, threshold: 0.35);
-        var computedIds = computed.Select(x => x.ClusterId).Distinct().ToArray();
-
-        var existing = await _context.Clusters
-            .AsNoTracking()
-            .Where(c => computedIds.Contains(c.Id))
-            .Select(c => c.Id)
-            .ToListAsync();
-
-        var missing = computedIds.Except(existing).ToList();
-
-        if (missing.Count > 0)
-            throw new InvalidOperationException($"Clusters справочник не заполнен. Не найдены ClusterId: {string.Join(",", missing)}");
-
-        // 4) удалить старые user clusters (EF Core 7+)
-        await _context.UserClusters
-            .Where(x => x.UserId == userId)
-            .ExecuteDeleteAsync();
-
-        // 5) вставить новые
-        var now = DateTime.UtcNow;
-
-        var rows = computed.Select(x => new UserCluster
-        {
-            UserId = userId,
-            ClusterId = x.ClusterId,
-            Score = (float)x.Score,
-            IsPrimary = x.IsPrimary,
-            UpdatedAt = now
-        }).ToList();
-
-        _context.UserClusters.AddRange(rows);
-
-        await _context.SaveChangesAsync();
-        return computed;
     }
 
 }

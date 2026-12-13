@@ -34,6 +34,9 @@ namespace NotificationService.Migrations
                     b.Property<string>("PayloadJson")
                         .HasColumnType("text");
 
+                    b.Property<string>("SourceKey")
+                        .HasColumnType("text");
+
                     b.Property<string>("Type")
                         .IsRequired()
                         .HasColumnType("text");
@@ -45,6 +48,10 @@ namespace NotificationService.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("UserId", "CreatedAt");
+
+                    b.HasIndex("SourceKey")
+                        .IsUnique()
+                        .HasFilter("\"SourceKey\" IS NOT NULL");
 
                     b.ToTable("Notifications");
                 });

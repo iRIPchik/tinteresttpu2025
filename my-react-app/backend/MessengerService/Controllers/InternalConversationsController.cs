@@ -1,8 +1,10 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using MessengerService.Data;
 using MessengerService.Models;
 using MessengerService.Helpers;
+using MessengerService.Services;
 
 namespace MessengerService.Controllers;
 
@@ -26,6 +28,7 @@ public class InternalConversationsController : ControllerBase
     }
 
     [HttpPost("create")]
+    [EnableRateLimiting(MessengerRateLimitingConfiguration.InternalPolicy)]
     public async Task<IActionResult> CreateConversation([FromBody] CreateConversationRequest request)
     {
         if (!IsInternalRequestAuthorized())

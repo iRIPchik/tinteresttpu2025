@@ -4,10 +4,9 @@ using System.Globalization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.Formats.Jpeg;
-using SixLabors.ImageSharp.Processing;
+using SkiaSharp;
 using TInterestAPI.Data;
+using TInterestAPI.Services;
 
 namespace TInterestAPI.Controllers;
 
@@ -83,32 +82,27 @@ public class MediaController : ControllerBase
 
             if (needsRebuild)
             {
-                using var image = await Image.LoadAsync(sourcePath);
-                image.Mutate(x => x.AutoOrient());
+                using var image = SkiaImageProcessing.DecodeOriented(sourcePath);
+                using var thumbnail = string.Equals(fit, "contain", StringComparison.Ordinal)
+                    ? BuildContainThumbnail(image, size)
+                    : BuildCoverThumbnail(image, size, focal.X, focal.Y);
 
-                if (string.Equals(fit, "contain", StringComparison.Ordinal))
+                var temporaryPath = $"{cachePath}.{Guid.NewGuid():N}.tmp";
+                try
                 {
-                    if (image.Width > size || image.Height > size)
-                    {
-                        image.Mutate(x => x.Resize(new ResizeOptions
-                        {
-                            Size = new Size(size, size),
-                            Mode = ResizeMode.Max
-                        }));
-                    }
+                    await SkiaImageProcessing.SaveAsync(
+                        thumbnail,
+                        temporaryPath,
+                        SKEncodedImageFormat.Jpeg,
+                        quality: 74,
+                        HttpContext.RequestAborted);
+                    System.IO.File.Move(temporaryPath, cachePath, overwrite: true);
                 }
-                else
+                finally
                 {
-                    var cropRect = BuildFocalSquareCrop(image.Width, image.Height, focal.X, focal.Y);
-                    image.Mutate(x => x.Crop(cropRect).Resize(new ResizeOptions
-                    {
-                        Size = new Size(size, size),
-                        Mode = ResizeMode.Stretch
-                    }));
+                    if (System.IO.File.Exists(temporaryPath))
+                        System.IO.File.Delete(temporaryPath);
                 }
-
-                var encoder = new JpegEncoder { Quality = 74 };
-                await image.SaveAsJpegAsync(cachePath, encoder);
             }
         }
         catch (Exception ex)
@@ -158,26 +152,51 @@ public class MediaController : ControllerBase
         return (Clamp01(avatar.FocalPointX), Clamp01(avatar.FocalPointY));
     }
 
-    private static Rectangle BuildFocalSquareCrop(int width, int height, double focalX, double focalY)
+    private static SKRectI BuildFocalSquareCrop(int width, int height, double focalX, double focalY)
     {
         if (width <= 0 || height <= 0)
-            return new Rectangle(0, 0, Math.Max(width, 1), Math.Max(height, 1));
+            return new SKRectI(0, 0, Math.Max(width, 1), Math.Max(height, 1));
 
         if (width == height)
-            return new Rectangle(0, 0, width, height);
+            return new SKRectI(0, 0, width, height);
 
         if (width > height)
         {
             var side = height;
             var x = (int)Math.Round(width * focalX - side / 2d);
             x = Math.Clamp(x, 0, width - side);
-            return new Rectangle(x, 0, height, height);
+            return new SKRectI(x, 0, x + height, height);
         }
 
         var sidePortrait = width;
         var y = (int)Math.Round(height * focalY - sidePortrait / 2d);
         y = Math.Clamp(y, 0, height - sidePortrait);
-        return new Rectangle(0, y, sidePortrait, sidePortrait);
+        return new SKRectI(0, y, sidePortrait, y + sidePortrait);
+    }
+
+    private static SKBitmap BuildContainThumbnail(SKBitmap source, int size)
+    {
+        if (source.Width <= size && source.Height <= size)
+            return source.Copy();
+
+        var scale = Math.Min((double)size / source.Width, (double)size / source.Height);
+        var width = Math.Max(1, (int)Math.Round(source.Width * scale));
+        var height = Math.Max(1, (int)Math.Round(source.Height * scale));
+        return SkiaImageProcessing.Resize(source, width, height);
+    }
+
+    private static SKBitmap BuildCoverThumbnail(
+        SKBitmap source,
+        int size,
+        double focalX,
+        double focalY)
+    {
+        var crop = BuildFocalSquareCrop(source.Width, source.Height, focalX, focalY);
+        return SkiaImageProcessing.CropAndResize(
+            source,
+            crop,
+            size,
+            size);
     }
 
     private static string BuildCacheKey(string cleanUrl, int size, string fit, double focalX, double focalY)

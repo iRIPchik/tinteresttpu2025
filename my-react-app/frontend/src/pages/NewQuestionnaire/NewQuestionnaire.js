@@ -4,6 +4,7 @@ import Footer from '../../components/Footer';
 import 'bootstrap-icons/font/bootstrap-icons.css';
 import onboardingStorage from '../../utils/onboardingStorage';
 import { API_BASE } from '../../config';
+import './NewQuestionnaire.css';
 
 // Import illustrations from each step folder
 import photo1 from './1.png';
@@ -292,7 +293,7 @@ function NewQuestionnaire() {
   const activeStepConfig = STEPS[currentStep] || STEPS[1];
 
   return (
-    <div className="questionnaire-page min-h-screen flex flex-col font-['TT_Norms_Pro']">
+    <div className="questionnaire-page min-h-screen flex flex-col">
       <main className="questionnaire-page__main flex-grow mx-auto">
         {/* Back Button */}
         <div className="questionnaire-page__back">

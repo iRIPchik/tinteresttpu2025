@@ -94,8 +94,10 @@ function Header({
               <button
                 ref={burgerRef}
                 onClick={() => setIsMenuOpen((prev) => !prev)}
-                className="text-[var(--header-text)] focus:outline-none flex items-center justify-center app-header__burger"
+                className="app-header__burger"
                 aria-label="Открыть меню"
+                aria-expanded={isMenuOpen}
+                aria-controls="app-header-mobile-menu"
                 type="button"
               >
                 <svg width="13" height="10" viewBox="0 0 13 10" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -134,7 +136,7 @@ function Header({
             to={resolvedAccountHref}
             className={`app-header__login flex-none flex justify-center items-center${isAuthLayout ? ' app-header__login--auth' : ''}${isAccountActive ? ' app-header__login--active' : ''}`}
           >
-            <div className={`flex items-center justify-center app-header__login-inner w-full text-[var(--header-text)]${isAuthLayout ? ' app-header__login-inner--auth' : ''}`}>
+            <div className={`app-header__login-inner${isAuthLayout ? ' app-header__login-inner--auth' : ''}`}>
               {resolvedAccountIcon === 'circle' ? (
                 <svg xmlns="http://www.w3.org/2000/svg" fill="currentColor" className="bi bi-person-circle app-header__icon shrink-0" viewBox="0 0 16 16" aria-hidden>
                   <path d="M11 6a3 3 0 1 1-6 0 3 3 0 0 1 6 0" />
@@ -145,7 +147,7 @@ function Header({
                   <path d="M8 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6m2-3a2 2 0 1 1-4 0 2 2 0 0 1 4 0m4 8c0 1-1 1-1 1H3s-1 0-1-1 1-4 6-4 6 3 6 4m-1-.004c-.001-.246-.154-.986-.832-1.664C11.516 10.68 10.289 10 8 10s-3.516.68-4.168 1.332c-.678.678-.83 1.418-.832 1.664z" />
                 </svg>
               )}
-              <span className={`app-header__login-text text-[var(--header-text)] font-tt-norms font-medium leading-none${isAuthLayout ? ' app-header__login-text--auth' : ''}`}>{resolvedAccountLabel}</span>
+              <span className={`app-header__login-text${isAuthLayout ? ' app-header__login-text--auth' : ''}`}>{resolvedAccountLabel}</span>
             </div>
           </Link>
         </div>
@@ -154,16 +156,15 @@ function Header({
       {isMenuOpen && (
         <div
           ref={menuRef}
-          className="absolute top-full left-0 w-full z-50 md:hidden"
-          style={{ backgroundColor: 'var(--header-menu-bg)', boxShadow: `0 4px 12px var(--header-menu-shadow)` }}
+          id="app-header-mobile-menu"
+          className="app-header__menu"
         >
-          <div className="layout-12 mx-auto py-4 pl-4 pr-4 flex flex-col gap-4">
+          <div className="layout-12 app-header__menu-inner">
             {navLinks.slice(1).map((link) => (
               <span key={link.href} className="relative flex w-fit items-center">
                 <Link
                   onClick={() => setIsMenuOpen(false)}
-                  className={`text-[clamp(1rem,4vw,1.125rem)] font-tt-norms py-2 ${link.href === currentHref ? 'font-bold' : 'font-medium'}`}
-                  style={{ color: link.href === currentHref ? 'var(--header-mobile-link-active)' : 'var(--header-mobile-link)' }}
+                  className={`header-mobile-link${link.href === currentHref ? ' header-mobile-link--active' : ''}`}
                   to={resolveGuestHref(link.href)}
                 >
                   <span className="header-nav-link__label">

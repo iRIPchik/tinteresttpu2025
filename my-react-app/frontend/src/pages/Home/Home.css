@@ -1,0 +1,45 @@
+.home-hero__title-nowrap {
+  white-space: nowrap;
+}
+
+.home-step-arrow-wrap {
+  display: none;
+  position: absolute;
+  z-index: 0;
+}
+
+.home-step-arrow-wrap--1 {
+  left: 0;
+  top: var(--home-step-icon-size);
+}
+
+.home-step-arrow-wrap--2 {
+  left: var(--home-steps-item-2-left);
+  top: calc(var(--home-steps-item-2-top) + var(--home-step-icon-size));
+}
+
+.home-step-arrow-wrap--3 {
+  left: var(--home-steps-item-3-left);
+  top: calc(var(--home-steps-item-3-top) + var(--home-step-icon-size));
+}
+
+.home-step-item--2 {
+  left: var(--home-steps-item-2-left);
+  top: var(--home-steps-item-2-top);
+}
+
+.home-step-item--3 {
+  left: var(--home-steps-item-3-left);
+  top: var(--home-steps-item-3-top);
+}
+
+.home-step-item--4 {
+  left: var(--home-steps-item-4-left);
+  top: var(--home-steps-item-4-top);
+}
+
+@media (min-width: 1280px) {
+  .home-step-arrow-wrap {
+    display: block;
+  }
+}

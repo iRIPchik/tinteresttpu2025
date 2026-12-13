@@ -1,0 +1,59 @@
+.search-page {
+  background-color: var(--search-page-bg);
+  font-family: var(--font-family-base);
+}
+
+.search-page__search-icon {
+  color: var(--search-icon-muted);
+}
+
+.search-page__filter {
+  border-color: var(--search-filter-border);
+  background-color: var(--search-filter-bg);
+}
+
+.search-page__filter.is-open {
+  background-color: var(--search-filter-bg-active);
+}
+
+.search-page__filter-radio-icon {
+  overflow: visible;
+  color: var(--search-filter-radio);
+}
+
+.search-page__filter-radio-icon.is-selected {
+  color: var(--search-card-icon-accent);
+}
+
+.search-page__submit {
+  background-color: var(--color-primary);
+  color: var(--registration-button-text);
+}
+
+.search-page__submit:hover {
+  background-color: var(--search-submit-hover);
+}
+
+.search-page__status {
+  color: var(--search-muted);
+}
+
+.search-page__load-more {
+  background-color: var(--search-load-more-bg);
+  color: var(--search-load-more-text);
+  border-color: var(--search-load-more-border);
+}
+
+.search-page__load-more:hover {
+  background-color: var(--search-load-more-hover);
+}
+
+.search-page .search-page__card {
+  background-color: var(--search-card-bg);
+}
+
+.search-page .search-page__photo {
+  background-color: var(--search-photo-bg);
+}
+
+

@@ -5,6 +5,7 @@ import 'bootstrap-icons/font/bootstrap-icons.css';
 import { FRONT_DEFAULT_AVATAR, resolveAvatarUrl, withAvatarFallback } from '../../utils/avatar';
 import { API_BASE } from '../../config';
 import useOnboardingGuard from '../../hooks/useOnboardingGuard';
+import './Profile2.css';
 
 function Profile() {
   const navigate = useNavigate();
@@ -91,17 +92,17 @@ function Profile() {
     navigate('/log_in');
   };
 
-  if (loading) return <div className="flex justify-center items-center min-h-screen">Р—Р°РіСЂСѓР·РєР°...</div>;
+  if (loading) return <div className="flex justify-center items-center min-h-screen">Загрузка...</div>;
 
   // If server data is available use it; otherwise fallback to localStorage
   const firstName = userData?.firstName || "Name";
   const lastName = userData?.lastName || "Surname";
   const username = userData?.nickname || userData?.username || "nickname";
   const email = userData?.email || "email@example.com";
-  const city = (userData?.city && userData.city.toString().trim()) ? userData.city : "Р“РѕСЂРѕРґ";
-  const profession = (userData?.jobTitle && userData.jobTitle.toString().trim()) ? userData.jobTitle : "РџСЂРѕС„РµСЃСЃРёСЏ";
-  const birthDate = (userData?.birthDate && userData.birthDate.toString().trim()) ? userData.birthDate : "Р”Р°С‚Р° СЂРѕР¶РґРµРЅРёСЏ";
-  const bio = (userData?.bio && userData.bio.toString().trim()) ? userData.bio : "РћРїРёСЃР°РЅРёРµ";
+  const city = (userData?.city && userData.city.toString().trim()) ? userData.city : "Город";
+  const profession = (userData?.jobTitle && userData.jobTitle.toString().trim()) ? userData.jobTitle : "Профессия";
+  const birthDate = (userData?.birthDate && userData.birthDate.toString().trim()) ? userData.birthDate : "Дата рождения";
+  const bio = (userData?.bio && userData.bio.toString().trim()) ? userData.bio : "Описание";
   const avatarUrl = userData?.avatarUrl ? resolveAvatarUrl(userData.avatarUrl) : FRONT_DEFAULT_AVATAR;
 
   // Build interest tags from server onboarding if present
@@ -119,9 +120,9 @@ function Profile() {
     return [];
   })();
   return (
-    <div className="bg-[#FFFBF5] min-h-screen flex flex-col font-['TT_Norms_Pro']">
+    <div className="profile2-page min-h-screen flex flex-col">
       <main className="flex-1 flex flex-col items-center py-10 px-4">
-        <h1 className="text-[40px] font-bold text-[#2C2C2C] mb-12">Р›РёС‡РЅС‹Р№ РєР°Р±РёРЅРµС‚</h1>
+        <h1 className="profile2-title text-[40px] font-bold mb-12">Личный кабинет</h1>
         
         <div className="flex gap-20 max-w-[1200px] w-full items-start justify-center">
             <div className="w-auto shrink-0 pt-[68px] relative">
@@ -134,39 +135,39 @@ function Profile() {
 
             <div className="flex-1">
                 <div className="flex justify-between items-center mb-6">
-                  <Link to="/edit-profile" className="bg-transparent border-none text-lg font-bold cursor-pointer flex items-center gap-2 text-[#2C2C2C] no-underline hover:text-[#FF7A50] transition-colors">
-                    <i className="bi bi-pencil"></i> Р РµРґР°РєС‚РёСЂРѕРІР°С‚СЊ РїСЂРѕС„РёР»СЊ
+                  <Link to="/edit-profile" className="profile2-action profile2-action--edit bg-transparent border-none text-lg font-bold cursor-pointer flex items-center gap-2 no-underline transition-colors">
+                    <i className="bi bi-pencil"></i> Редактировать профиль
                   </Link>
                   <div className="relative">
                     <div className="flex items-center gap-4">
                       <button 
                         onClick={() => setShowLogoutModal(!showLogoutModal)}
-                        className="bg-transparent border-none text-lg font-bold cursor-pointer flex items-center gap-2 text-[#C84630] hover:text-[#A03020] transition-colors"
+                        className="profile2-action profile2-action--logout bg-transparent border-none text-lg font-bold cursor-pointer flex items-center gap-2 transition-colors"
                       >
-                        <i className="bi bi-box-arrow-right"></i> Р’С‹Р№С‚Рё РёР· РїСЂРѕС„РёР»СЏ
+                        <i className="bi bi-box-arrow-right"></i> Выйти из профиля
                       </button>
                     </div>
                     {showLogoutModal && (
-                      <div className="absolute right-0 top-full mt-2 w-[300px] bg-white border border-[#E0E0E0] rounded-xl shadow-lg p-4 z-20">
-                        <p className="text-center С‚РµРєСЃС‚-xs font-bold text-[#2C2C2C] mb-3">Р”РµР№СЃС‚РІРёС‚РµР»СЊРЅРѕ С…РѕС‡РµС€СЊ РІС‹Р№С‚Рё РёР· РїСЂРѕС„РёР»СЏ?</p>
+                      <div className="profile2-popover profile2-popover--logout absolute right-0 top-full mt-2 rounded-xl shadow-lg p-4 z-20">
+                        <p className="profile2-confirm-text text-center text-xs font-bold mb-3">Действительно хочешь выйти из профиля?</p>
                         <div className="flex justify-center gap-14">
-                          <Link to="/" className="px-2 py-1.5 border border-[#C84630] text-[#C84630] rounded-md text-xs font-bold no-underline hover:bg-red-50">
-                            Р”Р°
+                          <Link to="/" className="profile2-confirm-link px-2 py-1.5 rounded-md text-xs font-bold no-underline">
+                            Да
                           </Link>
                           <button 
                             onClick={() => setShowLogoutModal(false)} 
-                            className="px-3 py-1.5 bg-[#9B2602] text-white rounded-md text-xs font-bold border-none cursor-pointer hover:bg-[#7a1e01]"
+                            className="profile2-confirm-button px-3 py-1.5 text-white rounded-md text-xs font-bold border-none cursor-pointer"
                           >
-                            РќРµС‚, РѕСЃС‚Р°С‚СЊСЃСЏ
+                            Нет, остаться
                           </button>
                         </div>
                       </div>
                     )}
                     {showStorage && (
-                      <div className="absolute right-0 top-full mt-2 w-[360px] bg-white border border-[#E0E0E0] rounded-xl shadow-lg p-4 z-30">
+                      <div className="profile2-popover profile2-popover--storage absolute right-0 top-full mt-2 rounded-xl shadow-lg p-4 z-30">
                       <div className="flex justify-between items-center mb-2">
                         <strong>localStorage</strong>
-                        <button onClick={() => setShowStorage(false)} className="text-sm text-[#666]">Р—Р°РєСЂС‹С‚СЊ</button>
+                        <button onClick={() => setShowStorage(false)} className="profile2-storage-close text-sm">Закрыть</button>
                       </div>
                       <pre className="text-xs max-h-[240px] overflow-auto">{JSON.stringify({
                         firstName: localStorage.getItem('firstName'),
@@ -183,31 +184,31 @@ function Profile() {
                 
                 <div className="flex flex-col gap-2 mb-10 max-w-[700px]">
                   <div className="flex gap-4">
-                    <input type="text" value={firstName} readOnly className="flex-1 p-3 border border-[#E0E0E0] rounded-xl bg-[#FFF5F2] text-lg text-[#333] outline-none" />
-                    <input type="text" value={lastName} readOnly className="flex-1 p-3 border border-[#E0E0E0] rounded-xl bg-[#FFF5F2] text-lg text-[#333] outline-none" />
+                    <input type="text" value={firstName} readOnly className="profile2-field flex-1 p-3 rounded-xl text-lg outline-none" />
+                    <input type="text" value={lastName} readOnly className="profile2-field flex-1 p-3 rounded-xl text-lg outline-none" />
                   </div>
                   <div className="flex gap-4">
-                    <input type="text" value={username} readOnly className="flex-1 p-3 border border-[#E0E0E0] rounded-xl bg-[#FFF5F2] text-lg text-[#333] outline-none" />
-                    <input type="text" value={email} readOnly className="flex-1 p-3 border border-[#E0E0E0] rounded-xl bg-[#FFF5F2] text-lg text-[#333] outline-none" />
+                    <input type="text" value={username} readOnly className="profile2-field flex-1 p-3 rounded-xl text-lg outline-none" />
+                    <input type="text" value={email} readOnly className="profile2-field flex-1 p-3 rounded-xl text-lg outline-none" />
                   </div>
                   <div className="flex gap-4">
-                    <input type="text" value={city} readOnly className="flex-1 p-3 border border-[#E0E0E0] rounded-xl bg-[#FFF5F2] text-lg text-[#333] outline-none" />
-                    <input type="text" value={profession} readOnly className="flex-1 p-3 border border-[#E0E0E0] rounded-xl bg-[#FFF5F2] text-lg text-[#333] outline-none" />
+                    <input type="text" value={city} readOnly className="profile2-field flex-1 p-3 rounded-xl text-lg outline-none" />
+                    <input type="text" value={profession} readOnly className="profile2-field flex-1 p-3 rounded-xl text-lg outline-none" />
                   </div>
                   <div className="flex gap-4">
-                    <input type="text" value={birthDate} readOnly className="flex-1 p-3 border border-[#E0E0E0] rounded-xl bg-[#FFF5F2] text-lg text-[#333] outline-none" />
-                    <input type="text" value={friendsCount !== null ? `${friendsCount} РґСЂСѓР·РµР№` : 'вЂ”'} readOnly className="flex-1 p-3 border border-[#E0E0E0] rounded-xl bg-[#FFF5F2] text-lg text-[#333] outline-none" />
+                    <input type="text" value={birthDate} readOnly className="profile2-field flex-1 p-3 rounded-xl text-lg outline-none" />
+                    <input type="text" value={friendsCount !== null ? `${friendsCount} друзей` : '—'} readOnly className="profile2-field flex-1 p-3 rounded-xl text-lg outline-none" />
                   </div>
                   <div className="w-full">
-                    <textarea readOnly className="w-full p-3 border border-[#E0E0E0] rounded-xl bg-[#FFF5F2] text-lg text-[#333] resize-none min-h-[80px] font-inherit" value={bio}></textarea>
+                    <textarea readOnly className="profile2-field w-full p-3 rounded-xl text-lg resize-none min-h-[80px] font-inherit" value={bio}></textarea>
                   </div>
                 </div>
 
                 {interestTags.length > 0 && (
-                <div className="border border-[#E0E0E0] rounded-lg p-5 bg-[#FCFCFC] min-h-[100px]  w-full max-w-[700px]">
+                <div className="profile2-tags-panel border rounded-lg p-5 min-h-[100px] w-full max-w-[700px]">
                   <div className="flex flex-wrap gap-2">
                     {interestTags.map((t, i) => (
-                      <span key={i} className="bg-[#FF7A50] text-white px-3 py-2 rounded-md text-sm font-semibold">{t}</span>
+                      <span key={i} className="profile2-tag px-3 py-2 rounded-md text-sm font-semibold">{t}</span>
                     ))}
                   </div>
                 </div>

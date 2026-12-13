@@ -1,0 +1,851 @@
+/* Feed page styles */
+.feed-page {
+  --feed-scale-width: min(100vw, 2560px);
+  --feed-shell-width: calc(var(--feed-scale-width) * 1464 / 1920);
+  --feed-carousel-width: calc(var(--feed-scale-width) * 1100 / 1920);
+  --feed-carousel-top-gap: calc(var(--feed-scale-width) * 10 / 1920);
+  --feed-carousel-bottom-pad: calc(var(--feed-scale-width) * 32 / 1920);
+  --feed-back-top: calc(var(--feed-scale-width) * 30 / 1920);
+  --feed-back-bottom: calc(var(--feed-scale-width) * 22 / 1920);
+  --feed-back-gap: calc(var(--feed-scale-width) * 4 / 1920);
+  --feed-back-size: calc(var(--feed-scale-width) * 20 / 1920);
+  --feed-card-width: calc(var(--feed-scale-width) * 437.09 / 1920);
+  --feed-card-height: calc(var(--feed-scale-width) * 683.36 / 1920);
+  --feed-card-stroke: calc(var(--feed-scale-width) * 2.33 / 1920);
+  --feed-card-radius: calc(var(--feed-scale-width) * 11.73 / 1920);
+  --feed-card-pad-x: calc(var(--feed-scale-width) * 23.46 / 1920);
+  --feed-card-pad-top: calc(var(--feed-scale-width) * 2.35 / 1920);
+  --feed-card-pad-bottom: calc(var(--feed-scale-width) * 23.46 / 1920);
+  --feed-side-ratio: 1;
+  --feed-side-width-ratio: 0.945846;
+  --feed-side-height-ratio: 0.945856;
+  --feed-side-gap: calc(var(--feed-scale-width) * 20 / 1920);
+  --feed-side-horizontal-offset: calc(var(--feed-scale-width) * 233.91 / 1920);
+  --feed-side-to-main-scale: 1.067893;
+  --feed-side-card-width: calc(var(--feed-scale-width) * 413.42 / 1920);
+  --feed-side-card-height: calc(var(--feed-scale-width) * 646.36 / 1920);
+  --feed-side-card-stroke: calc(var(--feed-card-stroke) * var(--feed-side-ratio));
+  --feed-side-card-radius: calc(var(--feed-card-radius) * var(--feed-side-ratio));
+  --feed-side-card-pad-x: calc(var(--feed-card-pad-x) * var(--feed-side-ratio));
+  --feed-side-card-pad-top: calc(var(--feed-card-pad-top) * var(--feed-side-ratio));
+  --feed-side-card-pad-bottom: calc(var(--feed-card-pad-bottom) * var(--feed-side-ratio));
+  --feed-side-far-edge-gap: calc(var(--feed-scale-width) * 243.34 / 1920);
+  --feed-side-lower-offset: calc(var(--feed-scale-width) * 0.5 / 1920);
+  --feed-side-bottom-offset: calc(var(--feed-scale-width) * 32.26 / 1920);
+  --feed-side-top: 50%;
+  --feed-side-left-offset: calc(-1 * ((var(--feed-card-width) / 2) + var(--feed-side-gap) + var(--feed-side-card-width)));
+  --feed-side-right-offset: calc((var(--feed-card-width) / 2) + var(--feed-side-gap));
+  --feed-side-left-center-offset: calc(var(--feed-side-left-offset) + (var(--feed-side-card-width) / 2));
+  --feed-side-right-center-offset: calc(var(--feed-side-right-offset) + (var(--feed-side-card-width) / 2));
+  --feed-side-left-box-offset: calc(var(--feed-side-left-center-offset) - (var(--feed-card-width) / 2));
+  --feed-side-right-box-offset: calc(var(--feed-side-right-center-offset) - (var(--feed-card-width) / 2));
+  --feed-side-center-y-offset: calc(((var(--feed-card-height) - var(--feed-side-card-height)) / 2) - var(--feed-side-bottom-offset));
+  --feed-side-to-main-y-offset: calc(var(--feed-side-bottom-offset) - (var(--feed-card-height) - var(--feed-side-card-height)));
+  --feed-side-layer-blur: 0px;
+  --feed-side-photo-width: calc(var(--feed-photo-width) * var(--feed-side-ratio));
+  --feed-side-photo-height: calc(var(--feed-photo-height) * var(--feed-side-ratio));
+  --feed-side-photo-radius: calc(var(--feed-scale-width) * 11.73 / 1920 * var(--feed-side-ratio)) calc(var(--feed-scale-width) * 11.73 / 1920 * var(--feed-side-ratio)) calc(var(--feed-scale-width) * 234.61 / 1920 * var(--feed-side-ratio)) calc(var(--feed-scale-width) * 234.61 / 1920 * var(--feed-side-ratio));
+  --feed-side-body-top: calc(var(--feed-card-body-top) * var(--feed-side-ratio));
+  --feed-photo-width: calc(var(--feed-scale-width) * 329.62 / 1920);
+  --feed-photo-height: calc(var(--feed-scale-width) * 226.4 / 1920);
+  --feed-photo-radius: calc(var(--feed-scale-width) * 12 / 1920) calc(var(--feed-scale-width) * 12 / 1920) calc(var(--feed-scale-width) * 235 / 1920) calc(var(--feed-scale-width) * 235 / 1920);
+  --feed-card-body-top: calc(var(--feed-scale-width) * 17.6 / 1920);
+  --feed-title-description-gap: calc(var(--feed-scale-width) * 3.5 / 1920);
+  --feed-tags-top-gap: calc(var(--feed-scale-width) * 17.6 / 1920);
+  --feed-tags-description-gap: calc(var(--feed-scale-width) * 17.6 / 1920);
+  --feed-tag-row-gap: calc(var(--feed-scale-width) * 5 / 1920);
+  --feed-tag-column-gap: calc(var(--feed-scale-width) * 5.87 / 1920);
+  --feed-tag-inner-gap: calc(var(--feed-scale-width) * 4.69 / 1920);
+  --feed-tag-padding-x: calc(var(--feed-scale-width) * 11.73 / 1920);
+  --feed-tag-padding-y: calc(var(--feed-scale-width) * 11.73 / 1920);
+  --feed-tag-border: calc(var(--feed-scale-width) * 1.17 / 1920);
+  --feed-tag-row-height: calc((var(--feed-scale-width) * 18.77 / 1920) * 1.4 + (var(--feed-tag-padding-y) * 2) + (var(--feed-tag-border) * 2));
+  --feed-visible-tag-rows: 2;
+  --feed-description-lines: 6;
+  --feed-tags-center-top: 0px;
+  --feed-tags-center-bottom: var(--feed-tags-description-gap);
+  --feed-tags-block-fallback: calc(
+    (var(--feed-tag-row-height) * var(--feed-visible-tag-rows)) +
+    (var(--feed-tag-row-gap) * (var(--feed-visible-tag-rows) - 1)) +
+    var(--feed-tags-center-top) +
+    var(--feed-tags-center-bottom)
+  );
+  --feed-description-line-height: calc(var(--feed-scale-width) * 21.11 / 1920);
+  --feed-description-actions-gap: calc(var(--feed-scale-width) * 17.59 / 1920);
+  --feed-card-icon-height: calc(var(--feed-scale-width) * 41.06 / 1920);
+  --feed-side-card-icon-height: calc(var(--feed-card-icon-height) * var(--feed-side-ratio));
+  --feed-card-actions-gap: calc(var(--feed-scale-width) * 8.21 / 1920);
+  --feed-side-card-actions-gap: calc(var(--feed-card-actions-gap) * var(--feed-side-ratio));
+  --feed-card-step: var(--feed-side-horizontal-offset);
+  --feed-tags-clip-safety: calc(var(--feed-scale-width) * 4 / 1920);
+  --feed-side-visual-blur: calc(var(--feed-scale-width) * 3.6178 / 1920);
+  --feed-side-film-rgb: 4, 4, 4;
+  --feed-side-film-opacity: 0.05;
+  --feed-card-backdrop-blur: calc(var(--feed-scale-width) * 29.33 / 1920);
+  --feed-main-card-shadow:
+    0 calc(var(--feed-scale-width) * 4.69 / 1920) calc(var(--feed-scale-width) * 4.69 / 1920) var(--shadow-black-25),
+    0 calc(var(--feed-scale-width) * 5.87 / 1920) calc(var(--feed-scale-width) * 21.58 / 1920) var(--shadow-black-25);
+  --feed-side-card-shadow:
+    0 calc(var(--feed-scale-width) * 4.69 / 1920) calc(var(--feed-scale-width) * 4.69 / 1920) rgba(0, 0, 0, 0),
+    0 calc(var(--feed-scale-width) * 5.87 / 1920) calc(var(--feed-scale-width) * 21.58 / 1920) var(--shadow-black-25);
+  --feed-arrow-size: calc(var(--feed-scale-width) * 46 / 1920);
+  --feed-arrow-card-gap: calc(var(--feed-scale-width) * 40.92 / 1920);
+  --feed-arrow-prev-left: calc(50% - var(--feed-side-horizontal-offset) - (var(--feed-side-card-width) / 2) - var(--feed-arrow-card-gap) - var(--feed-arrow-size));
+  --feed-arrow-next-left: calc(50% + var(--feed-side-horizontal-offset) + (var(--feed-side-card-width) / 2) + var(--feed-arrow-card-gap));
+  --feed-arc-apex-y: calc(var(--feed-scale-width) * -50 / 1920);
+  background: var(--feed-page-bg);
+}
+
+@property --feed-card-visual-blur {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --feed-card-film-opacity {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+
+.feed-root {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-family-base);
+  color: var(--color-text-strong);
+}
+
+.feed-page__main {
+  width: var(--feed-shell-width);
+  max-width: var(--feed-shell-width);
+  padding: 0;
+  overflow: hidden;
+}
+
+.feed-page__shell {
+  width: 100%;
+  max-width: var(--feed-shell-width);
+}
+
+.feed-page__back {
+  margin-top: var(--feed-back-top);
+  margin-bottom: var(--feed-back-bottom);
+}
+
+.feed-page__carousel,
+.feed-page__empty {
+  width: var(--feed-carousel-width);
+  max-width: var(--feed-carousel-width);
+  margin: var(--feed-carousel-top-gap) auto 0;
+}
+
+.feed-page__carousel {
+  min-height: calc(var(--feed-scale-width) * 748 / 1920);
+  padding-bottom: 0 !important;
+}
+
+.feed-page__empty-content {
+  padding: calc(var(--feed-scale-width) * 112 / 1920) calc(var(--feed-scale-width) * 16 / 1920);
+}
+
+.feed-page__empty-title {
+  margin: 0 0 calc(var(--feed-scale-width) * 16 / 1920);
+  color: var(--color-text-strong);
+  font-family: var(--font-family-base);
+  font-size: clamp(24px, calc(var(--feed-scale-width) * 32 / 1920), 42px);
+  font-weight: var(--font-weight-bold);
+  line-height: 1.15;
+}
+
+.feed-page__empty-text {
+  margin: 0;
+  color: var(--color-text-strong);
+  font-family: var(--font-family-base);
+  font-size: clamp(16px, calc(var(--feed-scale-width) * 20 / 1920), 28px);
+  font-weight: var(--font-weight-medium);
+  line-height: 1.3;
+}
+
+.feed-page__main-card {
+  --feed-card-visual-blur: 0px;
+  --feed-card-film-rgb: var(--feed-side-film-rgb);
+  --feed-card-film-opacity: 0;
+  width: var(--feed-card-width);
+  max-width: var(--feed-card-width);
+  height: var(--feed-card-height);
+  min-height: var(--feed-card-height);
+
+  padding: var(--feed-card-pad-top) var(--feed-card-pad-x) var(--feed-card-pad-bottom) !important;
+  border: 1px solid var(--feed-card-border);
+  border-radius: var(--feed-card-radius) !important;
+  background: var(--feed-card-bg) !important;
+  box-shadow: var(--feed-main-card-shadow);
+  backdrop-filter: blur(var(--feed-card-backdrop-blur));
+  -webkit-backdrop-filter: blur(var(--feed-card-backdrop-blur));
+  filter: blur(var(--feed-card-visual-blur));
+  overflow: hidden;
+  box-sizing: border-box;
+  transition: none !important;
+}
+
+.feed-page__main-card.is-shadowless {
+  box-shadow: none !important;
+}
+
+.feed-page__main-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  border-radius: inherit;
+  background: rgba(var(--feed-card-film-rgb), var(--feed-card-film-opacity));
+  pointer-events: none;
+}
+
+.feed-page__main-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  padding: var(--feed-card-stroke);
+  border-radius: inherit;
+  background: linear-gradient(
+    116deg,
+    var(--feed-card-stroke-start) 0%,
+    var(--feed-card-stroke-mid) 52%,
+    var(--feed-card-stroke-end) 100%
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+.feed-page__main-card>* {
+  position: relative;
+  z-index: 3;
+}
+
+.feed-page__adjacent-card {
+  pointer-events: auto;
+  transform: translate3d(0, -50%, 0) translateY(var(--feed-side-lower-offset)) scale(var(--feed-side-width-ratio), var(--feed-side-height-ratio));
+  transform-origin: center center;
+  will-change: transform;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: geometricPrecision;
+}
+
+.feed-page__center-card {
+  transform: translate3d(-50%, -50%, 0);
+  will-change: transform;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: geometricPrecision;
+}
+
+.feed-page__adjacent-card--left {
+  left: calc(50% - (var(--feed-card-width) / 2) - var(--feed-side-horizontal-offset)) !important;
+}
+
+.feed-page__adjacent-card--right {
+  left: calc(50% - (var(--feed-card-width) / 2) + var(--feed-side-horizontal-offset)) !important;
+}
+
+.feed-page__adjacent-card--far-left {
+  left: calc(50% - (var(--feed-card-width) / 2) - var(--feed-side-horizontal-offset)) !important;
+  pointer-events: none !important;
+}
+
+.feed-page__adjacent-card--far-right {
+  left: calc(50% - (var(--feed-card-width) / 2) + var(--feed-side-horizontal-offset)) !important;
+  pointer-events: none !important;
+}
+
+.feed-page__desktop-overlay {
+  transform: translate3d(-50%, -50%, 0);
+  will-change: transform;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: geometricPrecision;
+}
+
+.feed-page__desktop-overlay--side-safe {
+  --feed-tags-clip-safety: calc(var(--feed-scale-width) * 3 / 1920);
+}
+
+.feed-page__desktop-shadow-fade {
+  transition: box-shadow 180ms ease !important;
+}
+
+.feed-page__desktop-side-top {
+  box-shadow: none !important;
+}
+
+.feed-page__desktop-side-visual {
+  --feed-card-visual-blur: var(--feed-side-visual-blur);
+  --feed-card-film-opacity: 0;
+  --feed-tags-clip-safety: calc(var(--feed-scale-width) * 3 / 1920);
+}
+
+.feed-page__side-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  border-radius: inherit;
+  background: rgb(var(--feed-side-film-rgb));
+  opacity: var(--feed-card-film-opacity);
+  transition: opacity 280ms ease;
+  pointer-events: none;
+}
+
+.feed-page__desktop-center-hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.feed-page__desktop-overlay--to-left-stack {
+  animation: feed-desktop-overlay-to-left-stack 280ms ease forwards;
+}
+
+.feed-page__desktop-overlay--to-left-stack-solo {
+  animation: feed-desktop-overlay-to-left-stack-solo 280ms ease forwards;
+}
+
+.feed-page__desktop-overlay--from-right-to-center {
+  animation: feed-desktop-overlay-from-right-to-center 360ms ease forwards;
+}
+
+.feed-page__desktop-overlay--to-right-stack {
+  animation: feed-desktop-overlay-to-right-stack 280ms ease forwards;
+}
+
+.feed-page__desktop-overlay--to-right-stack-solo {
+  animation: feed-desktop-overlay-to-right-stack-solo 280ms ease forwards;
+}
+
+.feed-page__desktop-overlay--from-left-to-center {
+  animation: feed-desktop-overlay-from-left-to-center 360ms ease forwards;
+}
+
+@keyframes feed-desktop-overlay-to-left-stack {
+  0% {
+    transform: translate3d(-50%, -50%, 0);
+    box-shadow: var(--feed-main-card-shadow);
+    --feed-card-visual-blur: 0px;
+    --feed-card-film-opacity: 0;
+  }
+
+  22% {
+    box-shadow: none;
+  }
+
+  100% {
+    transform: translate3d(calc(-50% - var(--feed-card-step)), -50%, 0) translateY(var(--feed-side-lower-offset)) scale(var(--feed-side-width-ratio), var(--feed-side-height-ratio));
+    box-shadow: none;
+    --feed-card-visual-blur: var(--feed-side-visual-blur);
+    --feed-card-film-opacity: var(--feed-side-film-opacity);
+  }
+}
+
+@keyframes feed-desktop-overlay-to-left-stack-solo {
+  0% {
+    transform: translate3d(-50%, -50%, 0);
+    box-shadow: var(--feed-main-card-shadow);
+    --feed-card-visual-blur: 0px;
+    --feed-card-film-opacity: 0;
+  }
+
+  100% {
+    transform: translate3d(calc(-50% - var(--feed-card-step)), -50%, 0) translateY(var(--feed-side-lower-offset)) scale(var(--feed-side-width-ratio), var(--feed-side-height-ratio));
+    box-shadow: var(--feed-main-card-shadow);
+    --feed-card-visual-blur: var(--feed-side-visual-blur);
+    --feed-card-film-opacity: var(--feed-side-film-opacity);
+  }
+}
+
+@keyframes feed-desktop-overlay-from-right-to-center {
+  0% {
+    transform: translate3d(calc(-50% + var(--feed-card-step)), -50%, 0) translateY(var(--feed-side-lower-offset)) scale(var(--feed-side-width-ratio), var(--feed-side-height-ratio));
+    box-shadow: none;
+    --feed-card-visual-blur: var(--feed-side-visual-blur);
+    --feed-card-film-opacity: var(--feed-side-film-opacity);
+  }
+
+  14% {
+    box-shadow: none;
+  }
+
+  36% {
+    box-shadow: var(--feed-main-card-shadow);
+  }
+
+  100% {
+    transform: translate3d(-50%, -50%, 0);
+    box-shadow: var(--feed-main-card-shadow);
+    --feed-card-visual-blur: 0px;
+    --feed-card-film-opacity: 0;
+  }
+}
+
+@keyframes feed-desktop-overlay-to-right-stack {
+  0% {
+    transform: translate3d(-50%, -50%, 0);
+    box-shadow: var(--feed-main-card-shadow);
+    --feed-card-visual-blur: 0px;
+    --feed-card-film-opacity: 0;
+  }
+
+  22% {
+    box-shadow: none;
+  }
+
+  100% {
+    transform: translate3d(calc(-50% + var(--feed-card-step)), -50%, 0) translateY(var(--feed-side-lower-offset)) scale(var(--feed-side-width-ratio), var(--feed-side-height-ratio));
+    box-shadow: none;
+    --feed-card-visual-blur: var(--feed-side-visual-blur);
+    --feed-card-film-opacity: var(--feed-side-film-opacity);
+  }
+}
+
+@keyframes feed-desktop-overlay-to-right-stack-solo {
+  0% {
+    transform: translate3d(-50%, -50%, 0);
+    box-shadow: var(--feed-main-card-shadow);
+    --feed-card-visual-blur: 0px;
+    --feed-card-film-opacity: 0;
+  }
+
+  100% {
+    transform: translate3d(calc(-50% + var(--feed-card-step)), -50%, 0) translateY(var(--feed-side-lower-offset)) scale(var(--feed-side-width-ratio), var(--feed-side-height-ratio));
+    box-shadow: var(--feed-main-card-shadow);
+    --feed-card-visual-blur: var(--feed-side-visual-blur);
+    --feed-card-film-opacity: var(--feed-side-film-opacity);
+  }
+}
+
+@keyframes feed-desktop-overlay-from-left-to-center {
+  0% {
+    transform: translate3d(calc(-50% - var(--feed-card-step)), -50%, 0) translateY(var(--feed-side-lower-offset)) scale(var(--feed-side-width-ratio), var(--feed-side-height-ratio));
+    box-shadow: none;
+    --feed-card-visual-blur: var(--feed-side-visual-blur);
+    --feed-card-film-opacity: var(--feed-side-film-opacity);
+  }
+
+  14% {
+    box-shadow: none;
+  }
+
+  36% {
+    box-shadow: var(--feed-main-card-shadow);
+  }
+
+  100% {
+    transform: translate3d(-50%, -50%, 0);
+    box-shadow: var(--feed-main-card-shadow);
+    --feed-card-visual-blur: 0px;
+    --feed-card-film-opacity: 0;
+  }
+}
+
+.feed-page__card-photo-wrap {
+  width: 100% !important;
+  height: var(--feed-photo-height) !important;
+  align-items: flex-start !important;
+}
+
+.feed-page__card-photo {
+  width: var(--feed-photo-width) !important;
+  height: var(--feed-photo-height) !important;
+  margin-top: 0 !important;
+  border-radius: var(--feed-photo-radius) !important;
+}
+
+.feed-page__card-photo img {
+  object-position: 50% 22%;
+}
+
+.feed-page__card-body-content {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: var(--feed-card-body-top) 0 0 !important;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.feed-page__main-card .feed-page__card-tags.is-empty {
+  display: none !important;
+}
+
+.feed-page__main-card .feed-page__card-title {
+  width: 100%;
+  margin: 0 0 var(--feed-title-description-gap) !important;
+  color: var(--color-text-headings) !important;
+  font-family: var(--font-family-base) !important;
+  font-size: calc(var(--feed-scale-width) * 28.15 / 1920) !important;
+  font-weight: 900 !important;
+  line-height: 1 !important;
+  letter-spacing: 0 !important;
+  text-align: left;
+  white-space: normal;
+  overflow: visible;
+  overflow-wrap: anywhere;
+}
+
+.feed-page__main-card .feed-page__card-meta {
+  width: 100%;
+  margin: 0 !important;
+  color: var(--feed-card-meta-text) !important;
+  font-family: var(--font-family-base) !important;
+  font-size: calc(var(--feed-scale-width) * 23.46 / 1920) !important;
+  font-weight: var(--font-weight-regular) !important;
+  line-height: 1 !important;
+  letter-spacing: 0 !important;
+  text-align: left;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+}
+
+.feed-page__main-card .feed-page__card-tags {
+  gap: var(--feed-tag-row-gap) var(--feed-tag-column-gap) !important;
+  margin: 0 !important;
+  padding-top: var(--feed-tags-center-top);
+  padding-bottom: var(--feed-tags-center-bottom);
+  max-height: calc(var(--feed-tags-block-height, var(--feed-tags-block-fallback)) + var(--feed-tags-clip-safety));
+  padding-left: calc(var(--feed-tag-border) * 2) !important;
+  padding-right: calc(var(--feed-tag-border) * 2) !important;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.feed-page__main-card .feed-page__card-tags span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--feed-tag-inner-gap);
+  min-height: calc(var(--feed-scale-width) * 52.22 / 1920);
+  max-width: 100%;
+  padding: var(--feed-tag-padding-y) var(--feed-tag-padding-x) !important;
+  border: var(--feed-tag-border) solid var(--feed-interest-border) !important;
+  border-radius: calc(var(--feed-scale-width) * 11.73 / 1920) !important;
+  background: var(--feed-interest-bg) !important;
+  color: var(--feed-interest-text) !important;
+  font-family: var(--font-family-base) !important;
+  font-size: calc(var(--feed-scale-width) * 18.77 / 1920) !important;
+  font-weight: var(--font-weight-bold) !important;
+  line-height: 1.4 !important;
+  letter-spacing: calc(var(--feed-scale-width) * 0.23 / 1920) !important;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-sizing: border-box;
+}
+
+.feed-page__main-card .feed-page__card-bio {
+  display: -webkit-box;
+  flex: 0 1 auto;
+  width: 100%;
+  min-height: 0;
+  max-height: calc(var(--feed-description-line-height) * var(--feed-description-lines));
+  margin: 0 !important;
+  overflow: hidden;
+  color: var(--feed-card-bio-text) !important;
+  font-family: var(--font-family-base) !important;
+  font-size: calc(var(--feed-scale-width) * 23.46 / 1920) !important;
+  font-weight: var(--font-weight-regular) !important;
+  line-height: var(--feed-description-line-height) !important;
+  letter-spacing: 0 !important;
+  text-align: left;
+  text-overflow: ellipsis;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--feed-description-lines);
+}
+
+.feed-page__card-tags-shell {
+  width: 100%;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.feed-page__card-bio-container {
+  position: relative;
+  width: 100%;
+  transition: color 160ms ease;
+}
+
+.feed-page__card-bio-container:hover {
+  color: var(--color-primary);
+}
+
+.feed-page__card-bottom {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.feed-page__main-card .feed-page__card-actions {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 100%;
+  min-height: var(--feed-card-icon-height);
+  margin: var(--feed-description-actions-gap) 0 0 !important;
+  gap: var(--feed-card-actions-gap) !important;
+  line-height: 0;
+}
+
+.feed-page__card-action {
+  width: auto;
+  height: var(--feed-card-icon-height);
+  min-width: 0;
+  min-height: 0;
+  padding: 0 !important;
+  border: none;
+  background: transparent;
+  color: var(--color-primary);
+  cursor: pointer;
+  flex: 0 0 auto;
+  transition: transform 120ms ease;
+}
+
+.feed-page__card-action:hover {
+  transform: scale(1.08);
+}
+
+.feed-page__card-icon {
+  display: block;
+  height: var(--feed-card-icon-height);
+  flex: 0 0 auto;
+}
+
+.feed-page__card-icon--profile {
+  width: var(--feed-card-icon-height) !important;
+}
+
+.feed-page__card-icon--like {
+  width: calc(var(--feed-card-icon-height) * 46 / 42) !important;
+}
+
+.feed-page__card-icon--dislike {
+  width: calc(var(--feed-card-icon-height) * 51 / 42) !important;
+}
+
+.feed-page__like-button {
+  line-height: 0;
+  transition: transform 120ms ease;
+}
+
+.feed-page__like-button:hover {
+  transform: scale(1.08);
+}
+
+.feed-page__like-icon {
+  overflow: visible;
+}
+
+.feed-page__card-icon--dislike {
+  aspect-ratio: 51 / 42;
+}
+
+.feed-page__arrow {
+  width: var(--feed-arrow-size) !important;
+  height: var(--feed-arrow-size) !important;
+  padding: 0 !important;
+  background: transparent !important;
+  color: var(--color-primary) !important;
+  box-shadow: none !important;
+  opacity: 1 !important;
+  overflow: visible;
+}
+
+.feed-page__arrow svg {
+  width: var(--feed-arrow-size);
+  height: var(--feed-arrow-size);
+  display: block;
+  fill: currentColor;
+}
+
+.feed-page__arrow--prev {
+  left: var(--feed-arrow-prev-left) !important;
+}
+
+.feed-page__arrow--next {
+  left: var(--feed-arrow-next-left) !important;
+  right: auto !important;
+}
+
+
+
+@media (max-width: 47.99rem) {
+  .feed-page {
+    --feed-scale-width: var(--page-mobile-scale-width, 100vw);
+    --feed-shell-width: calc(var(--feed-scale-width) * 328 / 360);
+    --feed-carousel-width: var(--feed-card-width);
+    --feed-carousel-top-gap: calc(var(--feed-scale-width) * 10 / 360);
+    --feed-back-top: calc(var(--feed-scale-width) * 15 / 360);
+    --feed-back-bottom: calc(var(--feed-scale-width) * 7 / 360);
+    --feed-back-gap: calc(var(--feed-scale-width) * 4 / 360);
+    --feed-back-size: calc(var(--feed-scale-width) * 14 / 360);
+    --feed-card-width: calc(var(--feed-scale-width) * 238 / 360);
+    --feed-card-height: calc(var(--feed-scale-width) * 392 / 360);
+    --feed-card-stroke: calc(var(--feed-scale-width) * 1.27 / 360);
+    --feed-card-radius: calc(var(--feed-scale-width) * 6.32 / 360);
+    --feed-card-pad-x: calc(var(--feed-scale-width) * 12.66 / 360);
+    --feed-card-pad-top: calc(var(--feed-scale-width) * 1.27 / 360);
+    --feed-card-pad-bottom: calc(var(--feed-scale-width) * 12.66 / 360);
+    --feed-photo-width: calc(var(--feed-scale-width) * 177.87 / 360);
+    --feed-photo-height: calc(var(--feed-scale-width) * 122.16 / 360);
+    --feed-photo-radius: calc(var(--feed-scale-width) * 6.33 / 360) calc(var(--feed-scale-width) * 6.33 / 360) calc(var(--feed-scale-width) * 126.6 / 360) calc(var(--feed-scale-width) * 126.6 / 360);
+    --feed-card-body-top: calc(var(--feed-scale-width) * 10 / 360);
+    --feed-title-description-gap: calc(var(--feed-scale-width) * 2 / 360);
+    --feed-tags-top-gap: calc(var(--feed-scale-width) * 10 / 360);
+    --feed-tags-description-gap: calc(var(--feed-scale-width) * 10 / 360);
+    --feed-tag-row-gap: calc(var(--feed-scale-width) * 2.7 / 360);
+    --feed-tag-column-gap: calc(var(--feed-scale-width) * 3.2 / 360);
+    --feed-tag-inner-gap: calc(var(--feed-scale-width) * 2.5 / 360);
+    --feed-tag-padding-x: calc(var(--feed-scale-width) * 6.3 / 360);
+    --feed-tag-padding-y: calc(var(--feed-scale-width) * 7 / 360);
+    --feed-tag-border: calc(var(--feed-scale-width) * 0.63 / 360);
+    --feed-tag-row-height: calc((var(--feed-scale-width) * 10.1 / 360) * 1.4 + (var(--feed-tag-padding-y) * 2) + (var(--feed-tag-border) * 2));
+    --feed-visible-tag-rows: 2;
+    --feed-description-line-height: calc(var(--feed-scale-width) * 11.4 / 360);
+    --feed-description-actions-gap: calc(var(--feed-scale-width) * 9.49 / 360);
+    --feed-card-icon-height: calc(var(--feed-scale-width) * 22 / 360);
+    --feed-card-actions-gap: calc(var(--feed-scale-width) * 4.4 / 360);
+
+    /* Native App Lock: Lock page height to viewport and prevent any page-level scrolling */
+    height: 100vh !important;
+    height: -webkit-fill-available !important;
+    overflow: hidden !important;
+  }
+
+  .feed-page__main {
+    width: var(--feed-shell-width);
+    max-width: var(--feed-shell-width);
+    overflow: visible;
+  }
+
+  .feed-page__shell,
+  .feed-page__carousel {
+    overflow: visible;
+  }
+
+  .feed-page__carousel {
+    min-height: calc(var(--feed-scale-width) * 410 / 360);
+    padding-bottom: 0 !important;
+    align-items: flex-start !important;
+  }
+
+  .feed-page__main-card {
+    width: var(--feed-card-width) !important;
+    max-width: var(--feed-card-width) !important;
+    height: var(--feed-card-height) !important;
+    min-height: var(--feed-card-height) !important;
+  }
+
+
+
+  .feed-page__main-card .feed-page__card-title {
+    font-size: calc(var(--feed-scale-width) * 15.2 / 360) !important;
+    margin-bottom: var(--feed-title-description-gap) !important;
+  }
+
+  .feed-page__main-card .feed-page__card-meta {
+    font-size: calc(var(--feed-scale-width) * 12.66 / 360) !important;
+    margin-bottom: 0 !important;
+  }
+
+  .feed-page__main-card .feed-page__card-tags {
+    gap: var(--feed-tag-row-gap) var(--feed-tag-column-gap) !important;
+    margin-bottom: 0 !important;
+  }
+
+  .feed-page__main-card .feed-page__card-tags span {
+    min-height: calc(var(--feed-scale-width) * 28.2 / 360);
+    padding: calc(var(--feed-scale-width) * 6.33 / 360) !important;
+    border-radius: calc(var(--feed-scale-width) * 6.33 / 360) !important;
+    font-size: calc(var(--feed-scale-width) * 10.1 / 360) !important;
+  }
+
+  .feed-page__main-card .feed-page__card-bio {
+    font-size: calc(var(--feed-scale-width) * 12.66 / 360) !important;
+    -webkit-line-clamp: var(--feed-description-lines);
+  }
+
+  .feed-page__main-card .feed-page__card-actions {
+    gap: var(--feed-card-actions-gap) !important;
+  }
+
+  .feed-page__empty-content {
+    padding: calc(var(--feed-scale-width) * 80 / 360) 0;
+  }
+
+  .feed-page__empty-title {
+    font-size: calc(var(--feed-scale-width) * 24 / 360);
+  }
+
+  .feed-page__empty-text {
+    font-size: calc(var(--feed-scale-width) * 16 / 360);
+  }
+
+  /* Hide side cards completely on mobile by default so they never peek on the edges */
+  .feed-page__side-card {
+    display: none !important;
+  }
+
+  /* Make entering side card visible on mobile and styled exactly like main card */
+  .feed-page__side-card.is-feed-card-entering {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    position: absolute !important;
+    left: 50% !important;
+    top: 0 !important;
+    margin-left: calc(-1 * var(--feed-card-width) / 2) !important;
+    margin-top: 0 !important;
+    width: var(--feed-card-width) !important;
+    max-width: var(--feed-card-width) !important;
+    height: var(--feed-card-height) !important;
+    min-height: var(--feed-card-height) !important;
+    padding: var(--feed-card-pad-top) var(--feed-card-pad-x) var(--feed-card-pad-bottom) !important;
+    border: 1px solid var(--feed-card-border) !important;
+    border-radius: var(--feed-card-radius) !important;
+    background: var(--color-bg-warm) !important;
+    box-shadow: var(--feed-main-card-shadow) !important;
+    box-sizing: border-box !important;
+    overflow: hidden !important;
+    pointer-events: none !important;
+    z-index: 25 !important;
+    transform: none !important;
+    transform-origin: center center !important;
+    animation-duration: 500ms !important;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1) !important;
+    animation-delay: 0s !important;
+    animation-fill-mode: both !important;
+  }
+
+  .feed-page__side-card.is-feed-card-entering>div > div:first-child>div {
+    width: var(--feed-photo-width) !important;
+    height: var(--feed-photo-height) !important;
+    border-radius: var(--feed-photo-radius) !important;
+    margin-top: 0 !important;
+    overflow: hidden !important;
+  }
+}

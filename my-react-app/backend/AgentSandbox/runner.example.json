@@ -1,0 +1,31 @@
+{
+  "apiBaseUrl": "http://127.0.0.1:17031/",
+  "messengerBaseUrl": "http://127.0.0.1:17032/",
+  "cohortId": "sandbox-cohort-v1",
+  "runId": "00000000-0000-0000-0000-000000000000",
+  "agentId": "agent-traveler-01",
+  "policyVersion": "impression-only-v1",
+  "manifestPath": "artifacts/agent-manifest.json",
+  "personaFile": "../../../docs/agent-personas.json",
+  "emailEnv": "SANDBOX_AGENT_EMAIL",
+  "passwordEnv": "SANDBOX_AGENT_PASSWORD",
+  "internalApiKeyEnv": "SANDBOX_INTERNAL_API_KEY",
+  "count": 10,
+  "maxBatches": 1,
+  "seed": 1,
+  "durationSeconds": 60,
+  "maxMessagesPerConversation": 6,
+  "replyCooldownSeconds": 60,
+  "outputJsonl": "artifacts/events.jsonl",
+  "ai": {
+    "enabled": false,
+    "baseUrlEnv": "SANDBOX_LLM_BASE_URL",
+    "apiKeyEnv": "OPENAI_API_KEY",
+    "modelId": "gpt-6-luna",
+    "promptVersion": "agent-v1",
+    "maxOutputTokens": 1024,
+    "reasoningEffort": "low",
+    "maxTotalTokens": 5000000,
+    "timeoutSeconds": 30
+  }
+}

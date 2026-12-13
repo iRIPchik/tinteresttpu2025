@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using MessengerService.Data;
+using MessengerService.Services;
 
 namespace MessengerService.Hubs;
 
@@ -11,6 +12,18 @@ namespace MessengerService.Hubs;
 public class ChatHub : Hub
 {
     private readonly MessengerDbContext _db;
+
+    public override async Task OnConnectedAsync()
+    {
+        MessengerMetrics.ActiveSignalRConnections.Inc();
+        await base.OnConnectedAsync();
+    }
+
+    public override async Task OnDisconnectedAsync(Exception? exception)
+    {
+        MessengerMetrics.ActiveSignalRConnections.Dec();
+        await base.OnDisconnectedAsync(exception);
+    }
 
     public ChatHub(MessengerDbContext db)
     {

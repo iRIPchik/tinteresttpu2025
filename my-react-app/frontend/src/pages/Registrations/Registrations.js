@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import Footer from '../../components/Footer';
+import PasswordVisibilityIcon from '../../components/PasswordVisibilityIcon';
 import { API_BASE } from '../../config';
 import './Registrations.css';
 
@@ -187,16 +188,7 @@ function Registrations() {
                   className="registration-pass-toggle"
                   aria-label={showPassword ? 'Скрыть пароль' : 'Показать пароль'}
                 >
-                  {showPassword ? (
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                      <circle cx="12" cy="12" r="3" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                    </svg>
-                  ) : (
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                      <path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24M1 1l22 22" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                    </svg>
-                  )}
+                  <PasswordVisibilityIcon visible={showPassword} />
                 </button>
               </div>
             </div>
@@ -221,16 +213,7 @@ function Registrations() {
                   className="registration-pass-toggle"
                   aria-label={showConfirmPassword ? 'Скрыть пароль' : 'Показать пароль'}
                 >
-                  {showConfirmPassword ? (
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                      <circle cx="12" cy="12" r="3" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                    </svg>
-                  ) : (
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                      <path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24M1 1l22 22" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                    </svg>
-                  )}
+                  <PasswordVisibilityIcon visible={showConfirmPassword} />
                 </button>
               </div>
             </div>
@@ -254,12 +237,12 @@ function Registrations() {
             {isRegistering ? (
               <>
                 <h2>Регистрируем...</h2>
-                <p style={{ textAlign: 'center' }}>Пожалуйста, подождите, мы создаем ваш аккаунт.</p>
+                <p>Пожалуйста, подождите, мы создаем ваш аккаунт.</p>
               </>
             ) : (
               <>
                 <h2>Регистрация успешна!</h2>
-                <p style={{ textAlign: 'center' }}>Теперь вы можете войти в свой аккаунт.</p>
+                <p>Теперь вы можете войти в свой аккаунт.</p>
                 <button onClick={() => navigate('/log_in')} className="registration-modal-btn">
                   Войти
                 </button>

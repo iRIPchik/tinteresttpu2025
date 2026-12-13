@@ -1,0 +1,110 @@
+/* Shared heart animation used by discovery cards and the feed. */
+.search-page__like-fill {
+  fill: var(--search-card-icon-accent);
+}
+
+.profile-card-like__stroke {
+  stroke: var(--search-card-icon-accent);
+}
+
+.search-page__like-button:hover .search-page__like-fill,
+.feed-page__like-button:hover .feed-page__like-fill {
+  transform: scale(0.1);
+}
+
+.search-page__like-button:hover .search-page__like-fill.is-filled,
+.feed-page__like-button:hover .feed-page__like-fill.is-filled {
+  transform: scale(1.14);
+}
+
+.search-page__like-fill,
+.feed-page__like-fill {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 180ms ease, opacity 180ms ease;
+  opacity: 0;
+  transform: scale(0);
+}
+
+.search-page__like-fill.is-filled,
+.feed-page__like-fill.is-filled {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.search-page__like-button.is-like,
+.feed-page__like-button.is-like {
+  animation: profile-like-pop 260ms ease-out;
+}
+
+.search-page__like-button.is-like .search-page__like-fill,
+.feed-page__like-button.is-like .feed-page__like-fill {
+  animation: profile-like-fill-in 260ms ease-out;
+}
+
+.search-page__like-button.is-unlike,
+.feed-page__like-button.is-unlike {
+  animation: profile-like-release 220ms ease-out;
+}
+
+.search-page__like-button.is-unlike .search-page__like-fill,
+.feed-page__like-button.is-unlike .feed-page__like-fill {
+  animation: profile-like-fill-out 220ms ease-out forwards;
+}
+
+@keyframes profile-like-pop {
+  0% {
+    transform: scale(1);
+  }
+
+  45% {
+    transform: scale(1.16);
+  }
+
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes profile-like-release {
+  0% {
+    transform: scale(1);
+  }
+
+  40% {
+    transform: scale(0.9);
+  }
+
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes profile-like-fill-in {
+  0% {
+    opacity: 0.2;
+    transform: scale(0);
+  }
+
+  60% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes profile-like-fill-out {
+  0% {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(0);
+  }
+}

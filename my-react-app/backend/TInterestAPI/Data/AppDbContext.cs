@@ -22,6 +22,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<ProfileView> ProfileViews => Set<ProfileView>();
     public DbSet<UserAvatar> UserAvatars => Set<UserAvatar>();
     public DbSet<CandidateRankRow> CandidateRankRows => Set<CandidateRankRow>();
+    public DbSet<SimulationEvent> SimulationEvents => Set<SimulationEvent>();
     public DbSet<Cluster> Clusters => Set<Cluster>();
     public DbSet<UserCluster> UserClusters => Set<UserCluster>();
 
@@ -158,6 +159,50 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
                   .HasForeignKey(a => a.UserId)
                   .OnDelete(DeleteBehavior.Cascade);
         });
+
+        builder.Entity<SimulationEvent>(entity =>
+        {
+            entity.HasKey(e => e.EventId);
+
+            entity.Property(e => e.AgentId)
+                .HasMaxLength(128)
+                .IsRequired();
+            entity.Property(e => e.EventType)
+                .HasMaxLength(32)
+                .IsRequired();
+            entity.Property(e => e.PolicyVersion)
+                .HasMaxLength(64)
+                .IsRequired();
+            entity.Property(e => e.OccurredAt)
+                .HasColumnType("timestamp with time zone")
+                .IsRequired();
+            entity.Property(e => e.Synthetic)
+                .HasDefaultValue(true)
+                .IsRequired();
+            entity.Property(e => e.ClusterRankJson)
+                .HasColumnType("jsonb");
+
+            entity.Property(e => e.CandidateId).HasMaxLength(450);
+            entity.Property(e => e.ImpressionEventId);
+            entity.Property(e => e.CausationEventId);
+            entity.Property(e => e.ConversationId);
+            entity.Property(e => e.MessageId);
+            entity.Property(e => e.AgentSnapshotId).HasMaxLength(128);
+            entity.Property(e => e.CandidateSnapshotId).HasMaxLength(128);
+            entity.Property(e => e.ModelId).HasMaxLength(128);
+            entity.Property(e => e.PromptVersion).HasMaxLength(64);
+            entity.Property(e => e.Source).HasMaxLength(64);
+            entity.Property(e => e.CandidateSetId).HasMaxLength(128);
+            entity.Property(e => e.MatchSessionId).HasMaxLength(128);
+            entity.Property(e => e.DecisionReason).HasMaxLength(128);
+            entity.Property(e => e.Operation).HasMaxLength(128);
+            entity.Property(e => e.ErrorCode).HasMaxLength(128);
+
+            entity.HasIndex(e => new { e.RunId, e.OccurredAt });
+            entity.HasIndex(e => new { e.AgentId, e.OccurredAt });
+            entity.HasIndex(e => new { e.EventType, e.OccurredAt });
+        });
+
         builder.Entity<CandidateRankRow>(eb =>
         {
             eb.HasNoKey();

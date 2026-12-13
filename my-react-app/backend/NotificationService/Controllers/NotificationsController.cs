@@ -1,11 +1,14 @@
 ﻿using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using NotificationService.Data;
 using NotificationService.Hubs;
 using NotificationService.Models;
+using NotificationService.Services;
 
 namespace NotificationService.Controllers;
 
@@ -29,7 +32,9 @@ public class NotificationsController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<ActionResult<List<NotificationDto>>> GetNotifications()
+    public async Task<ActionResult<List<NotificationDto>>> GetNotifications(
+        [FromQuery] int limit = 50,
+        [FromQuery] DateTime? before = null)
     {
         // Возвращает уведомления для авторизованного пользователя.
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -38,12 +43,18 @@ public class NotificationsController : ControllerBase
             return Unauthorized();
         }
 
+        limit = Math.Clamp(limit, 1, 100);
         var query = _db.Notifications
-            .Where(n => n.UserId == userId)
-            .OrderByDescending(n => n.CreatedAt)
-            .AsQueryable();
+            .AsNoTracking()
+            .Where(n => n.UserId == userId);
+
+        if (before.HasValue)
+            query = query.Where(n => n.CreatedAt < before.Value);
 
         var notifications = await query
+            .OrderByDescending(n => n.CreatedAt)
+            .ThenByDescending(n => n.Id)
+            .Take(limit)
             .Select(n => new NotificationDto(n.Id, n.Type, n.PayloadJson, n.CreatedAt))
             .ToListAsync();
 
@@ -90,6 +101,7 @@ public class NotificationsController : ControllerBase
 
     [HttpPost("internal")]
     [AllowAnonymous]
+    [EnableRateLimiting(NotificationRateLimitingConfiguration.InternalPolicy)]
     public async Task<ActionResult<NotificationDto>> CreateNotificationInternal([FromBody] CreateNotificationRequest request)
     {
         // Endpoint для сервисов, защищенный статическим API-ключом.
@@ -109,15 +121,47 @@ public class NotificationsController : ControllerBase
         }
 
         var targetUserId = request.UserId.Trim();
+        if (!string.IsNullOrWhiteSpace(request.IdempotencyKey))
+        {
+            var existing = await _db.Notifications
+                .AsNoTracking()
+                .FirstOrDefaultAsync(n => n.SourceKey == request.IdempotencyKey);
+            if (existing != null)
+                return Ok(new NotificationDto(existing.Id, existing.Type, existing.PayloadJson, existing.CreatedAt));
+        }
+
         var notification = new Notification
         {
             UserId = targetUserId,
             Type = request.Type.Trim(),
-            PayloadJson = request.PayloadJson
+            PayloadJson = request.PayloadJson,
+            SourceKey = request.IdempotencyKey
         };
 
         _db.Notifications.Add(notification);
-        await _db.SaveChangesAsync();
+        try
+        {
+            await _db.SaveChangesAsync();
+        }
+        catch (DbUpdateException ex) when (
+            !string.IsNullOrWhiteSpace(request.IdempotencyKey) &&
+            IsUniqueViolation(ex))
+        {
+            // Two workers may pass the initial read before one inserts the
+            // source key. The unique constraint is the final idempotency gate.
+            _db.ChangeTracker.Clear();
+            var existing = await _db.Notifications
+                .AsNoTracking()
+                .FirstOrDefaultAsync(n => n.SourceKey == request.IdempotencyKey);
+            if (existing == null)
+                throw;
+
+            return Ok(new NotificationDto(
+                existing.Id,
+                existing.Type,
+                existing.PayloadJson,
+                existing.CreatedAt));
+        }
 
         var dto = new NotificationDto(notification.Id, notification.Type, notification.PayloadJson, notification.CreatedAt);
 
@@ -197,6 +241,9 @@ public class NotificationsController : ControllerBase
         return string.Equals(providedKey.ToString(), _internalApiKey, StringComparison.Ordinal);
     }
 
-    public record CreateNotificationRequest(string? UserId, string Type, string? PayloadJson);
+    private static bool IsUniqueViolation(DbUpdateException exception)
+        => exception.InnerException is PostgresException { SqlState: "23505" };
+
+    public record CreateNotificationRequest(string? UserId, string Type, string? PayloadJson, string? IdempotencyKey = null);
     public record NotificationDto(Guid Id, string Type, string? PayloadJson, DateTime CreatedAt);
 }

@@ -10,8 +10,8 @@ using System.Text.RegularExpressions;
 using TInterestAPI.Data;
 using TInterestAPI.Models;
 using TInterestAPI.Services;
-using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.Processing;
+using Microsoft.AspNetCore.RateLimiting;
+using TInterestAPI.Filters;
 
 
 namespace TInterestAPI.Controllers;
@@ -27,7 +27,10 @@ public class ProfileController : ControllerBase
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly IWebHostEnvironment _env;
     private readonly AppDbContext _db;
+    private readonly ILogger<ProfileController> _logger;
     private const long MaxAvatarBytes = 100 * 1024 * 1024;
+    private const long MaxTotalAvatarBytes = 200 * 1024 * 1024;
+    private const int MaxAvatarDimension = 8192;
     private static readonly HashSet<string> AllowedAvatarExtensions = new(StringComparer.OrdinalIgnoreCase)
     {
         ".jpg",
@@ -46,17 +49,22 @@ public class ProfileController : ControllerBase
     };
 
     private readonly IHttpClientFactory _httpClientFactory;
+    private readonly IAvatarImageProcessingQueue _imageProcessingQueue;
 
     public ProfileController(
         UserManager<ApplicationUser> userManager,
         IWebHostEnvironment env,
         AppDbContext db,
-        IHttpClientFactory httpClientFactory)
+        IHttpClientFactory httpClientFactory,
+        ILogger<ProfileController> logger,
+        IAvatarImageProcessingQueue imageProcessingQueue)
     {
         _userManager = userManager;
         _env = env;
         _db = db;
         _httpClientFactory = httpClientFactory;
+        _logger = logger;
+        _imageProcessingQueue = imageProcessingQueue;
     }
 
 
@@ -493,18 +501,25 @@ public class ProfileController : ControllerBase
 
     // ✅ Загрузка одного или нескольких аватаров
     [HttpPost("avatars")]
-    [RequestSizeLimit(500 * 1024 * 1024)]
+    [EnableRateLimiting(RateLimitingConfiguration.UploadPolicy)]
+    [ServiceFilter(typeof(UploadMetricsActionFilter))]
+    [ServiceFilter(typeof(AvatarRequestSizeLimitFilter))]
     public async Task<IActionResult> UploadAvatars(
     [FromForm] IFormFileCollection files,
     [FromQuery] bool makePrimary = false)
     {
         if (files == null || files.Count == 0)
             return BadRequest("Файлы обязательны");
+        if (files.Count > 10)
+            return BadRequest("За один запрос можно загрузить не более 10 файлов");
+        if (files.Sum(file => file?.Length ?? 0) > MaxTotalAvatarBytes)
+            return BadRequest("Суммарный размер файлов не должен превышать 200 МБ");
 
         var user = await GetCurrentUserAsync();
 
         var client = _httpClientFactory.CreateClient("StorageService");
         var createdEntities = new List<UserAvatar>();
+        var uploadedUrls = new List<string>();
 
         foreach (var file in files)
         {
@@ -512,49 +527,60 @@ public class ProfileController : ControllerBase
 
             if (!TryValidateAvatarUpload(file, out var error))
             {
+                await CleanupUploadedFilesAsync(client, uploadedUrls, user.Id);
                 return BadRequest(error);
             }
 
             var fileName = $"{Guid.NewGuid():N}.webp"; // Всегда сохраняем как WebP
             string? url = null;
+            string? inputTempPath = null;
+            string? outputTempPath = null;
 
             try
             {
-                using var ms = new MemoryStream();
-                
-                if (file.ContentType == "image/webp" || file.FileName.EndsWith(".webp", StringComparison.OrdinalIgnoreCase))
+                var tempRoot = Path.Combine(_env.ContentRootPath, "uploads_tmp");
+                Directory.CreateDirectory(tempRoot);
+                inputTempPath = Path.Combine(tempRoot, $"{Guid.NewGuid():N}.upload");
+                await using (var input = System.IO.File.Create(inputTempPath))
+                await using (var source = file.OpenReadStream())
                 {
-                    // Файл уже в формате WebP (сжат на клиенте). Просто копируем байты!
-                    using var fileStream = file.OpenReadStream();
-                    await fileStream.CopyToAsync(ms);
+                    await source.CopyToAsync(input, HttpContext.RequestAborted);
                 }
-                else
-                {
-                    // Файл в другом формате. Обрабатываем на сервере.
-                    using var fileStream = file.OpenReadStream();
-                    using var image = SixLabors.ImageSharp.Image.Load(fileStream);
-                    
-                    // Исправляем ориентацию на основе EXIF (чтобы фото не переворачивалось)
-                    image.Mutate(x => x.AutoOrient());
-                    
-                    // Уменьшаем размер до максимум 1920px по большей стороне
-                    image.Mutate(x => x.Resize(new SixLabors.ImageSharp.Processing.ResizeOptions
-                    {
-                        Size = new SixLabors.ImageSharp.Size(1920, 1920),
-                        Mode = SixLabors.ImageSharp.Processing.ResizeMode.Max
-                    }));
 
-                    image.Save(ms, new SixLabors.ImageSharp.Formats.Webp.WebpEncoder { Quality = 80 });
+                var isWebp = file.ContentType == "image/webp" ||
+                             file.FileName.EndsWith(".webp", StringComparison.OrdinalIgnoreCase);
+                outputTempPath = isWebp
+                    ? inputTempPath
+                    : Path.Combine(tempRoot, $"{Guid.NewGuid():N}.webp");
+
+                var processingResult = await _imageProcessingQueue.EnqueueAsync(
+                    inputTempPath,
+                    outputTempPath,
+                    isWebp,
+                    MaxAvatarDimension,
+                    HttpContext.RequestAborted);
+                if (processingResult.IsBusy)
+                    return StatusCode(StatusCodes.Status429TooManyRequests, processingResult.Error);
+                if (!processingResult.Succeeded)
+                {
+                    await CleanupUploadedFilesAsync(client, uploadedUrls, user.Id);
+                    return BadRequest(processingResult.Error ?? "Не удалось обработать изображение");
                 }
-                
-                ms.Position = 0;
 
                 using var content = new MultipartFormDataContent();
-                using var streamContent = new StreamContent(ms);
+                await using var output = System.IO.File.OpenRead(outputTempPath);
+                using var streamContent = new StreamContent(output);
                 content.Add(streamContent, "file", fileName);
 
                 var uploadUrl = $"/api/storage/upload?folder=avatars&subfolder={user.Id}&preserveFileName=true";
-                var response = await client.PostAsync(uploadUrl, content);
+                uploadedUrls.Add($"/avatars/{user.Id}/{fileName}");
+                using var uploadRequest = new HttpRequestMessage(HttpMethod.Post, uploadUrl)
+                {
+                    Content = content
+                };
+                uploadRequest.Headers.Add("X-Storage-Owner-Id", user.Id);
+                var response = await client.SendAsync(uploadRequest, HttpContext.RequestAborted);
+                response.EnsureSuccessStatusCode();
 
                 if (response.IsSuccessStatusCode)
                 {
@@ -567,11 +593,21 @@ public class ProfileController : ControllerBase
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Failed to upload avatar to StorageService: {ex}");
+                await CleanupUploadedFilesAsync(client, uploadedUrls, user.Id);
+                _logger.LogWarning(ex, "Failed to upload avatar to StorageService.");
+                return Problem("Не удалось загрузить файл в микросервис хранения.");
+            }
+            finally
+            {
+                if (!string.IsNullOrWhiteSpace(outputTempPath) &&
+                    !string.Equals(outputTempPath, inputTempPath, StringComparison.OrdinalIgnoreCase))
+                    DeleteTemporaryUpload(outputTempPath);
+                DeleteTemporaryUpload(inputTempPath);
             }
 
             if (string.IsNullOrWhiteSpace(url))
             {
+                await CleanupUploadedFilesAsync(client, uploadedUrls, user.Id);
                 return BadRequest("Не удалось загрузить файл в микросервис хранилища.");
             }
 
@@ -586,7 +622,42 @@ public class ProfileController : ControllerBase
             createdEntities.Add(avatar);
         }
 
-        await _db.SaveChangesAsync(); // здесь появятся Id
+        Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction? transaction = null;
+        try
+        {
+            transaction = await _db.Database.BeginTransactionAsync();
+            await _db.SaveChangesAsync(); // здесь появятся Id
+            await transaction.CommitAsync();
+        }
+        catch (Exception ex)
+        {
+            var databaseRollbackConfirmed = transaction is null;
+            if (transaction is not null)
+            {
+                try
+                {
+                    await transaction.RollbackAsync();
+                    databaseRollbackConfirmed = true;
+                }
+                catch (Exception rollbackException)
+                {
+                    _logger.LogWarning(
+                        rollbackException,
+                        "Could not confirm avatar metadata rollback; retaining uploaded files.");
+                }
+            }
+
+            if (databaseRollbackConfirmed)
+            await CleanupUploadedFilesAsync(client, uploadedUrls, user.Id);
+
+            _logger.LogError(ex, "Failed to save avatar metadata after Storage upload.");
+            return Problem("Не удалось сохранить данные аватаров.");
+        }
+        finally
+        {
+            if (transaction is not null)
+                await transaction.DisposeAsync();
+        }
 
         // ✅ Если makePrimary=true — сделаем главным последний загруженный в этом запросе
         if (makePrimary && createdEntities.Count > 0)
@@ -613,6 +684,29 @@ public class ProfileController : ControllerBase
             avatarUrl = user.AvatarUrl, // главный (если makePrimary=true — обновится)
             uploaded = createdEntities.Select(a => new { a.Id, a.Url, a.IsPrimary, a.FocalPointX, a.FocalPointY }).ToList()
         });
+    }
+
+    private static async Task CleanupUploadedFilesAsync(
+        HttpClient client,
+        IEnumerable<string> urls,
+        string ownerId)
+    {
+        foreach (var url in urls.Distinct(StringComparer.Ordinal))
+        {
+            try
+            {
+                using var request = new HttpRequestMessage(
+                    HttpMethod.Delete,
+                    $"/api/storage/delete?path={Uri.EscapeDataString(url)}");
+                request.Headers.Add("X-Storage-Owner-Id", ownerId);
+                using var response = await client.SendAsync(request);
+                _ = response.IsSuccessStatusCode;
+            }
+            catch
+            {
+                // Cleanup is best effort; the storage reconciler can retry later.
+            }
+        }
     }
 
     [HttpGet("{userId}/avatars")]
@@ -717,7 +811,12 @@ public class ProfileController : ControllerBase
         var client = _httpClientFactory.CreateClient("StorageService");
         try
         {
-            await client.DeleteAsync($"/api/storage/delete?path={Uri.EscapeDataString(avatar.Url)}");
+            using var request = new HttpRequestMessage(
+                HttpMethod.Delete,
+                $"/api/storage/delete?path={Uri.EscapeDataString(avatar.Url)}");
+            request.Headers.Add("X-Storage-Owner-Id", user.Id);
+            using var response = await client.SendAsync(request, HttpContext.RequestAborted);
+            response.EnsureSuccessStatusCode();
         }
         catch { /* best effort */ }
 
@@ -813,6 +912,21 @@ public class ProfileController : ControllerBase
 
         error = string.Empty;
         return true;
+    }
+
+    private void DeleteTemporaryUpload(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path))
+            return;
+
+        try
+        {
+            System.IO.File.Delete(path);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Failed to remove temporary avatar upload.");
+        }
     }
 
     private static bool HasValidImageSignature(IFormFile file, string extension)

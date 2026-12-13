@@ -1,6 +1,7 @@
 import React, {useEffect, useLayoutEffect, useRef, useState} from 'react';
 import Footer from '../../components/Footer';
 import 'bootstrap-icons/font/bootstrap-icons.css';
+import './Feed.css';
 import { primeFeedData, getMatchSessionId, setMatchSessionId, clearFeedPrefetch, recordLocalViewedCandidate, removeLocalViewedCandidates, getFeedRuntimeSnapshot, setFeedRuntimeSnapshot } from '../../utils/feedPrefetch';
 import { useNavigate } from 'react-router-dom';
 import { resolveAvatarThumbUrl, withAvatarFallback } from '../../utils/avatar';
@@ -1498,7 +1499,7 @@ export default function Feed(){
          {/* Top Image Section - U-shape */}
          <div className="feed-page__card-photo-wrap relative flex justify-center">
               <div className="feed-page__card-photo overflow-hidden relative">
-                  <img src={resolveAvatarThumbUrl(c.avatarUrl, 768, 'cover')} onError={withAvatarFallback()} style={{ objectPosition: '50% 22%' }} className="w-full h-full object-cover" alt="" />
+                  <img src={resolveAvatarThumbUrl(c.avatarUrl, 768, 'cover')} onError={withAvatarFallback()} className="w-full h-full object-cover" alt="" />
               </div>
          </div>
          
@@ -1514,8 +1515,9 @@ export default function Feed(){
              {/* Centered tags area between meta and bottom block */}
              <div className="feed-page__card-tags-shell">
                  <div 
-                   className="feed-page__card-tags flex flex-wrap w-full"
-                   style={{ display: resolvedLayout['--feed-visible-tag-rows'] === 0 ? 'none' : 'flex' }}
+                   className={`feed-page__card-tags flex flex-wrap w-full ${
+                     resolvedLayout['--feed-visible-tag-rows'] === 0 ? 'is-empty' : ''
+                   }`}
                  >
                      {(getTags(c) || []).slice(0, visibleTagCount).map((t, i) => (
                          <span key={i}>{t}</span>
@@ -1547,7 +1549,7 @@ export default function Feed(){
                      title="Профиль"
                  >
                      <svg className="feed-page__card-icon feed-page__card-icon--profile" viewBox="0 0 42 42" fill="none" xmlns="http://www.w3.org/2000/svg">
-                         <path d="M20.5283 25.1221C28.8341 25.1221 33.6456 27.6065 36.3779 30.3389C39.1444 33.1056 39.8828 36.2253 39.8828 37.6348C39.8828 38.2846 39.7243 38.6943 39.5459 38.9619C39.3627 39.2368 39.1096 39.4349 38.8213 39.5791C38.5282 39.7256 38.2205 39.805 37.9766 39.8457C37.8574 39.8656 37.7606 39.8744 37.6982 39.8789C37.6673 39.8811 37.645 39.8824 37.6338 39.8828H3.42188C3.41061 39.8824 3.38829 39.8811 3.35742 39.8789C3.29512 39.8744 3.19871 39.8655 3.08008 39.8457C2.83616 39.805 2.52845 39.7256 2.23535 39.5791C1.94684 39.4348 1.69406 39.2369 1.51074 38.9619C1.33232 38.6943 1.17285 38.2848 1.17285 37.6348C1.17285 36.2253 1.91198 33.1056 4.67871 30.3389C7.4111 27.6065 12.2223 25.1221 20.5283 25.1221ZM20.5283 1.17285C22.9393 1.17292 25.2512 2.13114 26.9561 3.83594C28.6609 5.54075 29.619 7.85272 29.6191 10.2637C29.6191 12.6748 28.6609 14.9875 26.9561 16.6924C25.2512 18.3971 22.9392 19.3554 20.5283 19.3555C18.1172 19.3555 15.8045 18.3973 14.0996 16.6924C12.3947 14.9875 11.4375 12.6747 11.4375 10.2637C11.4376 7.8528 12.3949 5.54073 14.0996 3.83594C15.8045 2.13105 18.1172 1.17285 20.5283 1.17285Z" stroke="#FF6B35" strokeWidth="2.34606"/>
+                         <path d="M20.5283 25.1221C28.8341 25.1221 33.6456 27.6065 36.3779 30.3389C39.1444 33.1056 39.8828 36.2253 39.8828 37.6348C39.8828 38.2846 39.7243 38.6943 39.5459 38.9619C39.3627 39.2368 39.1096 39.4349 38.8213 39.5791C38.5282 39.7256 38.2205 39.805 37.9766 39.8457C37.8574 39.8656 37.7606 39.8744 37.6982 39.8789C37.6673 39.8811 37.645 39.8824 37.6338 39.8828H3.42188C3.41061 39.8824 3.38829 39.8811 3.35742 39.8789C3.29512 39.8744 3.19871 39.8655 3.08008 39.8457C2.83616 39.805 2.52845 39.7256 2.23535 39.5791C1.94684 39.4348 1.69406 39.2369 1.51074 38.9619C1.33232 38.6943 1.17285 38.2848 1.17285 37.6348C1.17285 36.2253 1.91198 33.1056 4.67871 30.3389C7.4111 27.6065 12.2223 25.1221 20.5283 25.1221ZM20.5283 1.17285C22.9393 1.17292 25.2512 2.13114 26.9561 3.83594C28.6609 5.54075 29.619 7.85272 29.6191 10.2637C29.6191 12.6748 28.6609 14.9875 26.9561 16.6924C25.2512 18.3971 22.9392 19.3554 20.5283 19.3555C18.1172 19.3555 15.8045 18.3973 14.0996 16.6924C12.3947 14.9875 11.4375 12.6747 11.4375 10.2637C11.4376 7.8528 12.3949 5.54073 14.0996 3.83594C15.8045 2.13105 18.1172 1.17285 20.5283 1.17285Z" stroke="currentColor" strokeWidth="2.34606"/>
                      </svg>
 
                  </button>
@@ -1571,9 +1573,9 @@ export default function Feed(){
                          <path
                            className={`feed-page__like-fill ${likedSet.has(c.id) || c.isLikedByMe ? 'is-filled' : ''}`}
                            d="M22.0508 4.43262C16.3137 -1.21216 6.12312 0.875587 2.49316 7.66113C0.724758 10.9669 0.464632 15.5244 3.3877 21.0449C6.2729 26.4938 12.2556 32.8491 22.874 39.6631C33.4923 32.8498 39.4752 26.4946 42.3604 21.0459C45.2833 15.5256 45.0233 10.968 43.2549 7.66211C39.6248 0.87598 29.4333 -1.21245 23.6963 4.43262L22.874 5.24219L22.0508 4.43262Z"
-                           fill="#FF6B35"
+                           fill="currentColor"
                          />
-                         <path d="M22.0508 4.43262C16.3137 -1.21216 6.12312 0.875587 2.49316 7.66113C0.724758 10.9669 0.464632 15.5244 3.3877 21.0449C6.2729 26.4938 12.2556 32.8491 22.874 39.6631C33.4923 32.8498 39.4752 26.4946 42.3604 21.0459C45.2833 15.5256 45.0233 10.968 43.2549 7.66211C39.6248 0.87598 29.4333 -1.21245 23.6963 4.43262L22.874 5.24219L22.0508 4.43262Z" fill="none" stroke="#FF6B35" strokeWidth="2.34606"/>
+                         <path d="M22.0508 4.43262C16.3137 -1.21216 6.12312 0.875587 2.49316 7.66113C0.724758 10.9669 0.464632 15.5244 3.3877 21.0449C6.2729 26.4938 12.2556 32.8491 22.874 39.6631C33.4923 32.8498 39.4752 26.4946 42.3604 21.0459C45.2833 15.5256 45.0233 10.968 43.2549 7.66211C39.6248 0.87598 29.4333 -1.21245 23.6963 4.43262L22.874 5.24219L22.0508 4.43262Z" fill="none" stroke="currentColor" strokeWidth="2.34606"/>
                      </svg>
                  </button>
 
@@ -1584,8 +1586,8 @@ export default function Feed(){
                  >
                      
                          <svg className="feed-page__card-icon feed-page__card-icon--dislike" viewBox="0 0 51 42" fill="none" xmlns="http://www.w3.org/2000/svg">
-                             <path d="M25.5723 4.42773C19.9223 -1.20397 9.8805 0.87019 6.29688 7.65625C4.5494 10.9657 4.29306 15.5283 7.17969 21.0508C10.0269 26.4977 15.929 32.848 26.4004 39.6572C36.8718 32.8487 42.7739 26.4985 45.6211 21.0518C48.5077 15.5295 48.2514 10.9668 46.5039 7.65723C42.9202 0.870738 32.8784 -1.20389 27.2285 4.42773L26.4004 5.25293L25.5723 4.42773Z" stroke="#FF6B35" strokeWidth="2.34606"/>
-                             <path fillRule="evenodd" clipRule="evenodd" d="M50.7475 2.97149L2.01876 39.4707L0 36.4997L48.7287 0.000457764L50.7475 2.97149Z" fill="#FF6B35"/>
+                             <path d="M25.5723 4.42773C19.9223 -1.20397 9.8805 0.87019 6.29688 7.65625C4.5494 10.9657 4.29306 15.5283 7.17969 21.0508C10.0269 26.4977 15.929 32.848 26.4004 39.6572C36.8718 32.8487 42.7739 26.4985 45.6211 21.0518C48.5077 15.5295 48.2514 10.9668 46.5039 7.65723C42.9202 0.870738 32.8784 -1.20389 27.2285 4.42773L26.4004 5.25293L25.5723 4.42773Z" stroke="currentColor" strokeWidth="2.34606"/>
+                             <path fillRule="evenodd" clipRule="evenodd" d="M50.7475 2.97149L2.01876 39.4707L0 36.4997L48.7287 0.000457764L50.7475 2.97149Z" fill="currentColor"/>
                          </svg>
                  </button>
                  </div>

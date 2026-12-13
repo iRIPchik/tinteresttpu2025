@@ -5,6 +5,10 @@ import ProfileTagsCollapse from '../../components/ProfileTagsCollapse/ProfileTag
 import { resolveAvatarUrl, withAvatarFallback } from '../../utils/avatar';
 import { API_BASE } from '../../config';
 import useOnboardingGuard from '../../hooks/useOnboardingGuard';
+import useLightbox from '../../hooks/useLightbox';
+import Lightbox from '../../components/Lightbox/Lightbox';
+import '../../components/ProfileInteractions.css';
+import '../Profile/Profile.css';
 
 export default function UserProfile() {
   const { userId } = useParams();
@@ -21,41 +25,13 @@ export default function UserProfile() {
   const [isDescriptionOverflowing, setIsDescriptionOverflowing] = useState(false);
   const descriptionRef = useRef(null);
 
-  const [lightbox, setLightbox] = useState({
-    isOpen: false,
-    images: [],
-    currentIndex: 0
-  });
-
-  const openLightbox = (images, index = 0) => {
-    setLightbox({
-      isOpen: true,
-      images: images || [],
-      currentIndex: index
-    });
-  };
-
-  const closeLightbox = () => {
-    setLightbox({
-      isOpen: false,
-      images: [],
-      currentIndex: 0
-    });
-  };
-
-  const nextLightboxImage = () => {
-    setLightbox(prev => ({
-      ...prev,
-      currentIndex: (prev.currentIndex + 1) % prev.images.length
-    }));
-  };
-
-  const prevLightboxImage = () => {
-    setLightbox(prev => ({
-      ...prev,
-      currentIndex: (prev.currentIndex - 1 + prev.images.length) % prev.images.length
-    }));
-  };
+  const {
+    lightbox,
+    openLightbox,
+    closeLightbox,
+    nextLightboxImage,
+    prevLightboxImage,
+  } = useLightbox();
 
   useEffect(() => {
     let isActive = true;
@@ -249,7 +225,7 @@ export default function UserProfile() {
 
         <section className="profile-layout user-profile-layout" aria-label="Профиль пользователя">
           <aside className={`profile-card user-profile-card ${hasPhotosSection ? 'user-profile-card--with-photos' : 'user-profile-card--compact'}`}>
-            <div className="profile-card__avatar-wrap" onClick={() => openLightbox([resolveAvatarUrl(avatarUrl)], 0)} style={{cursor: 'pointer'}}>
+            <div className="profile-card__avatar-wrap is-clickable" onClick={() => openLightbox([resolveAvatarUrl(avatarUrl)], 0)}>
               <img 
                 src={resolveAvatarUrl(avatarUrl)} 
                 alt={fullName} 
@@ -291,12 +267,11 @@ export default function UserProfile() {
 
             <section className="profile-details__section">
               <h2>Описание</h2>
-              <div 
-                className={`profile-details__about ${isDescriptionOverflowing ? 'is-overflowing' : ''} ${isDescriptionExpanded ? 'is-expanded' : ''}`}
+              <div
                 onClick={() => {
                   setIsDescriptionExpanded(!isDescriptionExpanded);
                 }}
-                style={{ cursor: isDescriptionOverflowing ? 'pointer' : 'default', position: 'relative' }}
+                className={`profile-details__about ${isDescriptionOverflowing ? 'is-overflowing is-clickable' : ''} ${isDescriptionExpanded ? 'is-expanded' : ''}`}
               >
                 <p 
                   ref={descriptionRef}
@@ -340,11 +315,10 @@ export default function UserProfile() {
                         {content}
                       </button>
                     ) : (
-                      <div 
-                        className="profile-photos__item" 
+                      <div
+                        className="profile-photos__item is-clickable"
                         key={`${photo}-${index}`}
                         onClick={() => openLightbox(userPhotos, index)}
-                        style={{cursor: 'pointer'}}
                       >
                         {content}
                       </div>
@@ -357,36 +331,14 @@ export default function UserProfile() {
         </section>
       </main>
       
-      {/* Lightbox Pop-up Viewer */}
-      {lightbox.isOpen && (
-        <div className="lightbox-overlay" onClick={closeLightbox}>
-          <button className="lightbox-close" onClick={closeLightbox}>
-            <i className="bi bi-x"></i>
-          </button>
-          {lightbox.images.length > 1 && (
-            <>
-              <button 
-                className="lightbox-arrow arrow-left" 
-                onClick={(e) => { e.stopPropagation(); prevLightboxImage(); }}
-              >
-                <i className="bi bi-chevron-left"></i>
-              </button>
-              <button 
-                className="lightbox-arrow arrow-right" 
-                onClick={(e) => { e.stopPropagation(); nextLightboxImage(); }}
-              >
-                <i className="bi bi-chevron-right"></i>
-              </button>
-            </>
-          )}
-          <img 
-            src={lightbox.images[lightbox.currentIndex]} 
-            alt="fullscreen preview" 
-            className="lightbox-image" 
-            onClick={(e) => e.stopPropagation()} 
-          />
-        </div>
-      )}
+      <Lightbox
+        isOpen={lightbox.isOpen}
+        images={lightbox.images}
+        currentIndex={lightbox.currentIndex}
+        onClose={closeLightbox}
+        onPrevious={prevLightboxImage}
+        onNext={nextLightboxImage}
+      />
 
       <Footer />
     </div>

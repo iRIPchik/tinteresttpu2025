@@ -1,0 +1,483 @@
+/* ==========================================
+   Chat Media Attachment and File Upload Styles
+   ========================================== */
+
+/* Drag & Drop Overlays */
+.chats-drag-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: var(--chat-attachment-overlay);
+  border: calc(var(--search-mobile-scale-width) * 3 / 360) dashed var(--chat-attachment-accent);
+  border-radius: calc(var(--search-mobile-scale-width) * 12 / 360);
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--search-mobile-scale-width) * 16 / 360);
+  backdrop-filter: blur(4px);
+  pointer-events: none;
+  animation: fadeIn 0.2s ease-out;
+}
+
+.chats-drag-overlay i {
+  font-size: calc(var(--search-mobile-scale-width) * 48 / 360);
+  color: var(--chat-attachment-accent);
+  animation: bounce 1s infinite alternate;
+}
+
+.chats-drag-overlay span {
+  font-family: var(--font-family-base);
+  font-size: calc(var(--search-mobile-scale-width) * 18 / 360);
+  font-weight: var(--font-weight-medium);
+  color: var(--chat-main-header-name);
+}
+
+/* Selected File Previews Above Input Bar */
+.chat-previews-container {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: calc(var(--search-mobile-scale-width) * 5 / 360) !important;
+  background-color: transparent !important;
+  border: none !important;
+  padding: 0 !important; /* parent already has 33px padding, so left:0 aligns perfectly with input bar */
+  margin: 0 !important;
+  position: absolute;
+  bottom: calc(100% + calc(var(--search-mobile-scale-width) * 5 / 360)) !important;
+  left: 0;
+  z-index: 10;
+  max-width: 100%;
+  width: 100%;
+  max-height: calc(var(--search-scale-width) * 125 / 1920);
+  overflow: visible !important; /* Prevent clipping of cross and rounded corners */
+  box-sizing: border-box;
+  animation: slideUp 0.25s cubic-bezier(0.1, 0.8, 0.25, 1);
+  box-shadow: none !important;
+}
+
+.chat-preview-item {
+  width: calc(var(--search-scale-width) * 56 / 1920) !important;
+  height: calc(var(--search-scale-width) * 56 / 1920) !important;
+  aspect-ratio: 1 / 1 !important;
+  position: relative;
+  flex-shrink: 0 !important;
+  border-radius: calc(var(--search-scale-width) * 8 / 1920) !important;
+  overflow: visible;
+  border: none !important;
+}
+
+.chat-preview-image {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  display: block !important;
+  border-radius: calc(var(--search-scale-width) * 8 / 1920) !important;
+}
+
+.chat-preview-uploading-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: var(--chat-upload-overlay);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: calc(var(--search-scale-width) * 8 / 1920) !important;
+}
+
+.progress-ring--chat-upload {
+  width: 50%;
+  height: 50%;
+}
+
+.progress-ring__circle {
+  stroke-dasharray: 75;
+  stroke-dashoffset: 75;
+  animation: fillCircle 5s ease-out forwards;
+  transform: rotate(-90deg);
+  transform-origin: 50% 50%;
+}
+
+@keyframes fillCircle {
+  from { stroke-dashoffset: 75; }
+  to { stroke-dashoffset: 5; }
+}
+
+.chat-preview-remove {
+  position: absolute;
+  top: calc(var(--search-mobile-scale-width) * -7 / 360) !important;
+  right: calc(var(--search-mobile-scale-width) * -7 / 360) !important;
+  width: calc(var(--search-mobile-scale-width) * 15 / 360) !important;
+  height: calc(var(--search-mobile-scale-width) * 15 / 360) !important;
+  border-radius: 50%;
+  background-color: var(--chat-preview-remove-bg);
+  color: var(--theme-light-surface);
+  border: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: calc(var(--search-mobile-scale-width) * 10 / 360);
+  transition: transform 0.15s ease, background-color 0.15s ease;
+  z-index: 15;
+}
+
+.chat-preview-remove i {
+  line-height: 1 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  font-size: calc(var(--search-mobile-scale-width) * 8 / 360) !important;
+}
+
+.chat-preview-remove:hover {
+  background-color: var(--chat-attachment-remove-bg);
+  transform: scale(1.15);
+}
+
+@media (min-width: 48rem) {
+  .chat-previews-container {
+    gap: calc(var(--search-scale-width) * 10 / 1920) !important;
+    bottom: calc(100% + calc(var(--search-scale-width) * 10 / 1920)) !important;
+  }
+  .chat-preview-remove {
+    top: calc(var(--search-scale-width) * -10 / 1920) !important;
+    right: calc(var(--search-scale-width) * -10 / 1920) !important;
+    width: calc(var(--search-scale-width) * 20 / 1920) !important;
+    height: calc(var(--search-scale-width) * 20 / 1920) !important;
+  }
+  .chat-preview-remove i {
+    font-size: calc(var(--search-scale-width) * 12 / 1920) !important;
+  }
+}
+
+/* Search Highlights */
+.chats-bubble-wrapper.search-match-current .chats-bubble,
+.chats-bubble-wrapper.search-match-current .message-media-container {
+  outline: 3px solid var(--theme-light-surface) !important;
+  outline-offset: 2px !important;
+}
+
+.chats-bubble-wrapper.search-match-other .chats-bubble,
+.chats-bubble-wrapper.search-match-other .message-media-container {
+  outline: 3px solid var(--chat-search-match-outline) !important;
+  outline-offset: 2px !important;
+}
+
+/* Message Media Display Components */
+.message-media-container {
+  max-width: calc(var(--search-scale-width) * 405 / 1920) !important; /* Exactly 45% of 900px */
+  max-height: calc(var(--search-scale-width) * 370 / 1920) !important;
+  border-radius: calc(var(--search-scale-width) * 10 / 1920) !important;
+  overflow: hidden !important;
+  position: relative !important;
+  cursor: pointer !important;
+  display: flex !important;
+  flex-direction: column !important;
+  margin: calc(var(--search-mobile-scale-width) * 2 / 360) 0 !important;
+  box-shadow: 0 1px 2px var(--chat-media-shadow-color) !important;
+  background-color: var(--chat-media-divider) !important;
+}
+
+.message-media-single {
+  width: 100% !important;
+  height: 100% !important;
+  max-height: calc(var(--search-scale-width) * 370 / 1920) !important;
+  object-fit: cover !important;
+  display: block !important;
+}
+
+/* Merged Card Display for Photo + Text */
+.chats-attachment-group {
+  display: flex;
+  flex-direction: column;
+  width: max-content;
+  max-width: calc(var(--search-scale-width) * 405 / 1920);
+  margin: calc(var(--search-mobile-scale-width) * 2 / 360) 0;
+}
+
+.chats-attachment-group.is-outgoing {
+  align-items: flex-end;
+}
+
+.chats-attachment-group.is-incoming {
+  align-items: flex-start;
+}
+
+.chats-attachment-group .message-media-container.has-text {
+  border-bottom-left-radius: 0 !important;
+  border-bottom-right-radius: 0 !important;
+  margin-bottom: 0 !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+.chats-attachment-group .chats-bubble.attached-text-bubble {
+  border-top-left-radius: 0 !important;
+  border-top-right-radius: 0 !important;
+  margin-top: 0 !important;
+  width: 0 !important;
+  min-width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+/* Sliding Shutter for Send Time info on Hover */
+.message-media-shutter {
+  position: absolute !important;
+  left: 0 !important;
+  right: 0 !important;
+  top: 0 !important;
+  bottom: 0 !important;
+  height: auto !important;
+  background: var(--chat-media-shutter-bg) !important;
+  display: flex !important;
+  align-items: flex-end !important;
+  justify-content: flex-end !important;
+  padding: 0 calc(var(--search-mobile-scale-width) * 12 / 360) calc(var(--search-mobile-scale-width) * 10 / 360) calc(var(--search-mobile-scale-width) * 12 / 360) !important;
+  transform: translateY(100%) !important;
+  transition: transform 0.25s cubic-bezier(0.1, 0.8, 0.25, 1) !important;
+  z-index: 10 !important;
+  pointer-events: none !important;
+}
+
+.message-media-container.is-textless:hover .message-media-shutter {
+  transform: translateY(0) !important;
+}
+
+.message-media-time {
+  font-family: var(--font-family-base) !important;
+  font-size: calc(var(--search-mobile-scale-width) * 11 / 360) !important;
+  font-weight: var(--font-weight-regular) !important;
+  color: var(--theme-light-surface) !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: calc(var(--search-mobile-scale-width) * 4 / 360) !important;
+}
+
+.message-media-check-icon {
+  font-size: calc(var(--search-mobile-scale-width) * 13 / 360) !important;
+  color: var(--theme-light-surface) !important;
+}
+
+/* Collage System for Multiple Photos */
+.collage-grid-2,
+.collage-grid-3,
+.collage-grid-4 {
+  display: grid !important;
+  grid-template-columns: 1fr 1fr !important;
+  width: 100% !important;
+  height: calc(var(--search-scale-width) * 270 / 1920) !important;
+  gap: 1px !important;
+}
+
+.collage-grid-3,
+.collage-grid-4 {
+  grid-template-rows: 1fr 1fr !important;
+}
+
+.collage-grid-3 .tile-main {
+  grid-row: span 2 !important;
+}
+
+.collage-tile {
+  width: 100% !important;
+  height: 100% !important;
+  position: relative !important;
+  overflow: hidden !important;
+}
+
+.collage-tile img {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  display: block !important;
+}
+
+/* Corner tiles in 2x2 grid: match parent container's border-radius */
+.collage-grid-4 .collage-tile:nth-child(1) {
+  border-top-left-radius: calc(var(--search-scale-width) * 10 / 1920) !important;
+  overflow: hidden !important;
+}
+.collage-grid-4 .collage-tile:nth-child(2) {
+  border-top-right-radius: calc(var(--search-scale-width) * 10 / 1920) !important;
+  overflow: hidden !important;
+}
+.collage-grid-4 .collage-tile:nth-child(3) {
+  border-bottom-left-radius: calc(var(--search-scale-width) * 10 / 1920) !important;
+  overflow: hidden !important;
+}
+.collage-grid-4 .collage-tile:nth-child(4) {
+  border-bottom-right-radius: calc(var(--search-scale-width) * 10 / 1920) !important;
+  overflow: hidden !important;
+}
+
+/* Blurred overlay with +N indicator */
+.message-media-blur-overlay {
+  position: absolute !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  background-color: var(--chat-media-overlay-bg) !important;
+  backdrop-filter: blur(6px) !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  color: var(--theme-light-surface) !important;
+  font-family: var(--font-family-base) !important;
+  font-size: calc(var(--search-scale-width) * 22 / 1920) !important;
+  font-weight: 600 !important;
+  user-select: none !important;
+  z-index: 5 !important;
+  border-radius: inherit !important; /* Inherit border-radius from parent collage-tile */
+}
+
+/* Caption Block Under Photo */
+.message-media-caption {
+  font-family: var(--font-family-base) !important;
+  font-size: calc(var(--search-mobile-scale-width) * 15 / 360) !important;
+  font-weight: var(--font-weight-regular) !important;
+  line-height: 1.4 !important;
+  padding: calc(var(--search-mobile-scale-width) * 10 / 360) calc(var(--search-mobile-scale-width) * 12 / 360) calc(var(--search-mobile-scale-width) * 12 / 360) calc(var(--search-mobile-scale-width) * 12 / 360) !important;
+  min-height: calc(var(--search-mobile-scale-width) * 64 / 360) !important;
+  box-sizing: border-box !important;
+  color: inherit !important;
+  border-top: calc(var(--search-mobile-scale-width) * 1 / 360) solid var(--chat-media-caption-border) !important;
+}
+
+@keyframes slideUp {
+  from {
+    transform: translateY(20px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes bounce {
+  from { transform: translateY(0); }
+  to { transform: translateY(-8px); }
+}
+
+/* =========================================================================
+   MOBILE OVERRIDES FOR MESSAGE MEDIA
+   (Placed here to correctly override base styles defined above)
+   ========================================================================= */
+@media (max-width: 47.9375rem) {
+  .message-media-container {
+    max-width: calc(var(--search-mobile-scale-width) * 150 / 360) !important;
+    max-height: calc(var(--search-mobile-scale-width) * 150 / 360) !important;
+    width: auto !important;
+    height: auto !important;
+    margin: 0 !important;
+    border-radius: calc(var(--search-mobile-scale-width) * 5 / 360) !important;
+    -webkit-mask-image: -webkit-radial-gradient(white, black) !important;
+    mask-image: radial-gradient(white, black) !important;
+  }
+  .message-media-single {
+    max-height: calc(var(--search-mobile-scale-width) * 150 / 360) !important;
+    width: 100% !important;
+    height: 100% !important;
+  }
+  .message-media-shutter {
+    transform: translateY(0) !important;
+  }
+  .message-media-time {
+    font-size: calc(var(--search-mobile-scale-width) * 7 / 360) !important;
+    line-height: calc(var(--search-mobile-scale-width) * 7 / 360) !important;
+    gap: calc(var(--search-mobile-scale-width) * 2.7 / 360) !important;
+  }
+  .message-media-check-icon {
+    font-size: calc(var(--search-mobile-scale-width) * 7 / 360) !important;
+    height: calc(var(--search-mobile-scale-width) * 7 / 360) !important;
+  }
+  .chats-attachment-group {
+    max-width: calc(var(--search-mobile-scale-width) * 150 / 360) !important;
+    width: max-content !important;
+    margin: 0 !important;
+  }
+  .collage-grid-2, .collage-grid-3, .collage-grid-4 {
+    height: calc(var(--search-mobile-scale-width) * 150 / 360) !important;
+    gap: calc(var(--search-mobile-scale-width) * 1 / 360) !important;
+  }
+  .collage-grid-4 .collage-tile:nth-child(1) { border-top-left-radius: calc(var(--search-mobile-scale-width) * 5 / 360) !important; }
+  .collage-grid-4 .collage-tile:nth-child(2) { border-top-right-radius: calc(var(--search-mobile-scale-width) * 5 / 360) !important; }
+  .collage-grid-4 .collage-tile:nth-child(3) { border-bottom-left-radius: calc(var(--search-mobile-scale-width) * 5 / 360) !important; }
+  .collage-grid-4 .collage-tile:nth-child(4) { border-bottom-right-radius: calc(var(--search-mobile-scale-width) * 5 / 360) !important; }
+  
+  .collage-grid-2 .collage-tile:nth-child(1) { border-top-left-radius: calc(var(--search-mobile-scale-width) * 5 / 360) !important; border-bottom-left-radius: calc(var(--search-mobile-scale-width) * 5 / 360) !important; }
+  .collage-grid-2 .collage-tile:nth-child(2) { border-top-right-radius: calc(var(--search-mobile-scale-width) * 5 / 360) !important; border-bottom-right-radius: calc(var(--search-mobile-scale-width) * 5 / 360) !important; }
+  
+  .collage-grid-3 .collage-tile:nth-child(1) { border-top-left-radius: calc(var(--search-mobile-scale-width) * 5 / 360) !important; border-bottom-left-radius: calc(var(--search-mobile-scale-width) * 5 / 360) !important; }
+  .collage-grid-3 .collage-tile:nth-child(2) { border-top-right-radius: calc(var(--search-mobile-scale-width) * 5 / 360) !important; }
+  .collage-grid-3 .collage-tile:nth-child(3) { border-bottom-right-radius: calc(var(--search-mobile-scale-width) * 5 / 360) !important; }
+  
+  .message-media-blur-overlay {
+    font-size: calc(var(--search-mobile-scale-width) * 16 / 360) !important;
+    border-radius: 0 0 calc(var(--search-mobile-scale-width) * 5 / 360) 0 !important;
+  }
+  
+  .chats-message-avatar-container {
+    display: block !important;
+    margin-top: 0 !important;
+  }
+  
+  .chats-scroll-to-bottom {
+    top: auto !important;
+    bottom: 100% !important;
+    margin-bottom: calc(var(--search-mobile-scale-width) * 10 / 360) !important;
+    right: calc(var(--search-mobile-scale-width) * 15 / 360) !important;
+    width: calc(var(--search-mobile-scale-width) * 24 / 360) !important;
+    height: calc(var(--search-mobile-scale-width) * 24 / 360) !important;
+  }
+  .chats-scroll-to-bottom i {
+    font-size: calc(var(--search-mobile-scale-width) * 12 / 360) !important;
+  }
+  
+  .chat-previews-container {
+    background-color: transparent !important;
+    border-radius: 0 !important;
+    padding: 0 calc(var(--search-mobile-scale-width) * 15 / 360) !important;
+    margin: 0 !important;
+    width: 100% !important;
+    left: 0 !important;
+    bottom: calc(100% + calc(var(--search-mobile-scale-width) * 8 / 360)) !important;
+    gap: calc(var(--search-mobile-scale-width) * 8 / 360) !important;
+    box-shadow: none !important;
+    overflow: visible !important;
+    max-height: none !important;
+  }
+  
+  .chats-input-wrapper {
+    padding: 0 calc(var(--search-mobile-scale-width) * 10 / 360) !important;
+  }
+  .chat-preview-item {
+    width: calc(var(--search-mobile-scale-width) * 35 / 360) !important;
+    height: calc(var(--search-mobile-scale-width) * 35 / 360) !important;
+    border-radius: calc(var(--search-mobile-scale-width) * 6 / 360) !important;
+  }
+  .chat-preview-remove {
+    width: calc(var(--search-mobile-scale-width) * 14 / 360) !important;
+    height: calc(var(--search-mobile-scale-width) * 14 / 360) !important;
+    font-size: calc(var(--search-mobile-scale-width) * 10 / 360) !important;
+    top: calc(var(--search-mobile-scale-width) * -7 / 360) !important;
+    right: calc(var(--search-mobile-scale-width) * -7 / 360) !important;
+  }
+  
+}
+

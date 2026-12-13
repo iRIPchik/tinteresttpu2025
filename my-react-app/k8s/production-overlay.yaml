@@ -1,0 +1,216 @@
+# Production-only overlay reference.
+# This file is intentionally separate from backend.yaml used by the showcase.
+#
+# Before applying:
+# 1. set image names/tags with `kustomize edit set image`;
+# 2. provide REDIS_CONFIGURATION and per-service connection-string secrets;
+# 3. run migration Jobs once;
+# 4. validate shared storage/object storage before scaling replicas.
+#
+# The overlay keeps APPLY_MIGRATIONS=false on web replicas and enables
+# health probes, resource budgets, Redis-backed state, fail-closed block
+# checks, Storage internal auth and Messenger notification outbox.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api
+  namespace: tinterest
+spec:
+  replicas: 2
+  template:
+    spec:
+      containers:
+        - name: api
+          env:
+            - name: APPLY_MIGRATIONS
+              value: "false"
+            - name: Redis__Configuration
+              valueFrom:
+                secretKeyRef:
+                  name: app-secret
+                  key: REDIS_CONFIGURATION
+            - name: Security__FailClosedBlockCheck
+              value: "true"
+            - name: Security__RequireInternalStorageAuth
+              value: "true"
+            - name: Security__RequireStorageOwnerAuthorization
+              value: "true"
+            - name: Retention__PersistentStorageCleanupEnabled
+              value: "true"
+            - name: Retention__PersistentStorageCleanupIntervalMinutes
+              value: "60"
+            - name: Retention__PersistentStorageOrphanGraceHours
+              value: "24"
+            - name: Retention__PersistentStorageCleanupMaxEntriesPerRun
+              value: "10000"
+            - name: Retention__PersistentStorageCleanupMaxFilesPerRun
+              value: "1000"
+            - name: Retention__PersistentStorageCleanupBatchSize
+              value: "100"
+            - name: Uploads__AvatarProcessingQueueCapacity
+              value: "4"
+            - name: Uploads__AvatarProcessingWorkers
+              value: "2"
+            - name: Uploads__AvatarProcessingQueueWaitSeconds
+              value: "10"
+            - name: Uploads__MaxAvatarRequestBytes
+              value: "52428800"
+          resources:
+            requests: { cpu: 250m, memory: 256Mi }
+            limits: { cpu: "1", memory: 768Mi }
+          startupProbe:
+            httpGet: { path: /health/live, port: 7031 }
+            failureThreshold: 30
+            periodSeconds: 5
+          readinessProbe:
+            httpGet: { path: /health/ready, port: 7031 }
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /health/live, port: 7031 }
+            periodSeconds: 20
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: messenger
+  namespace: tinterest
+spec:
+  replicas: 2
+  template:
+    spec:
+      containers:
+        - name: messenger
+          env:
+            - name: APPLY_MIGRATIONS
+              value: "false"
+            - name: NotificationOutbox__Enabled
+              value: "true"
+            - name: Redis__Configuration
+              valueFrom:
+                secretKeyRef:
+                  name: app-secret
+                  key: REDIS_CONFIGURATION
+            - name: StorageService__InternalApiKey
+              valueFrom:
+                secretKeyRef:
+                  name: app-secret
+                  key: MESSENGER_STORAGE_API_KEY
+            - name: Retention__PersistentStorageCleanupEnabled
+              value: "true"
+            - name: Retention__PersistentStorageCleanupIntervalMinutes
+              value: "60"
+            - name: Retention__PersistentStorageOrphanGraceHours
+              value: "24"
+            - name: Retention__PersistentStorageCleanupMaxEntriesPerRun
+              value: "10000"
+            - name: Retention__PersistentStorageCleanupMaxFilesPerRun
+              value: "1000"
+            - name: Retention__PersistentStorageCleanupBatchSize
+              value: "100"
+          resources:
+            requests: { cpu: 200m, memory: 256Mi }
+            limits: { cpu: "1", memory: 768Mi }
+          startupProbe:
+            httpGet: { path: /health/live, port: 7032 }
+            failureThreshold: 30
+            periodSeconds: 5
+          readinessProbe:
+            httpGet: { path: /health/ready, port: 7032 }
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /health/live, port: 7032 }
+            periodSeconds: 20
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: messenger
+  namespace: tinterest
+spec:
+  sessionAffinity: ClientIP
+  sessionAffinityConfig:
+    clientIP:
+      timeoutSeconds: 10800
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: storageservice
+  namespace: tinterest
+spec:
+  template:
+    spec:
+      containers:
+        - name: storageservice
+          env:
+            - name: Security__RequireInternalStorageAuth
+              value: "true"
+            - name: Security__RequireStorageOwnerAuthorization
+              value: "true"
+            - name: InternalAuth__ApiKey
+              valueFrom:
+                secretKeyRef:
+                  name: app-secret
+                  key: INTERNAL_API_KEY
+            - name: InternalAuth__MessengerStorageApiKey
+              valueFrom:
+                secretKeyRef:
+                  name: app-secret
+                  key: MESSENGER_STORAGE_API_KEY
+          resources:
+            requests: { cpu: 100m, memory: 128Mi }
+            limits: { cpu: "500m", memory: 512Mi }
+          startupProbe:
+            httpGet: { path: /health/live, port: 7034 }
+            failureThreshold: 30
+            periodSeconds: 5
+          readinessProbe:
+            httpGet: { path: /health/ready, port: 7034 }
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /health/live, port: 7034 }
+            periodSeconds: 20
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: notificationservice
+  namespace: tinterest
+spec:
+  replicas: 2
+  template:
+    spec:
+      containers:
+        - name: notificationservice
+          env:
+            - name: APPLY_MIGRATIONS
+              value: "false"
+            - name: Redis__Configuration
+              valueFrom:
+                secretKeyRef:
+                  name: app-secret
+                  key: REDIS_CONFIGURATION
+          resources:
+            requests: { cpu: 150m, memory: 192Mi }
+            limits: { cpu: "1", memory: 512Mi }
+          startupProbe:
+            httpGet: { path: /health/live, port: 7033 }
+            failureThreshold: 30
+            periodSeconds: 5
+          readinessProbe:
+            httpGet: { path: /health/ready, port: 7033 }
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /health/live, port: 7033 }
+            periodSeconds: 20
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: notificationservice
+  namespace: tinterest
+spec:
+  sessionAffinity: ClientIP
+  sessionAffinityConfig:
+    clientIP:
+      timeoutSeconds: 10800

@@ -14,15 +14,18 @@ public class TestUsersController : ControllerBase
     private const string InternalApiKeyHeader = "X-Internal-Api-Key";
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly AppDbContext _context;
+    private readonly IUserClusterService _userClusterService;
     private readonly string? _internalApiKey;
 
     public TestUsersController(
         UserManager<ApplicationUser> userManager,
         AppDbContext context,
-        IConfiguration configuration)
+        IConfiguration configuration,
+        IUserClusterService userClusterService)
     {
         _userManager = userManager;
         _context = context;
+        _userClusterService = userClusterService;
         _internalApiKey = configuration["InternalAuth:ApiKey"];
     }
 
@@ -41,6 +44,28 @@ public class TestUsersController : ControllerBase
 
         if (await _userManager.Users.AnyAsync(u => u.Nickname == dto.Nickname))
             return BadRequest($"Никнейм {dto.Nickname} уже занят");
+
+        var answers = dto.Answers ?? new Dictionary<int, int[]>();
+        if (!OnboardingAnswerValidator.TryNormalizeAnswersByQuestionId(
+                answers,
+                out var validatedAnswers,
+                out var validationError))
+        {
+            return BadRequest(validationError);
+        }
+
+        var completedFromAnswers = OnboardingData.Questions.All(question =>
+            validatedAnswers.TryGetValue(question.Id, out var ids) &&
+            ids.Length > 0);
+
+        if (dto.IsOnboardingCompleted == true && !completedFromAnswers)
+        {
+            return BadRequest("Нельзя отметить onboarding завершённым без ответов на все вопросы.");
+        }
+
+        await using var transaction = await _context.Database.BeginTransactionAsync();
+        try
+        {
 
         // 2) Создание пользователя
         var user = new ApplicationUser
@@ -63,34 +88,15 @@ public class TestUsersController : ControllerBase
             return BadRequest(result.Errors);
 
         // 3) Обработка ответов анкеты
-        var answers = dto.Answers ?? new Dictionary<int, int[]>();
-
-        var validOptionsByQuestion = OnboardingData.Questions.ToDictionary(
-            q => q.Id,
-            q => q.Options.Select(o => o.Id).ToHashSet()
-        );
-
         var normalizedAnswers = new Dictionary<int, int[]>();
 
-        foreach (var (questionId, optionIds) in answers)
+        foreach (var (questionId, optionIds) in validatedAnswers)
         {
-            if (!validOptionsByQuestion.ContainsKey(questionId))
-                return BadRequest($"Неверный QuestionId: {questionId}");
-
-            var ids = (optionIds ?? Array.Empty<int>())
-                .Distinct()
-                .ToArray();
+            var ids = optionIds;
 
             // убрать "Другое"
             if (OnboardingData.OtherOptionIds.TryGetValue(questionId, out var otherId))
                 ids = ids.Where(x => x != otherId).ToArray();
-
-            // валидация optionId
-            var allowed = validOptionsByQuestion[questionId];
-            var invalid = ids.Where(x => !allowed.Contains(x)).ToArray();
-
-            if (invalid.Length > 0)
-                return BadRequest($"Вопрос {questionId}: недопустимые optionId: {string.Join(", ", invalid)}");
 
             normalizedAnswers[questionId] = ids;
 
@@ -141,16 +147,16 @@ public class TestUsersController : ControllerBase
         }
 
         // 4) Автовычисление завершения онбординга
-        var completed = OnboardingData.Questions.All(q =>
-            normalizedAnswers.TryGetValue(q.Id, out var ids) &&
-            ids.Length > 0
-        );
+        var completed = completedFromAnswers;
 
         user.IsOnboardingCompleted = dto.IsOnboardingCompleted ?? completed;
 
         var upd = await _userManager.UpdateAsync(user);
         if (!upd.Succeeded)
+        {
+            await transaction.RollbackAsync();
             return BadRequest(upd.Errors);
+        }
 
         // 5) Рандомные лайки по существующим пользователям
         if (dto.RandomLikesCount.HasValue && dto.RandomLikesCount.Value > 0)
@@ -265,8 +271,10 @@ public class TestUsersController : ControllerBase
 
         await _context.SaveChangesAsync();
 
-        // 5) Пересчёт и сохранение кластеров при любом объёме ответов
-        await RecalculateAndUpsertUserClustersAsync(user.Id);
+        // 5) Для незавершённого onboarding кластеры не обязательны.
+        if (user.IsOnboardingCompleted)
+            await _userClusterService.RecalculateAsync(user.Id);
+        await transaction.CommitAsync();
 
         // 6) Для проверки — вернём кластеры
         List<object> clusters = new();
@@ -289,6 +297,12 @@ public class TestUsersController : ControllerBase
             onboardingCompleted = user.IsOnboardingCompleted,
             clusters
         });
+        }
+        catch
+        {
+            await transaction.RollbackAsync();
+            throw;
+        }
     }
 
     // DELETE api/testusers/delete?email=... OR ?userId=... OR ?nickname=...
@@ -364,52 +378,6 @@ public class TestUsersController : ControllerBase
             await tx.RollbackAsync();
             throw;
         }
-    }
-
-    private async Task RecalculateAndUpsertUserClustersAsync(string userId)
-    {
-        // 1) собрать все выбранные optionIds пользователя
-        var optionIds = await _context.OnboardingAnswers
-            .AsNoTracking()
-            .Where(a => a.UserId == userId)
-            .SelectMany(a => a.SelectedOptionIds)
-            .Distinct()
-            .ToListAsync();
-
-        // 2) посчитать кластеры
-        // ВАЖНО: метод должен существовать в OnboardingData
-        var computed = OnboardingData.CalculateUserClusters(optionIds, topK: 5, threshold: 0.35);
-
-        // 3) защита на случай, если справочник Clusters не засиден (FK)
-        var computedIds = computed.Select(x => x.ClusterId).Distinct().ToArray();
-        var existing = await _context.Clusters
-            .AsNoTracking()
-            .Where(c => computedIds.Contains(c.Id))
-            .Select(c => c.Id)
-            .ToListAsync();
-
-        var missing = computedIds.Except(existing).ToList();
-        if (missing.Count > 0)
-            throw new InvalidOperationException($"Clusters справочник не заполнен. Не найдены ClusterId: {string.Join(",", missing)}");
-
-        // 4) удалить старые кластеры пользователя (EF Core 7+)
-        await _context.UserClusters
-            .Where(x => x.UserId == userId)
-            .ExecuteDeleteAsync();
-
-        // 5) вставить новые
-        var now = DateTime.UtcNow;
-
-        _context.UserClusters.AddRange(computed.Select(x => new UserCluster
-        {
-            UserId = userId,
-            ClusterId = x.ClusterId,
-            Score = (float)x.Score,
-            IsPrimary = x.IsPrimary,
-            UpdatedAt = now
-        }));
-
-        await _context.SaveChangesAsync();
     }
 
     private bool IsInternalRequestAuthorized()

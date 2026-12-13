@@ -1,0 +1,574 @@
+.app-header {
+  padding-top: clamp(0.75rem, 1.05vw, 1.25rem);
+}
+
+.app-header__frame {
+  height: clamp(2.5rem, 4.8vw, 9rem);
+}
+
+.app-header__row {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: clamp(0.75rem, 1.72vw, 2.1rem);
+  align-items: center;
+}
+
+.app-header__main {
+  grid-column: span 9;
+  background: var(--header-fill);
+  border-radius: clamp(0.75rem, 0.85vw, 1rem);
+  height: 100%;
+  padding-inline: clamp(0.75rem, 2.6vw, 4rem);
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: clamp(0.75rem, 1.2vw, 1.5rem);
+  overflow: hidden;
+}
+
+.app-header__login {
+  grid-column: span 3;
+  background: var(--header-fill);
+  border-radius: clamp(0.75rem, 0.85vw, 1rem);
+  height: 100%;
+  width: 100%;
+}
+
+.app-header__burger {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(0.25rem, 0.6vw, 0.5rem);
+  color: var(--header-text);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+.app-header__mobile-brand {
+  display: none;
+  align-items: center;
+}
+
+.app-header__nav {
+  gap: clamp(1rem, 2.3vw, 4rem);
+  white-space: nowrap;
+  margin-left: auto;
+  min-width: 0;
+}
+
+.app-header__login-inner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  margin-inline: clamp(0.35rem, 0.8vw, 0.7rem);
+  gap: clamp(0.4rem, 0.8vw, 1.2rem);
+  color: var(--header-text);
+  font-family: var(--font-family-base);
+  font-weight: var(--font-weight-medium);
+  line-height: 1;
+}
+
+.app-header__icon {
+  width: clamp(1.2rem, 1.56vw, 2.5rem);
+  height: clamp(1.2rem, 1.56vw, 2.5rem);
+  display: block;
+  transform: translateY(-0.10em);
+}
+
+.app-header__login-text {
+  font-size: clamp(1rem, 1.25vw, 3rem);
+  white-space: nowrap;
+}
+
+.app-header__login-inner,
+.app-header__login-text,
+.app-header__login .app-header__icon {
+  color: var(--header-text);
+  transition: color 160ms ease;
+}
+
+.app-header__login:hover .app-header__login-inner,
+.app-header__login:hover .app-header__login-text,
+.app-header__login:hover .app-header__icon,
+.app-header__login--active .app-header__login-inner,
+.app-header__login--active .app-header__login-text,
+.app-header__login--active .app-header__icon {
+  color: var(--color-primary) !important;
+}
+
+.header-logo {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  white-space: nowrap;
+  font-family: var(--font-family-base);
+  font-size: clamp(1.125rem, 1.67vw, 4rem);
+  font-weight: var(--font-weight-bold);
+  line-height: 1;
+}
+
+.header-logo__accent {
+  color: var(--color-primary);
+}
+
+.header-logo__text {
+  color: var(--color-text-headings);
+  white-space: nowrap;
+}
+
+.header-logo--desktop {
+  display: inline-flex;
+}
+
+.header-nav-link {
+  color: var(--header-text);
+  font-family: var(--font-family-base);
+  font-size: clamp(1rem, 1.25vw, 3rem);
+  font-weight: var(--font-weight-medium);
+  line-height: 1;
+  text-decoration: none;
+  transition: color 160ms ease;
+  white-space: nowrap;
+}
+
+.header-nav-link__label {
+  display: inline-flex;
+  align-items: baseline;
+  gap: clamp(0.06rem, 0.1vw, 0.14rem);
+}
+
+.header-nav-link__accent-dot {
+  width: clamp(0.286rem, 0.364vw, 0.442rem);
+  height: clamp(0.286rem, 0.364vw, 0.442rem);
+  margin-top: 0;
+  border-radius: 9999px;
+  background: var(--header-notification-dot);
+  flex: 0 0 auto;
+  transform: translateY(-0.45em);
+}
+
+.header-nav-link:hover {
+  color: var(--color-primary);
+}
+
+.header-nav-link--active {
+  color: var(--color-primary);
+  font-weight: var(--font-weight-bold);
+}
+
+.header-nav-link__badge {
+  position: absolute;
+  top: -0.375rem;
+  right: -0.625rem;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 9999px;
+  background: var(--color-primary);
+}
+
+.header-nav-link__badge--mobile {
+  top: 0.5rem;
+  right: -0.75rem;
+}
+
+.app-header__menu {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 50;
+  display: block;
+  width: 100%;
+  background: var(--header-menu-bg);
+  box-shadow: 0 4px 12px var(--header-menu-shadow);
+}
+
+@media (min-width: 768px) {
+  .app-header__menu {
+    display: none;
+  }
+}
+
+.app-header__menu-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1rem;
+}
+
+.header-mobile-link {
+  display: inline-flex;
+  align-items: center;
+  padding-block: 0.5rem;
+  color: var(--header-mobile-link);
+  font-family: var(--font-family-base);
+  font-size: clamp(1rem, 4vw, 1.125rem);
+  font-weight: var(--font-weight-medium);
+  line-height: 1.2;
+  text-decoration: none;
+  transition: color 160ms ease;
+}
+
+.header-mobile-link:hover,
+.header-mobile-link--active {
+  color: var(--header-mobile-link-active);
+}
+
+.header-mobile-link--active {
+  font-weight: var(--font-weight-bold);
+}
+
+/* Auth layout overrides */
+/* Auth-header: СЌС‚Р°Р»РѕРЅ SVG 1464x90 РїСЂРё 1920, РїР»Р°РІРЅС‹Р№ РјР°СЃС€С‚Р°Р± РґРѕ 2560, РїРѕСЃР»Рµ 2560 вЂ” С„РёРєСЃР°С†РёСЏ СЂР°Р·РјРµСЂРѕРІ */
+.app-header--auth,
+.app-header--authenticated {
+  --auth-scale-width: min(100vw, 2560px);
+  --auth-shell-width: calc(var(--auth-scale-width) * 1464 / 1920);
+  --auth-main-width: calc(var(--auth-scale-width) * 1090 / 1920);
+  --auth-login-width: calc(var(--auth-scale-width) * 341 / 1920);
+  --auth-gap: calc(var(--auth-scale-width) * 33 / 1920);
+  --auth-height: calc(var(--auth-scale-width) * 90 / 1920);
+  --auth-top-space: calc(var(--auth-scale-width) * 20 / 1920);
+  --auth-main-pad-left: calc(var(--auth-scale-width) * 70 / 1920);
+  --auth-main-pad-right: calc(var(--auth-scale-width) * 85 / 1920);
+  --auth-logo-size: calc(var(--auth-scale-width) * 32 / 1920);
+  --auth-nav-size: calc(var(--auth-scale-width) * 24 / 1920);
+  --auth-nav-gap: calc(var(--auth-scale-width) * 50 / 1920);
+  --auth-login-size: calc(var(--auth-scale-width) * 24 / 1920);
+  --auth-login-icon-size: calc(var(--auth-scale-width) * 30 / 1920);
+  --auth-login-inner-gap: calc(var(--auth-scale-width) * 15 / 1920);
+  --auth-login-inner-pad-x: calc(var(--auth-scale-width) * 30 / 1920);
+  padding-top: max(0.75rem, var(--auth-top-space));
+  padding-bottom: 0;
+}
+
+.app-header--auth .layout-12 {
+  width: min(100%, var(--auth-shell-width));
+  max-width: min(var(--layout-content-max), var(--auth-shell-width));
+}
+
+.app-header--auth .app-header__frame {
+  height: max(3.25rem, var(--auth-height));
+  min-height: max(3.25rem, var(--auth-height));
+  max-height: max(3.25rem, var(--auth-height));
+}
+
+.app-header--auth .app-header__row {
+  grid-template-columns: minmax(0, 1fr) minmax(0, var(--auth-login-width));
+  column-gap: max(0.75rem, var(--auth-gap));
+  align-items: stretch;
+  justify-content: stretch;
+  width: 100%;
+}
+
+.app-header--auth .app-header__main {
+  grid-column: 1;
+  padding-left: max(0.75rem, var(--auth-main-pad-left));
+  padding-right: max(0.75rem, var(--auth-main-pad-right));
+  padding-block: 0;
+  gap: 0;
+  justify-content: space-between;
+}
+
+.app-header--auth .app-header__login {
+  grid-column: 2;
+  width: 100%;
+}
+
+.app-header--authenticated {
+  --auth-shell-width: calc(var(--auth-scale-width) * 1464 / 1920);
+  --auth-main-width: calc(var(--auth-scale-width) * 1090 / 1920);
+  --auth-login-width: calc(var(--auth-scale-width) * 341 / 1920);
+  --auth-gap: calc(var(--auth-scale-width) * 33 / 1920);
+  --auth-height: calc(var(--auth-scale-width) * 90 / 1920);
+  padding-top: var(--auth-top-space);
+}
+
+.app-header--authenticated .app-header__main,
+.app-header--authenticated .app-header__login {
+  border-radius: clamp(0.75rem, 0.85vw, 1rem) !important;
+}
+
+@media (max-width: 47.9rem) {
+  .app-header--authenticated .app-header__main,
+  .app-header--authenticated .app-header__login,
+  .app-header--auth .app-header__main,
+  .app-header--auth .app-header__login,
+  .app-header .app-header__main,
+  .app-header .app-header__login {
+    --search-mobile-scale-width: 100vw;
+    border-radius: calc(var(--search-mobile-scale-width) * 5 / 360) !important;
+  }
+}
+
+.app-header--authenticated .layout-12 {
+  width: min(100%, var(--auth-shell-width));
+  max-width: min(var(--layout-content-max), var(--auth-shell-width));
+}
+
+.app-header--authenticated .app-header__frame {
+  height: var(--auth-height);
+  min-height: var(--auth-height);
+  max-height: var(--auth-height);
+}
+
+.app-header--authenticated .app-header__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, var(--auth-login-width));
+  column-gap: var(--auth-gap);
+  width: 100%;
+}
+
+.app-header--authenticated .app-header__main {
+  padding-left: var(--auth-main-pad-left);
+  padding-right: var(--auth-main-pad-right);
+}
+
+.app-header--authenticated .app-header__login-inner {
+  gap: var(--auth-login-inner-gap);
+  padding-left: var(--auth-login-inner-pad-x);
+  padding-right: var(--auth-login-inner-pad-x);
+}
+
+.app-header--authenticated .app-header__login {
+  width: 100%;
+  height: var(--auth-height);
+  min-height: var(--auth-height);
+  max-height: var(--auth-height);
+}
+
+.app-header--authenticated .app-header__login .app-header__icon {
+  width: var(--auth-login-icon-size);
+  height: var(--auth-login-icon-size);
+}
+
+.app-header--authenticated .header-logo {
+  font-size: var(--auth-logo-size);
+}
+
+.app-header--authenticated .header-nav-link,
+.app-header--authenticated .app-header__login-text {
+  font-size: var(--auth-nav-size);
+}
+
+.app-header--authenticated .app-header__nav {
+  gap: var(--auth-nav-gap);
+}
+
+@media (max-width: 47.99rem) {
+  .app-header--auth {
+    --auth-scale-width: 100vw;
+    --auth-shell-width: calc(var(--auth-scale-width) * 328 / 360);
+    --auth-main-width: calc(var(--auth-scale-width) * 245 / 360);
+    --auth-login-width: calc(var(--auth-scale-width) * 76 / 360);
+    --auth-gap: calc(var(--auth-scale-width) * 7 / 360);
+    --auth-height: calc(var(--auth-scale-width) * 29 / 360);
+    --auth-top-space: calc(var(--auth-scale-width) * 10 / 360);
+    --auth-main-pad-left: calc(var(--auth-scale-width) * 8 / 360);
+    --auth-main-pad-right: calc(var(--auth-scale-width) * 8 / 360);
+    --auth-logo-size: calc(var(--auth-scale-width) * 16 / 360);
+    --auth-nav-size: calc(var(--auth-scale-width) * 11 / 360);
+    --auth-nav-gap: calc(var(--auth-scale-width) * 9 / 360);
+    --auth-login-size: calc(var(--auth-scale-width) * 11 / 360);
+    --auth-login-icon-size: calc(var(--auth-scale-width) * 12 / 360);
+    --auth-login-inner-gap: calc(var(--auth-scale-width) * 3 / 360);
+    --auth-login-inner-pad-x: calc(var(--auth-scale-width) * 7 / 360);
+    padding-top: var(--auth-top-space);
+  }
+
+  .app-header--auth .app-header__row {
+    grid-template-columns: minmax(0, var(--auth-main-width)) minmax(0, var(--auth-login-width));
+    column-gap: var(--auth-gap);
+    row-gap: 0;
+  }
+
+  .app-header--auth .app-header__main {
+    grid-column: 1;
+    grid-row: auto;
+    padding-left: var(--auth-main-pad-left);
+    padding-right: var(--auth-main-pad-right);
+  }
+
+  .app-header--auth .app-header__login {
+    grid-column: 2;
+    grid-row: auto;
+    width: 100%;
+  }
+}
+
+.header-logo--auth {
+  font-size: max(1.125rem, var(--auth-logo-size));
+}
+
+.app-header__nav--auth {
+  gap: max(0.5rem, var(--auth-nav-gap));
+  margin-left: 0;
+  flex: 1;
+  justify-content: flex-end;
+  max-width: 100%;
+}
+
+.header-nav-link--auth {
+  font-size: max(0.8125rem, var(--auth-nav-size));
+}
+
+/* Р В РЎСџР В Р’В»Р В Р’В°Р РЋРІвЂљВ¬Р В РЎвЂќР В Р’В° Р вЂ™Р’В«Р В РІР‚в„ўР РЋРІР‚В¦Р В РЎвЂўР В РўвЂР вЂ™Р’В»: 341Р вЂњРІР‚вЂќ90 Р В РЎвЂ”Р РЋР вЂљР В РЎвЂ 1920; Р РЋРІвЂљВ¬Р В РЎвЂР РЋР вЂљР В РЎвЂР В Р вЂ¦Р В Р’В° 341/1920*100 vw */
+.app-header__login--auth {
+  align-self: center;
+  min-height: 0;
+  border-radius: 1rem;
+  box-sizing: border-box;
+}
+
+@media (min-width: 64rem) {
+  .app-header--auth .app-header__login--auth {
+    width: max(14rem, var(--auth-login-width));
+    min-width: 0;
+    height: max(3.25rem, var(--auth-height));
+    min-height: max(3.25rem, var(--auth-height));
+    max-height: max(3.25rem, var(--auth-height));
+    flex-shrink: 0;
+  }
+}
+
+/* Р В РЎС™Р В Р’ВµР В Р’В¶Р В РўвЂР РЋРЎвЂњ Р В РЎвЂР В РЎвЂќР В РЎвЂўР В Р вЂ¦Р В РЎвЂќР В РЎвЂўР В РІвЂћвЂ“ Р В РЎвЂ Р вЂ™Р’В«Р В РІР‚в„ўР РЋРІР‚В¦Р В РЎвЂўР В РўвЂР вЂ™Р’В» 15px; Р В РЎвЂ”Р В РЎвЂў Р В РЎвЂ“Р В РЎвЂўР РЋР вЂљР В РЎвЂР В Р’В·Р В РЎвЂўР В Р вЂ¦Р РЋРІР‚С™Р В Р’В°Р В Р’В»Р В РЎвЂ Р В РЎвЂўР РЋРІР‚С™Р РЋР С“Р РЋРІР‚С™Р РЋРЎвЂњР В РЎвЂ”Р РЋРІР‚в„– Р В РЎВР В Р’В°Р В РЎвЂќР В Р’ВµР РЋРІР‚С™Р В Р’В° 30px Р Р†Р вЂљРІР‚Сњ Р В Р вЂ Р В РЎвЂ”Р В РЎвЂР РЋР С“Р РЋРІР‚в„–Р В Р вЂ Р В Р’В°Р РЋР вЂ№Р РЋРІР‚С™Р РЋР С“Р РЋР РЏ Р В Р вЂ  341px */
+.app-header__login-inner--auth {
+  margin-inline: 0;
+  gap: max(0.625rem, var(--auth-login-inner-gap));
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  padding: 0 max(1rem, var(--auth-login-inner-pad-x));
+  align-items: center;
+  justify-content: center;
+}
+
+@media (min-width: 64rem) {
+  .app-header__login-inner--auth {
+    padding-block: 0;
+  }
+}
+
+.app-header__login-text--auth {
+  font-size: max(0.8125rem, var(--auth-login-size));
+}
+
+.app-header--auth .app-header__login .app-header__icon {
+  width: max(1.25rem, var(--auth-login-icon-size));
+  height: max(1.25rem, var(--auth-login-icon-size));
+}
+
+@media (max-width: 47.99rem) {
+  .app-header--auth .layout-12 {
+    width: min(100%, var(--auth-shell-width));
+    max-width: var(--auth-shell-width);
+  }
+
+  .app-header--auth .app-header__frame {
+    height: var(--auth-height);
+    min-height: var(--auth-height);
+    max-height: var(--auth-height);
+  }
+
+  .app-header--auth .app-header__login--auth {
+    width: 100%;
+    min-width: 0;
+    height: 100%;
+    min-height: 100%;
+    max-height: 100%;
+  }
+
+  .app-header__login-inner--auth {
+    padding: 0 var(--auth-login-inner-pad-x);
+    min-height: 100%;
+    gap: var(--auth-login-inner-gap);
+  }
+
+  .header-logo--auth {
+    font-size: var(--auth-logo-size);
+  }
+
+  .header-nav-link--auth {
+    font-size: var(--auth-nav-size);
+  }
+
+  .app-header__login-text--auth {
+    font-size: var(--auth-login-size);
+    line-height: 1;
+  }
+
+  .app-header--auth .app-header__login .app-header__icon {
+    width: var(--auth-login-icon-size);
+    height: var(--auth-login-icon-size);
+  }
+
+  .app-header__nav--auth {
+    gap: var(--auth-nav-gap);
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+  }
+
+  .app-header--auth .app-header__row {
+    column-gap: var(--auth-gap);
+  }
+}
+/* Authenticated mobile header refinements. */
+@media (max-width: 47.99rem) {
+  .app-header--auth .app-header__burger {
+    padding: calc(var(--auth-scale-width) * 4 / 360);
+  }
+
+  .app-header--auth .app-header__burger svg {
+    width: calc(var(--auth-scale-width) * 13 / 360);
+    height: calc(var(--auth-scale-width) * 10 / 360);
+    display: block;
+  }
+
+  .app-header--auth .app-header__main {
+    border-radius: calc(var(--auth-scale-width) * 8 / 360);
+  }
+
+  .app-header--auth .app-header__login--auth {
+    border-radius: calc(var(--auth-scale-width) * 8 / 360);
+  }
+
+  .app-header--authenticated {
+    --auth-scale-width: 100vw;
+    --auth-shell-width: calc(var(--auth-scale-width) * 328 / 360);
+    --auth-main-width: calc(var(--auth-scale-width) * 243.485 / 360);
+    --auth-login-width: calc(var(--auth-scale-width) * 70 / 360);
+    --auth-gap: calc(var(--auth-scale-width) * 14.515 / 360);
+    --auth-height: calc(var(--auth-scale-width) * 29 / 360);
+    --auth-top-space: calc(var(--auth-scale-width) * 10 / 360);
+    --auth-main-pad-left: calc(var(--auth-scale-width) * 8 / 360);
+    --auth-main-pad-right: calc(var(--auth-scale-width) * 8 / 360);
+    --auth-logo-size: calc(var(--auth-scale-width) * 16 / 360);
+    --auth-nav-size: calc(var(--auth-scale-width) * 11 / 360);
+    --auth-nav-gap: calc(var(--auth-scale-width) * 9 / 360);
+    --auth-login-size: calc(var(--auth-scale-width) * 9 / 360);
+    --auth-login-icon-size: calc(var(--auth-scale-width) * 11 / 360);
+    --auth-login-inner-gap: calc(var(--auth-scale-width) * 3 / 360);
+    --auth-login-inner-pad-x: calc(var(--auth-scale-width) * 4 / 360);
+  }
+
+  .app-header--authenticated .app-header__main,
+  .app-header--authenticated .app-header__login--auth {
+    border-radius: calc(var(--auth-scale-width) * 5 / 360);
+  }
+
+  .app-header--authenticated .app-header__login-text--auth {
+    display: none;
+  }
+
+  .app-header--authenticated .app-header__login-inner--auth {
+    padding: 0;
+    gap: 0;
+  }
+
+  .app-header--authenticated .app-header__login .app-header__icon {
+    width: calc(var(--auth-scale-width) * 11 / 360);
+    height: calc(var(--auth-scale-width) * 11 / 360);
+  }
+
+}

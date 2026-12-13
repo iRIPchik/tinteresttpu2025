@@ -1,0 +1,23 @@
+.home-card-swiper-section,
+.home-card-swiper-mobile-section {
+  background-color: var(--card-swiper-bg);
+}
+
+.home-card-swiper-desktop-text,
+.home-card-swiper-mobile-text {
+  color: var(--card-swiper-text);
+}
+
+.home-card-swiper-title {
+  color: var(--card-swiper-title);
+}
+
+.home-card-swiper-mobile-card,
+.home-card-swiper-desktop-card {
+  border-color: var(--card-swiper-card-border);
+  background-color: var(--card-swiper-card-bg);
+}
+
+.home-card-swiper-viewport > div {
+  transform: translate3d(0rem, 0, 0);
+}

@@ -3,28 +3,11 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import Footer from '../../components/Footer';
 import 'bootstrap-icons/font/bootstrap-icons.css';
 import { FRONT_DEFAULT_AVATAR, resolveAvatarUrl, withAvatarFallback } from '../../utils/avatar';
-import Вова from './Вова.jpg'
-import Котеры from './Котеры.jpg'
-import Оля from './Оля.jpg'
-import Машуля from './Машуля.jpg'
-import Союз_кистей_и_мысли from './Союз_кистей_и_мысли.jpg'
-import Книги_это_любовь from './Книги_это_любовь.jpg'
-import Настя from './Настя.jpg'
-import фото from './фото.jpg'
 import { API_BASE, MESSENGER_API_BASE, NOTIFICATION_API_BASE } from '../../config';
 import useOnboardingGuard from '../../hooks/useOnboardingGuard';
-
-const demoChats = [
-  { id: 1, name: 'Клуб анонимных игроманов', message: <span><span className="chats-item-sender-name">Никита: </span>Я сегодня занят</span>, time: '19:48', unread: 1, avatar: 'https://placehold.co/50x50/8BABD8/white?text=K', type: 'group' },
-  { id: 2, name: 'Котеры', message: <span><span className="chats-item-sender-name">Аня: </span>У меня есть печеньки :D</span>, time: '18:30', unread: 2, avatar: Котеры, type: 'group' },
-  { id: 3, name: 'Владимир', message: <span><span className="chats-item-sender-name">Владимир: </span>Я с радостью. Сегодня в 18:00 😊</span>, time: '18:16', active: true, avatar: Вова },
-  { id: 4, name: 'Настя', message: <span><span className="chats-item-sender-name">Вы: </span>Я уехала жить в Лондон 🎉🚀</span>, time: '18:02', avatar: Настя },
-  { id: 5, name: 'Машуля', message: <span><span className="chats-item-sender-name">Вы: </span>Зацени мем))</span>, time: '17:42', avatar: Машуля },
-  { id: 6, name: 'Книги — это любовь', message: <span><span className="chats-item-sender-name">Илья: </span>Всем советую почитать Мастер и Маргарита 😌</span>, time: '17:08', avatar: Книги_это_любовь, type: 'group' },
-  { id: 7, name: 'Артемий', message: <span><span className="chats-item-sender-name">Артемий: </span>Наши выиграли со счётом 4:2</span>, time: '16:15', avatar: 'https://placehold.co/50x50/90EE90/white?text=A' },
-  { id: 8, name: 'Оля', message: <span><span className="chats-item-sender-name">Оля: </span>Я на месте 💜</span>, time: 'Ср', avatar: Оля },
-  { id: 9, name: 'Союз кистей и мысли', message: <span><span className="chats-item-sender-name">Эмили: </span><img src={фото} alt="фото" className="w-4 h-4 inline-block object-cover rounded-sm mx-1"/> Афигенно</span>, time: 'Чт', avatar: Союз_кистей_и_мысли, type: 'group' },
-];
+import MessageAttachments from './MessageAttachments';
+import Lightbox from '../../components/Lightbox/Lightbox';
+import useLightbox from '../../hooks/useLightbox';
 
 const demoMessages = [
   { id: 'demo-1', direction: 'in', text: 'Привет! Давай сходим сегодня в кино?', time: '18:12', createdAt: '2025-12-01T18:12:00' },
@@ -211,7 +194,6 @@ const isOutgoingMessage = (message, currentUserId) => {
   return message?.direction === 'out';
 };
 
-const normalizeQuery = (value) => value.trim().toLowerCase();
 
 const toActivityEpoch = (value) => {
   if (!value) return 0;
@@ -311,7 +293,6 @@ function Chats() {
     }
   }, [selectedChat]);
   const [messagesByChatId, setMessagesByChatId] = useState({});
-  const [searchResultsByChatId, setSearchResultsByChatId] = useState({});
   const [blockedByChatId, setBlockedByChatId] = useState({});
   const [hasMoreHistoryByChatId, setHasMoreHistoryByChatId] = useState({});
   const [messageText, setMessageText] = useState('');
@@ -319,9 +300,13 @@ function Chats() {
   const [isDragging, setIsDragging] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const fileInputRef = useRef(null);
-  const [lightbox, setLightbox] = useState({ isOpen: false, images: [], currentIndex: 0 });
-  const [searchQuery, setSearchQuery] = useState('');
-  const [showSearchModal, setShowSearchModal] = useState(false);
+  const {
+    lightbox,
+    openLightbox,
+    closeLightbox,
+    nextLightboxImage,
+    prevLightboxImage,
+  } = useLightbox();
   const [messageNotifications, setMessageNotifications] = useState([]);
   const notificationsPolling = useRef(null);
   const lastMessageCountRef = useRef(0);
@@ -337,17 +322,7 @@ function Chats() {
   const activeMessages = selectedChat?.isBackend
     ? (messagesByChatId[selectedChat.id] || [])
     : (isDemoChat ? demoMessages : []);
-  const normalizedQuery = normalizeQuery(searchQuery);
-  const demoSearchMessages = normalizedQuery
-    ? demoMessages.filter((message) => (message.text || '').toLowerCase().includes(normalizedQuery))
-    : demoMessages;
-  const searchResults = selectedChat?.isBackend
-    ? (searchResultsByChatId[selectedChat.id] || [])
-    : [];
-  const displayMessages = normalizedQuery
-    ? (selectedChat?.isBackend ? searchResults : (isDemoChat ? demoSearchMessages : []))
-    : activeMessages;
-  const messageRows = buildMessageRows(displayMessages);
+  const messageRows = buildMessageRows(activeMessages);
   const isBlocked = selectedChat ? Boolean(blockedByChatId[selectedChat.id]) : false;
 
   const [isSearching, setIsSearching] = useState(false);
@@ -683,10 +658,6 @@ function Chats() {
   }, [isBlocked]);
 
   useEffect(() => {
-    setSearchQuery('');
-  }, [selectedChat?.id]);
-
-  useEffect(() => {
     let isActive = true;
 
     const loadBlockStatus = async () => {
@@ -741,74 +712,6 @@ function Chats() {
       }
     }
   }, [messageText]);
-
-  useEffect(() => {
-    let isActive = true;
-
-    if (!selectedChat?.isBackend) {
-      return () => {
-        isActive = false;
-      };
-    }
-
-    if (!normalizedQuery) {
-      setSearchResultsByChatId((prev) => {
-        if (!prev[selectedChat?.id]) return prev;
-        const next = { ...prev };
-        delete next[selectedChat.id];
-        return next;
-      });
-      return () => {
-        isActive = false;
-      };
-    }
-
-    const token = localStorage.getItem('token');
-    if (!token) {
-      return () => {
-        isActive = false;
-      };
-    }
-
-    const timeoutId = setTimeout(async () => {
-      try {
-        const params = new URLSearchParams({
-          query: normalizedQuery,
-          conversationId: selectedChat.id
-        });
-
-        const response = await fetch(`${MESSENGER_API_BASE}/api/messages/search?${params.toString()}`, {
-          headers: {
-            'Authorization': `Bearer ${token}`
-          }
-        });
-
-        if (!response.ok) return;
-
-        const data = await response.json();
-        const mapped = Array.isArray(data)
-          ? data.map((message) => ({
-              id: message.id,
-              senderId: message.senderId,
-              text: message.text,
-              isRead: message.isRead,
-              createdAt: message.createdAt,
-              attachments: message.attachments || []
-            }))
-          : [];
-
-        if (!isActive) return;
-        setSearchResultsByChatId((prev) => ({ ...prev, [selectedChat.id]: mapped }));
-      } catch (error) {
-        console.error('Search messages error:', error);
-      }
-    }, 300);
-
-    return () => {
-      isActive = false;
-      clearTimeout(timeoutId);
-    };
-  }, [normalizedQuery, selectedChat?.id, selectedChat?.isBackend]);
 
   useLayoutEffect(() => {
     if (chatContainerRef.current) {
@@ -978,201 +881,10 @@ function Chats() {
     }
   };
 
-  const openLightbox = (images, index = 0) => {
-    setLightbox({
-      isOpen: true,
-      images: images || [],
-      currentIndex: index
-    });
-  };
-
-  const closeLightbox = () => {
-    setLightbox({
-      isOpen: false,
-      images: [],
-      currentIndex: 0
-    });
-  };
-
-  const nextLightboxImage = () => {
-    setLightbox(prev => {
-      if (prev.images.length === 0) return prev;
-      return {
-        ...prev,
-        currentIndex: (prev.currentIndex + 1) % prev.images.length
-      };
-    });
-  };
-
-  const prevLightboxImage = () => {
-    setLightbox(prev => {
-      if (prev.images.length === 0) return prev;
-      return {
-        ...prev,
-        currentIndex: (prev.currentIndex - 1 + prev.images.length) % prev.images.length
-      };
-    });
-  };
-
   const handleImageLoad = () => {
     if (chatContainerRef.current && isNearBottomRef.current) {
       chatContainerRef.current.scrollTop = chatContainerRef.current.scrollHeight;
     }
-  };
-
-  const renderMessageAttachments = (message, isOutgoing, timeLabel) => {
-    const attachmentUrls = (message.attachments || []).map(resolveAttachmentUrl);
-    if (attachmentUrls.length === 0) return null;
-
-    const hasText = !!message.text;
-
-    if (attachmentUrls.length === 1) {
-      return (
-        <div className={`chats-attachment-group ${isOutgoing ? 'is-outgoing' : 'is-incoming'}`}>
-          <div 
-            className={`message-media-container ${!hasText ? 'is-textless' : ''} ${hasText ? 'has-text' : ''}`} 
-            onClick={() => openLightbox(attachmentUrls, 0)}
-          >
-            <img onLoad={handleImageLoad} src={attachmentUrls[0]} alt="attachment" className="message-media-single" />
-            {!hasText && (
-              <div className="message-media-shutter">
-                <div className="message-media-time">
-                  <span>{timeLabel}</span>
-                  {isOutgoing && <i className={`message-media-check-icon bi ${message.isRead ? 'bi-check2-all is-read' : 'bi-check2-all is-unread'}`}></i>}
-                </div>
-              </div>
-            )}
-          </div>
-          {hasText && (
-            <div className={`chats-bubble ${isOutgoing ? 'is-outgoing' : 'is-incoming'} attached-text-bubble`}>
-              <p className="chats-bubble-text">{message.text}</p>
-              <div className="chats-bubble-meta">
-                  <span className="chats-bubble-time">{timeLabel}</span>
-                  {isOutgoing && <i className={`chats-bubble-status bi ${message.isRead ? 'bi-check2-all is-read' : 'bi-check2-all is-unread'}`}></i>}
-              </div>
-            </div>
-          )}
-        </div>
-      );
-    }
-
-    if (attachmentUrls.length === 2) {
-      return (
-        <div className={`chats-attachment-group ${isOutgoing ? 'is-outgoing' : 'is-incoming'}`}>
-          <div 
-            className={`message-media-container ${!hasText ? 'is-textless' : ''} ${hasText ? 'has-text' : ''}`}
-          >
-            <div className="collage-grid-2">
-              <div className="collage-tile" onClick={() => openLightbox(attachmentUrls, 0)}>
-                <img onLoad={handleImageLoad} src={attachmentUrls[0]} alt="attachment 0" />
-              </div>
-              <div className="collage-tile" onClick={() => openLightbox(attachmentUrls, 1)}>
-                <img onLoad={handleImageLoad} src={attachmentUrls[1]} alt="attachment 1" />
-              </div>
-            </div>
-            {!hasText && (
-              <div className="message-media-shutter">
-                <div className="message-media-time">
-                  <span>{timeLabel}</span>
-                  {isOutgoing && <i className={`message-media-check-icon bi ${message.isRead ? 'bi-check2-all is-read' : 'bi-check2-all is-unread'}`}></i>}
-                </div>
-              </div>
-            )}
-          </div>
-          {hasText && (
-            <div className={`chats-bubble ${isOutgoing ? 'is-outgoing' : 'is-incoming'} attached-text-bubble`}>
-              <p className="chats-bubble-text">{message.text}</p>
-              <div className="chats-bubble-meta">
-                  <span className="chats-bubble-time">{timeLabel}</span>
-                  {isOutgoing && <i className={`chats-bubble-status bi ${message.isRead ? 'bi-check2-all is-read' : 'bi-check2-all is-unread'}`}></i>}
-              </div>
-            </div>
-          )}
-        </div>
-      );
-    }
-
-    if (attachmentUrls.length === 3) {
-      return (
-        <div className={`chats-attachment-group ${isOutgoing ? 'is-outgoing' : 'is-incoming'}`}>
-          <div className={`message-media-container ${!hasText ? 'is-textless' : ''} ${hasText ? 'has-text' : ''}`}>
-            <div className="collage-grid-3">
-              <div className="collage-tile tile-main" onClick={() => openLightbox(attachmentUrls, 0)}>
-                <img onLoad={handleImageLoad} src={attachmentUrls[0]} alt="attachment 0" />
-              </div>
-              <div className="collage-tile" onClick={() => openLightbox(attachmentUrls, 1)}>
-                <img onLoad={handleImageLoad} src={attachmentUrls[1]} alt="attachment 1" />
-              </div>
-              <div className="collage-tile" onClick={() => openLightbox(attachmentUrls, 2)}>
-                <img onLoad={handleImageLoad} src={attachmentUrls[2]} alt="attachment 2" />
-              </div>
-            </div>
-            {!hasText && (
-              <div className="message-media-shutter">
-                <div className="message-media-time">
-                  <span>{timeLabel}</span>
-                  {isOutgoing && <i className={`message-media-check-icon bi ${message.isRead ? 'bi-check2-all is-read' : 'bi-check2-all is-unread'}`}></i>}
-                </div>
-              </div>
-            )}
-          </div>
-          {hasText && (
-            <div className={`chats-bubble ${isOutgoing ? 'is-outgoing' : 'is-incoming'} attached-text-bubble`}>
-              <p className="chats-bubble-text">{message.text}</p>
-              <div className="chats-bubble-meta">
-                  <span className="chats-bubble-time">{timeLabel}</span>
-                  {isOutgoing && <i className={`chats-bubble-status bi ${message.isRead ? 'bi-check2-all is-read' : 'bi-check2-all is-unread'}`}></i>}
-              </div>
-            </div>
-          )}
-        </div>
-      );
-    }
-
-    // 4 or more attachments
-    const remainingCount = attachmentUrls.length - 4;
-    return (
-      <div className={`chats-attachment-group ${isOutgoing ? 'is-outgoing' : 'is-incoming'}`}>
-        <div className={`message-media-container ${!hasText ? 'is-textless' : ''} ${hasText ? 'has-text' : ''}`}>
-          <div className="collage-grid-4">
-            <div className="collage-tile" onClick={() => openLightbox(attachmentUrls, 0)}>
-              <img onLoad={handleImageLoad} src={attachmentUrls[0]} alt="attachment 0" />
-            </div>
-            <div className="collage-tile" onClick={() => openLightbox(attachmentUrls, 1)}>
-              <img onLoad={handleImageLoad} src={attachmentUrls[1]} alt="attachment 1" />
-            </div>
-            <div className="collage-tile" onClick={() => openLightbox(attachmentUrls, 2)}>
-              <img onLoad={handleImageLoad} src={attachmentUrls[2]} alt="attachment 2" />
-            </div>
-            <div className="collage-tile" style={{ position: 'relative' }} onClick={() => openLightbox(attachmentUrls, 3)}>
-              <img onLoad={handleImageLoad} src={attachmentUrls[3]} alt="attachment 3" />
-              {remainingCount > 0 && (
-                <div className="message-media-blur-overlay">
-                  +{remainingCount + 1}
-                </div>
-              )}
-            </div>
-          </div>
-          {!hasText && (
-            <div className="message-media-shutter">
-              <div className="message-media-time">
-                <span>{timeLabel}</span>
-                {isOutgoing && <i className={`message-media-check-icon bi ${message.isRead ? 'bi-check2-all is-read' : 'bi-check2-all is-unread'}`}></i>}
-              </div>
-            </div>
-          )}
-        </div>
-        {hasText && (
-          <div className={`chats-bubble ${isOutgoing ? 'is-outgoing' : 'is-incoming'} attached-text-bubble`}>
-            <p className="chats-bubble-text">{message.text}</p>
-            <div className="chats-bubble-meta">
-                <span className="chats-bubble-time">{timeLabel}</span>
-                {isOutgoing && <i className={`chats-bubble-status bi ${message.isRead ? 'bi-check2-all is-read' : 'bi-check2-all is-unread'}`}></i>}
-            </div>
-          </div>
-        )}
-      </div>
-    );
   };
 
   const popularEmojis = [
@@ -1473,9 +1185,6 @@ function Chats() {
                 {/* Sidebar */}
                 <div className={`chats-sidebar ${selectedChat ? 'hidden md:flex' : 'flex'}`}>
                     <div className="chats-sidebar-header">
-                        <button className="text-[#999] text-xl bg-transparent border-none cursor-pointer hidden">
-                            
-                        </button>
                         <div className="chats-sidebar-search-container">
                             <svg width="17" height="17" viewBox="29 13 14 13" fill="none" xmlns="http://www.w3.org/2000/svg" className="chats-sidebar-search-icon">
                                 <path d="M34.4148 12.9929C35.3967 12.9929 36.3591 13.2673 37.1933 13.7851C38.0275 14.303 38.7004 15.0437 39.136 15.9236C39.5716 16.8036 39.7526 17.7878 39.6585 18.7652C39.5645 19.7425 39.1991 20.6741 38.6037 21.4549L41.935 24.7876C42.0609 24.914 42.1341 25.0836 42.1395 25.2619C42.145 25.4403 42.0823 25.614 41.9643 25.7479C41.8463 25.8817 41.6817 25.9656 41.5041 25.9826C41.3265 25.9995 41.149 25.9482 41.0079 25.839L40.9418 25.7807L37.6092 22.4494C36.944 22.9566 36.1677 23.2981 35.3444 23.4456C34.5211 23.5932 33.6744 23.5426 32.8746 23.2979C32.0747 23.0533 31.3446 22.6218 30.7447 22.0389C30.1447 21.4561 29.6922 20.7388 29.4245 19.9464C29.1568 19.1539 29.0817 18.3091 29.2053 17.4819C29.329 16.6546 29.6478 15.8687 30.1355 15.1892C30.6232 14.5097 31.2657 13.956 32.0099 13.5741C32.754 13.1922 33.5784 12.993 34.4148 12.9929ZM34.4148 14.3976C33.3903 14.3976 32.4078 14.8046 31.6833 15.5291C30.9589 16.2535 30.5519 17.2361 30.5519 18.2606C30.5519 19.2851 30.9589 20.2677 31.6833 20.9921C32.4078 21.7166 33.3903 22.1235 34.4148 22.1235C35.4394 22.1235 36.4219 21.7166 37.1464 20.9921C37.8708 20.2677 38.2778 19.2851 38.2778 18.2606C38.2778 17.2361 37.8708 16.2535 37.1464 15.5291C36.4219 14.8046 35.4394 14.3976 34.4148 14.3976Z" fill="currentColor"/>
@@ -1508,7 +1217,7 @@ function Chats() {
                                 <div className="relative flex-shrink-0">
                                     <img src={chat.avatar} alt={chat.name} className="chats-item-avatar" onError={withAvatarFallback()} />
                                     {chat.isOnline && (
-                                        <span className="absolute bottom-0 right-0 block w-3 h-3 rounded-full bg-[#10B981] border-2 border-white"></span>
+                                        <span className="chats-item-online absolute bottom-0 right-0 block w-3 h-3 rounded-full border-2"></span>
                                     )}
                                 </div>
                                 <div className="chats-item-info">
@@ -1545,7 +1254,6 @@ function Chats() {
                     onDragOver={handleDragOver}
                     onDragLeave={handleDragLeave}
                     onDrop={handleDrop}
-                    style={{ position: 'relative' }}
                 >
                     {selectedChat ? (
                         <>
@@ -1694,7 +1402,17 @@ function Chats() {
                                 {(() => {
                                   const hasAttachments = message.attachments && message.attachments.length > 0;
                                   if (hasAttachments) {
-                                    return renderMessageAttachments(message, isOutgoing, timeLabel);
+                                    return (
+                                      <MessageAttachments
+                                        attachmentUrls={message.attachments.map(resolveAttachmentUrl)}
+                                        text={message.text}
+                                        isOutgoing={isOutgoing}
+                                        isRead={message.isRead}
+                                        timeLabel={timeLabel}
+                                        onImageLoad={handleImageLoad}
+                                        onOpen={openLightbox}
+                                      />
+                                    );
                                   }
 
                                   return (
@@ -1716,15 +1434,15 @@ function Chats() {
                         {/* Bottom Area: Previews + Input Bar */}
                         <div className="chats-bottom-area">
                             {/* Input Area */}
-                            <div className="chats-input-bar-container" style={{ position: 'relative' }}>
+                            <div className="chats-input-bar-container">
                             {selectedFiles.length > 0 && (
                                 <div className="chat-previews-container">
                                     {selectedFiles.map((sf, idx) => (
-                                        <div key={idx} className="chat-preview-item" style={{ position: 'relative' }}>
+                                        <div key={idx} className="chat-preview-item">
                                             <img src={sf.url} alt="preview" className="chat-preview-image" />
                                             {isUploading && (
                                                 <div className="chat-preview-uploading-overlay">
-                                                    <svg className="progress-ring" viewBox="0 0 30 30" style={{ width: '50%', height: '50%' }}>
+                                                    <svg className="progress-ring progress-ring--chat-upload" viewBox="0 0 30 30">
                                                         <circle
                                                             className="progress-ring__circle"
                                                             stroke="white"
@@ -1822,7 +1540,7 @@ function Chats() {
                                     onChange={handleFileChange} 
                                     multiple 
                                     accept="image/*" 
-                                    style={{ display: 'none' }} 
+                                    className="chats-file-input"
                                 />
                                 <div className="chats-input-actions-right">
                                     <button
@@ -1860,63 +1578,16 @@ function Chats() {
         </div>
       </main>
 
-      {/* Search Modal */}
-      {showSearchModal && (
-        <div
-            className="fixed inset-0 flex justify-center items-center z-50"
-            style={{ backgroundColor: 'var(--registration-modal-overlay)' }}
-        >
-            <div className="bg-[#FFF9F2] p-8 rounded-[20px] w-[520px] text-center shadow-lg relative">
-                <h3 className="text-xl font-bold text-[#2C2C2C] mb-6 leading-snug">
-                    Поиск по сообщениям
-                </h3>
-                <div className="bg-white rounded-[12px] h-[56px] flex items-center px-4 shadow-sm border border-[#E5E5E5]">
-                    <i className="bi bi-search text-[#808080] text-[20px] mr-4"></i>
-                    <input
-                        type="text"
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter') {
-                            e.preventDefault();
-                            setShowSearchModal(false);
-                          }
-                        }}
-                        placeholder="Введите слово для поиска"
-                        className="flex-grow h-full outline-none text-[#1A1A1A] text-[16px] font-tt-norms placeholder-[#808080]"
-                    />
-                </div>
-                <div className="flex justify-center gap-4 mt-6">
-                    <button 
-                        onClick={() => setSearchQuery('')}
-                        className="bg-transparent border border-[#E0E0E0] text-[#2C2C2C] px-6 py-2 rounded-xl text-lg font-medium cursor-pointer hover:bg-gray-50 transition-colors"
-                    >
-                        Сбросить
-                    </button>
-                    <button 
-                        onClick={() => setShowSearchModal(false)}
-                        className="bg-[#FF855F] text-white px-6 py-2 rounded-xl text-lg font-medium border-none cursor-pointer hover:opacity-90 transition-opacity"
-                    >
-                        Закрыть
-                    </button>
-                </div>
-            </div>
-        </div>
-      )}
-
       {/* Block Modal */}
       {showBlockModal && (
         <div
-            className="fixed inset-0 flex justify-center items-center z-50"
-            style={{ backgroundColor: 'var(--registration-modal-overlay)' }}
+            className="chats-modal-overlay fixed inset-0 flex justify-center items-center z-50"
         >
             <div
-                className="p-8 rounded-[20px] w-[400px] text-center shadow-lg relative"
-                style={{ backgroundColor: 'var(--chat-modal-bg)' }}
+                className="chats-block-modal p-8 rounded-[20px] w-[400px] text-center shadow-lg relative"
             >
                 <h3
-                    className="text-xl font-bold mb-8 leading-snug whitespace-pre-line"
-                    style={{ color: 'var(--chat-modal-title)' }}
+                    className="chats-block-modal__title text-xl font-bold mb-8 leading-snug whitespace-pre-line"
                 >
                     {isBlocked 
                         ? 'Действительно хочешь\nразблокировать пользователя?' 
@@ -1925,21 +1596,13 @@ function Chats() {
                 <div className="flex justify-center gap-4">
                     <button 
                         onClick={handleBlockUser}
-                        className="px-8 py-2 rounded-xl text-lg font-medium border-none cursor-pointer hover:opacity-90 transition-opacity"
-                        style={{
-                          backgroundColor: 'var(--chat-modal-button)',
-                          color: 'var(--theme-light-surface)',
-                        }}
+                        className="chats-block-modal__confirm px-8 py-2 rounded-xl text-lg font-medium border-none cursor-pointer hover:opacity-90 transition-opacity"
                     >
                         Да
                     </button>
                     <button 
                         onClick={() => setShowBlockModal(false)}
-                        className="bg-transparent border px-8 py-2 rounded-xl text-lg font-medium cursor-pointer transition-colors"
-                        style={{
-                          borderColor: 'var(--chat-modal-secondary-border)',
-                          color: 'var(--chat-modal-secondary-text)',
-                        }}
+                        className="chats-block-modal__cancel bg-transparent border px-8 py-2 rounded-xl text-lg font-medium cursor-pointer transition-colors"
                     >
                         Нет
                     </button>
@@ -1947,36 +1610,14 @@ function Chats() {
             </div>
         </div>
       )}
-      {/* Lightbox Pop-up Viewer */}
-      {lightbox.isOpen && (
-        <div className="lightbox-overlay" onClick={closeLightbox}>
-          <button className="lightbox-close" onClick={closeLightbox}>
-            <i className="bi bi-x"></i>
-          </button>
-          {lightbox.images.length > 1 && (
-            <>
-              <button 
-                className="lightbox-arrow arrow-left" 
-                onClick={(e) => { e.stopPropagation(); prevLightboxImage(); }}
-              >
-                <i className="bi bi-chevron-left"></i>
-              </button>
-              <button 
-                className="lightbox-arrow arrow-right" 
-                onClick={(e) => { e.stopPropagation(); nextLightboxImage(); }}
-              >
-                <i className="bi bi-chevron-right"></i>
-              </button>
-            </>
-          )}
-          <img 
-            src={lightbox.images[lightbox.currentIndex]} 
-            alt="fullscreen preview" 
-            className="lightbox-image" 
-            onClick={(e) => e.stopPropagation()} 
-          />
-        </div>
-      )}
+      <Lightbox
+        isOpen={lightbox.isOpen}
+        images={lightbox.images}
+        currentIndex={lightbox.currentIndex}
+        onClose={closeLightbox}
+        onPrevious={prevLightboxImage}
+        onNext={nextLightboxImage}
+      />
 
       <Footer />
     </div>

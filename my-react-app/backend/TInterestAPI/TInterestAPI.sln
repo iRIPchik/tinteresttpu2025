@@ -9,6 +9,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MessengerService", "..\Mess
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NotificationService", "..\NotificationService\NotificationService.csproj", "{333011D4-A063-43E4-8CA2-8C0016DECA5C}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "TInterestAPI.Tests", "..\TInterestAPI.Tests\TInterestAPI.Tests.csproj", "{7718BED7-6DFB-4E15-8DFA-711FF25F281D}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -55,6 +57,18 @@ Global
 		{333011D4-A063-43E4-8CA2-8C0016DECA5C}.Release|x64.Build.0 = Release|Any CPU
 		{333011D4-A063-43E4-8CA2-8C0016DECA5C}.Release|x86.ActiveCfg = Release|Any CPU
 		{333011D4-A063-43E4-8CA2-8C0016DECA5C}.Release|x86.Build.0 = Release|Any CPU
+		{7718BED7-6DFB-4E15-8DFA-711FF25F281D}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{7718BED7-6DFB-4E15-8DFA-711FF25F281D}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{7718BED7-6DFB-4E15-8DFA-711FF25F281D}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{7718BED7-6DFB-4E15-8DFA-711FF25F281D}.Debug|x64.Build.0 = Debug|Any CPU
+		{7718BED7-6DFB-4E15-8DFA-711FF25F281D}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{7718BED7-6DFB-4E15-8DFA-711FF25F281D}.Debug|x86.Build.0 = Debug|Any CPU
+		{7718BED7-6DFB-4E15-8DFA-711FF25F281D}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{7718BED7-6DFB-4E15-8DFA-711FF25F281D}.Release|Any CPU.Build.0 = Release|Any CPU
+		{7718BED7-6DFB-4E15-8DFA-711FF25F281D}.Release|x64.ActiveCfg = Release|Any CPU
+		{7718BED7-6DFB-4E15-8DFA-711FF25F281D}.Release|x64.Build.0 = Release|Any CPU
+		{7718BED7-6DFB-4E15-8DFA-711FF25F281D}.Release|x86.ActiveCfg = Release|Any CPU
+		{7718BED7-6DFB-4E15-8DFA-711FF25F281D}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

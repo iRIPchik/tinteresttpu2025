@@ -1,0 +1,9 @@
+.sympathies-page {
+  background-color: var(--color-bg-warm);
+  font-family: var(--font-family-base);
+}
+
+.sympathies-page__photo-surface {
+  background-color: var(--sympathies-photo-bg);
+}
+

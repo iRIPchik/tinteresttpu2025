@@ -2,7 +2,18 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import './index.css';
 import './dark-theme-colors.css';
+import './theme-tokens.css';
+import './components/Header/Header.css';
+import './components/Footer/Footer.css';
+import './pages/shared/DiscoveryPages.css';
+import './pages/shared/LikeButton.css';
+import './pages/Chats/Chats.css';
+import './shared-styles.css';
+import './pages/Home/HomeBase.css';
 import './styles.css';
+import './theme-overrides.css';
+import './components/BackButton.css';
+import './pages/Home/HomeResponsive.css';
 import App from './App';
 import { initializeTheme } from './utils/theme';
 

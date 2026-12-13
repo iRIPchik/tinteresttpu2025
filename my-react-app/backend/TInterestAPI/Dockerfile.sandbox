@@ -1,0 +1,10 @@
+FROM mcr.microsoft.com/dotnet/sdk:9.0 AS dev
+WORKDIR /src
+COPY TInterestAPI/*.csproj TInterestAPI/
+COPY StorageService/*.csproj StorageService/
+RUN dotnet restore TInterestAPI/TInterestAPI.csproj
+COPY TInterestAPI/ TInterestAPI/
+COPY StorageService/ StorageService/
+WORKDIR /src/TInterestAPI
+EXPOSE 7031
+CMD ["dotnet", "run", "--no-launch-profile", "--project", "TInterestAPI.csproj", "--urls", "http://0.0.0.0:7031"]

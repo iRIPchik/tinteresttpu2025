@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.SignalR;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
@@ -13,6 +14,7 @@ using MessengerService.Dtos;
 using MessengerService.Helpers;
 using MessengerService.Hubs;
 using MessengerService.Models;
+using MessengerService.Services;
 using Npgsql;
 
 namespace MessengerService.Controllers;
@@ -23,6 +25,10 @@ namespace MessengerService.Controllers;
 // Получение и отправка сообщений в диалоге.
 public class MessagesController : ControllerBase
 {
+    private const int DefaultMessagePageSize = 50;
+    private const int MaxMessagePageSize = 100;
+    private const int DefaultSearchPageSize = 50;
+    private const int MaxSearchPageSize = 100;
     private const string InternalApiKeyHeader = "X-Internal-Api-Key";
     private const int MaxMessageTextLength = 2000;
     private const int MaxSearchQueryLength = 200;
@@ -68,7 +74,11 @@ public class MessagesController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<ActionResult<List<MessageDto>>> GetMessages(Guid conversationId)
+    public async Task<ActionResult<List<MessageDto>>> GetMessages(
+        Guid conversationId,
+        [FromQuery] int limit = DefaultMessagePageSize,
+        [FromQuery] DateTime? beforeCreatedAt = null,
+        [FromQuery] Guid? beforeId = null)
     {
         // Возвращает сообщения диалога, если пользователь является участником.
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -85,11 +95,41 @@ public class MessagesController : ControllerBase
             return Forbid();
         }
 
-        var messages = await _db.Messages
+        if (beforeCreatedAt.HasValue != beforeId.HasValue)
+            return BadRequest("beforeCreatedAt and beforeId must be provided together.");
+
+        limit = Math.Clamp(limit, 1, MaxMessagePageSize);
+        var messagesQuery = _db.Messages
             .Include(m => m.Attachments)
-            .Where(m => m.ConversationId == conversationId)
-            .OrderBy(m => m.CreatedAt)
+            .Where(m => m.ConversationId == conversationId);
+
+        if (beforeCreatedAt.HasValue && beforeId.HasValue)
+        {
+            var cursorTime = beforeCreatedAt.Value;
+            var cursorId = beforeId.Value;
+            messagesQuery = messagesQuery.Where(m =>
+                m.CreatedAt < cursorTime ||
+                (m.CreatedAt == cursorTime && m.Id < cursorId));
+        }
+
+        var messages = await messagesQuery
+            .OrderByDescending(m => m.CreatedAt)
+            .ThenByDescending(m => m.Id)
+            .Take(limit + 1)
             .ToListAsync();
+
+        var hasMore = messages.Count > limit;
+        if (hasMore)
+            messages.RemoveAt(messages.Count - 1);
+
+        messages.Reverse();
+        Response.Headers["X-Has-More"] = hasMore.ToString().ToLowerInvariant();
+        if (hasMore && messages.Count > 0)
+        {
+            var oldest = messages[0];
+            Response.Headers["X-Next-Before-CreatedAt"] = oldest.CreatedAt.ToString("O");
+            Response.Headers["X-Next-Before-Id"] = oldest.Id.ToString();
+        }
 
         var result = messages.Select(MessageMapping.ToDto).ToList();
         return Ok(result);
@@ -113,21 +153,9 @@ public class MessagesController : ControllerBase
             return Forbid();
         }
 
-        var unreadMessages = await _db.Messages
+        await _db.Messages
             .Where(m => m.ConversationId == conversationId && m.SenderId != userId && !m.IsRead)
-            .ToListAsync();
-
-        if (unreadMessages.Count == 0)
-        {
-            return NoContent();
-        }
-
-        foreach (var message in unreadMessages)
-        {
-            message.IsRead = true;
-        }
-
-        await _db.SaveChangesAsync();
+            .ExecuteUpdateAsync(update => update.SetProperty(message => message.IsRead, true));
         return NoContent();
     }
 
@@ -177,6 +205,7 @@ public class MessagesController : ControllerBase
         };
 
         _db.Messages.Add(message);
+        await AddNotificationOutboxRecordsAsync(conversationId, message);
         await _db.SaveChangesAsync();
 
         var dto = MessageMapping.ToDto(message);
@@ -190,6 +219,7 @@ public class MessagesController : ControllerBase
     }
 
     [HttpPost("with-attachment")]
+    [EnableRateLimiting(MessengerRateLimitingConfiguration.UploadPolicy)]
     [Consumes("multipart/form-data")]
     [RequestSizeLimit(MaxAttachmentRequestBytes)]
     public async Task<ActionResult<MessageDto>> SendMessageWithAttachment(
@@ -287,21 +317,26 @@ public class MessagesController : ControllerBase
         try
         {
             _db.Messages.Add(message);
+            await AddNotificationOutboxRecordsAsync(conversationId, message);
             await _db.SaveChangesAsync();
 
             Directory.CreateDirectory(messageFolder);
             System.IO.File.Move(tempPath, finalPath);
 
             var client = _httpClientFactory.CreateClient("StorageService");
-            try
+            using var content = new MultipartFormDataContent();
+            using var fileStream = System.IO.File.OpenRead(finalPath);
+            using var streamContent = new StreamContent(fileStream);
+            content.Add(streamContent, "file", storedFileName);
+            using var uploadRequest = new HttpRequestMessage(
+                HttpMethod.Post,
+                $"/api/storage/upload?folder=uploads&subfolder=messages/{message.Id:N}&preserveFileName=true")
             {
-                using var content = new MultipartFormDataContent();
-                using var fileStream = System.IO.File.OpenRead(finalPath);
-                using var streamContent = new StreamContent(fileStream);
-                content.Add(streamContent, "file", storedFileName);
-                await client.PostAsync($"/api/storage/upload?folder=uploads&subfolder=messages/{message.Id:N}&preserveFileName=true", content);
-            }
-            catch { /* best effort */ }
+                Content = content
+            };
+            uploadRequest.Headers.Add("X-Storage-Owner-Id", "messenger-service");
+            using var response = await client.SendAsync(uploadRequest, HttpContext.RequestAborted);
+            response.EnsureSuccessStatusCode();
 
             await transaction.CommitAsync();
         }
@@ -318,9 +353,13 @@ public class MessagesController : ControllerBase
 
             TryDeleteFile(tempPath);
             TryDeleteFile(finalPath);
+            await TryDeleteStoredUploadAsync(message.Id, storedFileName);
             _logger.LogWarning(ex, "Failed to store message with attachment.");
             return Problem("Failed to store message.");
         }
+
+        MessengerMetrics.SuccessfulAttachmentUploads.Inc();
+        MessengerMetrics.AttachmentUploadBytes.Inc(file.Length);
 
         var dto = MessageMapping.ToDto(message);
 
@@ -388,6 +427,7 @@ public class MessagesController : ControllerBase
     }
 
     [HttpPost("/api/conversations/direct/{otherUserId}/messages/with-attachment")]
+    [EnableRateLimiting(MessengerRateLimitingConfiguration.UploadPolicy)]
     [Consumes("multipart/form-data")]
     [RequestSizeLimit(MaxAttachmentRequestBytes)]
     public async Task<ActionResult<MessageDto>> SendDirectMessageWithAttachment(
@@ -491,15 +531,19 @@ public class MessagesController : ControllerBase
             System.IO.File.Move(tempPath, finalPath);
 
             var client = _httpClientFactory.CreateClient("StorageService");
-            try
+            using var content = new MultipartFormDataContent();
+            using var fileStream = System.IO.File.OpenRead(finalPath);
+            using var streamContent = new StreamContent(fileStream);
+            content.Add(streamContent, "file", storedFileName);
+            using var uploadRequest = new HttpRequestMessage(
+                HttpMethod.Post,
+                $"/api/storage/upload?folder=uploads&subfolder=messages/{message.Id:N}&preserveFileName=true")
             {
-                using var content = new MultipartFormDataContent();
-                using var fileStream = System.IO.File.OpenRead(finalPath);
-                using var streamContent = new StreamContent(fileStream);
-                content.Add(streamContent, "file", storedFileName);
-                await client.PostAsync($"/api/storage/upload?folder=uploads&subfolder=messages/{message.Id:N}&preserveFileName=true", content);
-            }
-            catch { /* best effort */ }
+                Content = content
+            };
+            uploadRequest.Headers.Add("X-Storage-Owner-Id", "messenger-service");
+            using var response = await client.SendAsync(uploadRequest, HttpContext.RequestAborted);
+            response.EnsureSuccessStatusCode();
         }
         catch (Exception ex)
         {
@@ -507,6 +551,7 @@ public class MessagesController : ControllerBase
             await CleanupFailedDirectMessageAsync(conversation, created, message);
             TryDeleteFile(tempPath);
             TryDeleteFile(finalPath);
+            await TryDeleteStoredUploadAsync(message.Id, storedFileName);
             return Problem("Failed to store attachment.");
         }
 
@@ -519,7 +564,12 @@ public class MessagesController : ControllerBase
     }
 
     [HttpGet("/api/messages/search")]
-    public async Task<ActionResult<List<MessageDto>>> SearchMessages([FromQuery] string query, [FromQuery] Guid? conversationId = null)
+    public async Task<ActionResult<List<MessageDto>>> SearchMessages(
+        [FromQuery] string query,
+        [FromQuery] Guid? conversationId = null,
+        [FromQuery] int limit = DefaultSearchPageSize,
+        [FromQuery] DateTime? beforeCreatedAt = null,
+        [FromQuery] Guid? beforeId = null)
     {
         // Ищет сообщения по части текста в доступных диалогах пользователя.
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -547,6 +597,10 @@ public class MessagesController : ControllerBase
             return BadRequest("Query is required.");
         }
 
+        if (beforeCreatedAt.HasValue != beforeId.HasValue)
+            return BadRequest("beforeCreatedAt and beforeId must be provided together.");
+
+        limit = Math.Clamp(limit, 1, MaxSearchPageSize);
         var accessibleConversationIds = _db.ConversationMembers
             .Where(m => m.UserId == userId)
             .Select(m => m.ConversationId);
@@ -566,15 +620,39 @@ public class MessagesController : ControllerBase
             messagesQuery = messagesQuery.Where(m => EF.Functions.ILike(m.Text, pattern));
         }
 
+        if (beforeCreatedAt.HasValue && beforeId.HasValue)
+        {
+            var cursorTime = beforeCreatedAt.Value;
+            var cursorId = beforeId.Value;
+            messagesQuery = messagesQuery.Where(m =>
+                m.CreatedAt < cursorTime ||
+                (m.CreatedAt == cursorTime && m.Id < cursorId));
+        }
+
         var messages = await messagesQuery
-            .OrderBy(m => m.CreatedAt)
+            .OrderByDescending(m => m.CreatedAt)
+            .ThenByDescending(m => m.Id)
+            .Take(limit + 1)
             .ToListAsync();
+
+        var hasMore = messages.Count > limit;
+        if (hasMore)
+            messages.RemoveAt(messages.Count - 1);
+        messages.Reverse();
+        Response.Headers["X-Has-More"] = hasMore.ToString().ToLowerInvariant();
+        if (hasMore && messages.Count > 0)
+        {
+            var oldest = messages[0];
+            Response.Headers["X-Next-Before-CreatedAt"] = oldest.CreatedAt.ToString("O");
+            Response.Headers["X-Next-Before-Id"] = oldest.Id.ToString();
+        }
 
         var result = messages.Select(MessageMapping.ToDto).ToList();
         return Ok(result);
     }
 
     [HttpPost("{messageId:guid}/attachments")]
+    [EnableRateLimiting(MessengerRateLimitingConfiguration.UploadPolicy)]
     [Consumes("multipart/form-data")]
     [RequestSizeLimit(MaxAttachmentRequestBytes)]
     public async Task<ActionResult<MessageAttachmentDto>> AddAttachment(
@@ -658,6 +736,8 @@ public class MessagesController : ControllerBase
         {
             _logger.LogWarning(ex, "Failed to save attachment metadata.");
             TryDeleteFile(tempPath);
+            TryDeleteFile(finalPath);
+            await TryDeleteStoredUploadAsync(messageId, storedFileName);
             return Problem("Failed to store attachment.");
         }
 
@@ -667,15 +747,19 @@ public class MessagesController : ControllerBase
             System.IO.File.Move(tempPath, finalPath);
 
             var client = _httpClientFactory.CreateClient("StorageService");
-            try
+            using var content = new MultipartFormDataContent();
+            using var fileStream = System.IO.File.OpenRead(finalPath);
+            using var streamContent = new StreamContent(fileStream);
+            content.Add(streamContent, "file", storedFileName);
+            using var uploadRequest = new HttpRequestMessage(
+                HttpMethod.Post,
+                $"/api/storage/upload?folder=uploads&subfolder=messages/{messageId:N}&preserveFileName=true")
             {
-                using var content = new MultipartFormDataContent();
-                using var fileStream = System.IO.File.OpenRead(finalPath);
-                using var streamContent = new StreamContent(fileStream);
-                content.Add(streamContent, "file", storedFileName);
-                await client.PostAsync($"/api/storage/upload?folder=uploads&subfolder=messages/{messageId:N}&preserveFileName=true", content);
-            }
-            catch { /* best effort */ }
+                Content = content
+            };
+            uploadRequest.Headers.Add("X-Storage-Owner-Id", "messenger-service");
+            using var response = await client.SendAsync(uploadRequest, HttpContext.RequestAborted);
+            response.EnsureSuccessStatusCode();
         }
         catch (Exception ex)
         {
@@ -717,6 +801,7 @@ public class MessagesController : ControllerBase
         {
             message.ConversationId = conversation.Id;
             _db.Messages.Add(message);
+            await AddNotificationOutboxRecordsAsync(conversation.Id, message);
             await _db.SaveChangesAsync();
             return (conversation, false);
         }
@@ -729,8 +814,10 @@ public class MessagesController : ControllerBase
         conversation.Members.Add(new ConversationMember { UserId = userId });
         conversation.Members.Add(new ConversationMember { UserId = otherUserId });
         conversation.Messages.Add(message);
+        message.ConversationId = conversation.Id;
 
         _db.Conversations.Add(conversation);
+        await AddNotificationOutboxRecordsAsync(conversation.Id, message, [otherUserId]);
 
         try
         {
@@ -750,6 +837,7 @@ public class MessagesController : ControllerBase
 
             message.ConversationId = conversation.Id;
             _db.Messages.Add(message);
+            await AddNotificationOutboxRecordsAsync(conversation.Id, message);
             await _db.SaveChangesAsync();
             return (conversation, false);
         }
@@ -762,6 +850,11 @@ public class MessagesController : ControllerBase
     {
         try
         {
+            var outboxPrefix = $"message:{message.Id:N}:";
+            var outboxEvents = await _db.OutboxMessages
+                .Where(e => e.IdempotencyKey.StartsWith(outboxPrefix))
+                .ToListAsync();
+            _db.OutboxMessages.RemoveRange(outboxEvents);
             _db.MessageAttachments.RemoveRange(message.Attachments);
             _db.Messages.Remove(message);
 
@@ -913,14 +1006,35 @@ public class MessagesController : ControllerBase
         }
     }
 
+    private async Task TryDeleteStoredUploadAsync(Guid messageId, string fileName)
+    {
+        try
+        {
+            var client = _httpClientFactory.CreateClient("StorageService");
+            var path = $"/uploads/messages/{messageId:N}/{fileName}";
+            using var request = new HttpRequestMessage(
+                HttpMethod.Delete,
+                $"/api/storage/delete?path={Uri.EscapeDataString(path)}");
+            request.Headers.Add("X-Storage-Owner-Id", "messenger-service");
+            using var response = await client.SendAsync(request);
+
+            if (!response.IsSuccessStatusCode && response.StatusCode != System.Net.HttpStatusCode.NotFound)
+            {
+                _logger.LogWarning(
+                    "Storage cleanup returned {StatusCode} for failed attachment upload.",
+                    response.StatusCode);
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Failed to compensate a partial Storage upload.");
+        }
+    }
+
     private async Task SendNotificationsAsync(Guid conversationId, MessageDto message)
     {
-        var apiKey = _configuration["NotificationService:InternalApiKey"];
-        if (string.IsNullOrWhiteSpace(apiKey))
-        {
-            _logger.LogWarning("NotificationService:InternalApiKey not configured, skipping notifications.");
+        if (_configuration.GetValue("NotificationOutbox:Enabled", false))
             return;
-        }
 
         var recipientIds = await _db.ConversationMembers
             .Where(m => m.ConversationId == conversationId && m.UserId != message.SenderId)
@@ -941,31 +1055,83 @@ public class MessagesController : ControllerBase
             createdAt = message.CreatedAt
         });
 
+        var apiKey = _configuration["NotificationService:InternalApiKey"];
+        if (string.IsNullOrWhiteSpace(apiKey))
+        {
+            _logger.LogWarning("NotificationService:InternalApiKey not configured, skipping notifications.");
+            return;
+        }
+
         var client = _httpClientFactory.CreateClient("NotificationService");
 
         foreach (var recipientId in recipientIds)
         {
-            var request = new InternalNotificationRequest(recipientId, "message_received", payload);
+            var idempotencyKey = $"message:{message.Id:N}:{recipientId}";
+            var request = new InternalNotificationRequest(
+                recipientId,
+                "message_received",
+                payload,
+                idempotencyKey);
             using var httpRequest = new HttpRequestMessage(HttpMethod.Post, "/api/notifications/internal")
             {
                 Content = JsonContent.Create(request)
             };
 
             httpRequest.Headers.Add("X-Internal-Api-Key", apiKey);
+            httpRequest.Headers.Add("Idempotency-Key", idempotencyKey);
 
             try
             {
                 var response = await client.SendAsync(httpRequest);
                 if (!response.IsSuccessStatusCode)
                 {
-                    _logger.LogWarning("NotificationService responded with {StatusCode} for user {UserId}",
-                        response.StatusCode, recipientId);
+                    _logger.LogWarning("NotificationService responded with {StatusCode}.",
+                        response.StatusCode);
                 }
             }
             catch (Exception ex)
             {
-                _logger.LogWarning(ex, "Failed to send notification to NotificationService for user {UserId}", recipientId);
+                _logger.LogWarning(ex, "Failed to send notification to NotificationService.");
             }
+        }
+    }
+
+    private async Task AddNotificationOutboxRecordsAsync(
+        Guid conversationId,
+        Message message,
+        IReadOnlyCollection<string>? recipientIds = null)
+    {
+        if (!_configuration.GetValue("NotificationOutbox:Enabled", false))
+            return;
+
+        var recipients = recipientIds?.ToArray() ??
+            await _db.ConversationMembers
+                .Where(member => member.ConversationId == conversationId && member.UserId != message.SenderId)
+                .Select(member => member.UserId)
+                .ToArrayAsync();
+
+        var payload = JsonSerializer.Serialize(new
+        {
+            conversationId,
+            messageId = message.Id,
+            senderId = message.SenderId,
+            text = message.Text,
+            createdAt = message.CreatedAt
+        });
+
+        foreach (var recipientId in recipients)
+        {
+            _db.OutboxMessages.Add(new OutboxMessage
+            {
+                EventType = "notification.message_received",
+                IdempotencyKey = $"message:{message.Id:N}:{recipientId}",
+                PayloadJson = JsonSerializer.Serialize(new
+                {
+                    UserId = recipientId,
+                    Type = "message_received",
+                    PayloadJson = payload
+                })
+            });
         }
     }
 
@@ -975,7 +1141,7 @@ public class MessagesController : ControllerBase
         if (string.IsNullOrWhiteSpace(apiKey))
         {
             _logger.LogWarning("TInterestApi:InternalApiKey not configured, skipping block check.");
-            return false;
+            return _configuration.GetValue("Security:FailClosedBlockCheck", false);
         }
 
         var client = _httpClientFactory.CreateClient("TInterestApi");
@@ -991,11 +1157,9 @@ public class MessagesController : ControllerBase
             if (!response.IsSuccessStatusCode)
             {
                 _logger.LogWarning(
-                    "TInterestApi responded with {StatusCode} while checking block for {UserId} and {OtherUserId}",
-                    response.StatusCode,
-                    userId,
-                    otherUserId);
-                return false;
+                    "TInterestApi responded with {StatusCode} while checking block status.",
+                    response.StatusCode);
+                return _configuration.GetValue("Security:FailClosedBlockCheck", false);
             }
 
             var result = await response.Content.ReadFromJsonAsync<BlockCheckResponse>();
@@ -1003,8 +1167,8 @@ public class MessagesController : ControllerBase
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "Failed to check block status for {UserId} and {OtherUserId}", userId, otherUserId);
-            return false;
+            _logger.LogWarning(ex, "Failed to check block status.");
+            return _configuration.GetValue("Security:FailClosedBlockCheck", false);
         }
     }
 
@@ -1018,6 +1182,10 @@ public class MessagesController : ControllerBase
     {
         public IFormFile? File { get; set; }
     }
-    public record InternalNotificationRequest(string UserId, string Type, string? PayloadJson);
+    public record InternalNotificationRequest(
+        string UserId,
+        string Type,
+        string? PayloadJson,
+        string? IdempotencyKey = null);
     public record BlockCheckResponse(bool Blocked);
 }

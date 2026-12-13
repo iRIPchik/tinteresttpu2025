@@ -1,0 +1,114 @@
+/* Unify all page back buttons with the profile-page reference button */
+
+.feed-page__back,
+.search-page__back,
+.sympathies-page__back,
+.questionnaire-page__back {
+  display: flex;
+  width: 100%;
+  margin-left: 0 !important;
+}
+
+.feed-page__back-button,
+.search-page__back-button,
+.sympathies-page__back-button,
+.questionnaire-page__back-button {
+  display: inline-flex;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-main);
+  font: inherit;
+  font-weight: var(--font-weight-regular);
+  line-height: normal;
+  letter-spacing: 0;
+  cursor: pointer;
+  transition: color 160ms ease;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+.search-page__back-button,
+.sympathies-page__back-button,
+.questionnaire-page__back-button {
+  width: fit-content;
+}
+
+.feed-page__back-button:hover,
+.search-page__back-button:hover,
+.sympathies-page__back-button:hover,
+.questionnaire-page__back-button:hover {
+  color: var(--color-primary);
+}
+
+.feed-page__back-button:focus,
+.search-page__back-button:focus,
+.sympathies-page__back-button:focus,
+.questionnaire-page__back-button:focus {
+  outline: none;
+}
+
+.feed-page__back-button:focus:not(:focus-visible),
+.search-page__back-button:focus:not(:focus-visible),
+.sympathies-page__back-button:focus:not(:focus-visible),
+.questionnaire-page__back-button:focus:not(:focus-visible) {
+  color: inherit;
+}
+
+.feed-page__back-button {
+  gap: var(--feed-back-gap);
+  min-height: var(--feed-back-size);
+  font-size: var(--feed-back-size);
+}
+
+.search-page__back-button {
+  gap: var(--search-back-gap);
+  min-height: var(--search-back-size);
+  font-size: var(--search-back-size);
+}
+
+.sympathies-page__back-button {
+  gap: var(--sympathies-back-gap);
+  min-height: var(--sympathies-back-size);
+  font-size: var(--sympathies-back-size);
+}
+
+.questionnaire-page__back-button {
+  gap: var(--quest-back-gap);
+  min-height: var(--quest-back-size);
+  font-size: var(--quest-back-size);
+}
+
+.feed-page__back-button svg {
+  width: var(--feed-back-size);
+  height: var(--feed-back-size);
+  fill: currentColor;
+}
+
+.search-page__back-button svg {
+  width: var(--search-back-size);
+  height: var(--search-back-size);
+  fill: currentColor;
+}
+
+.sympathies-page__back-button svg {
+  width: var(--sympathies-back-size);
+  height: var(--sympathies-back-size);
+  fill: currentColor;
+}
+
+.questionnaire-page__back-button svg {
+  width: var(--quest-back-size);
+  height: var(--quest-back-size);
+  fill: currentColor;
+}
+
+@media (max-width: 47.99rem) {
+  .sympathies-page {
+    --sympathies-back-bottom: calc(var(--sympathies-scale-width) * 7 / 360);
+  }
+
+}
+
+/* Mobile responsive overrides matching search page ratios */

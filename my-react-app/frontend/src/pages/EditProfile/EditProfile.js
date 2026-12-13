@@ -6,6 +6,9 @@ import 'bootstrap-icons/font/bootstrap-icons.css';
 import { FRONT_DEFAULT_AVATAR, resolveAvatarUrl, withAvatarFallback } from '../../utils/avatar';
 import { API_BASE } from '../../config';
 import useOnboardingGuard from '../../hooks/useOnboardingGuard';
+import '../../components/ProfileInteractions.css';
+import '../Profile/Profile.css';
+import './EditProfile.css';
 
 const popularCities = [
   "Москва", "Санкт-Петербург", "Новосибирск", "Екатеринбург", "Казань", 
@@ -15,17 +18,8 @@ const popularCities = [
 
 const AutoWidthInput = ({ value, onChange, placeholder, className, style }) => {
   return (
-    <div className={className} style={{ position: 'relative', display: 'inline-flex', alignItems: 'center', background: 'transparent', border: 'none', ...style }}>
-      <span style={{ 
-        visibility: 'hidden', 
-        whiteSpace: 'pre',
-        font: 'inherit',
-        fontSize: 'inherit',
-        fontWeight: 'inherit',
-        lineHeight: 'inherit',
-        letterSpacing: 'inherit',
-        fontFamily: 'inherit'
-      }}>
+    <div className={`${className} auto-width-input`} style={style}>
+      <span className="auto-width-input__measure">
         {value || placeholder}
       </span>
       <input
@@ -33,25 +27,7 @@ const AutoWidthInput = ({ value, onChange, placeholder, className, style }) => {
         value={value}
         onChange={onChange}
         placeholder={placeholder}
-        style={{
-          position: 'absolute',
-          top: 0,
-          left: 0,
-          width: '100%',
-          height: '100%',
-          background: 'transparent',
-          border: 'none',
-          outline: 'none',
-          padding: 0,
-          margin: 0,
-          font: 'inherit',
-          fontSize: 'inherit',
-          fontWeight: 'inherit',
-          lineHeight: 'inherit',
-          letterSpacing: 'inherit',
-          fontFamily: 'inherit',
-          color: 'inherit'
-        }}
+        className="auto-width-input__control"
       />
     </div>
   );
@@ -647,7 +623,7 @@ function EditProfile() {
                 />
                 <div className="edit-profile-avatar-overlay">
                   {isUploading ? (
-                    <svg className="progress-ring" viewBox="0 0 30 30" style={{ width: '50%', height: '50%' }}>
+                    <svg className="progress-ring progress-ring--upload" viewBox="0 0 30 30">
                       <circle
                         className="progress-ring__circle"
                         stroke="white"
@@ -724,9 +700,9 @@ function EditProfile() {
             {/* Meta input fields */}
             <div className="profile-card__meta edit-profile-card__meta">
               <div>
-                <span>Почта<span style={{ color: 'var(--edit-profile-required)' }}>*</span></span>
-                <input 
-                  className="edit-profile-card__input" 
+                <span>Почта<span className="edit-profile-required">*</span></span>
+                <input
+                  className="edit-profile-card__input"
                   type="email" 
                   value={email} 
                   onChange={(e) => setEmail(e.target.value)} 
@@ -734,9 +710,9 @@ function EditProfile() {
                 />
               </div>
               <div>
-                <span>Дата рождения<span style={{ color: 'var(--edit-profile-required)' }}>*</span></span>
+                <span>Дата рождения<span className="edit-profile-required">*</span></span>
                 <input 
-                  className="edit-profile-card__input" 
+                  className="edit-profile-card__input edit-profile-card__input--right"
                   type="text" 
                   value={birthDate} 
                   onChange={(e) => {
@@ -755,11 +731,10 @@ function EditProfile() {
                     setBirthDate(formatted);
                   }} 
                   placeholder="ДД.ММ.ГГГГ"
-                  style={{textAlign: 'right'}}
                 />
               </div>
               <div>
-                <span>Профессия<span style={{ color: 'var(--edit-profile-required)' }}>*</span></span>
+                <span>Профессия<span className="edit-profile-required">*</span></span>
                 <input 
                   className="edit-profile-card__input" 
                   type="text" 
@@ -769,16 +744,15 @@ function EditProfile() {
                 />
               </div>
               <div>
-                <span>Город<span style={{ color: 'var(--edit-profile-required)' }}>*</span></span>
-                <div style={{position: 'relative', width: '100%', display: 'flex', justifyContent: 'flex-end'}}>
-                  <input 
-                    className="edit-profile-card__input" 
+                <span>Город<span className="edit-profile-required">*</span></span>
+                <div className="edit-profile-city-field">
+                  <input
+                    className="edit-profile-card__input edit-profile-card__input--right"
                     type="text" 
                     value={city} 
                     onChange={(e) => { setCity(e.target.value); setShowCitySuggestions(true); }}
                     onBlur={() => setTimeout(() => setShowCitySuggestions(false), 200)}
                     placeholder="Город"
-                    style={{textAlign: 'right'}}
                     spellCheck={false}
                   />
                   {showCitySuggestions && citySuggestions.length > 0 && (
@@ -798,8 +772,8 @@ function EditProfile() {
               </div>
             </div>
 
-            <input type="file" ref={fileInputRef} style={{ position: 'absolute', width: 0, height: 0, opacity: 0, overflow: 'hidden' }} accept="image/*" onChange={handleFileChange} />
-            <input type="file" ref={galleryInputRef} style={{ position: 'absolute', width: 0, height: 0, opacity: 0, overflow: 'hidden' }} accept="image/*" multiple onChange={handleGalleryFileChange} />
+            <input className="profile-page__file-input" type="file" ref={fileInputRef} accept="image/*" onChange={handleFileChange} />
+            <input className="profile-page__file-input" type="file" ref={galleryInputRef} accept="image/*" multiple onChange={handleGalleryFileChange} />
           </div>
 
           {/* Right Column Details */}
@@ -834,7 +808,7 @@ function EditProfile() {
 
             {/* Description */}
             <div>
-              <h3>Описание<span style={{ color: 'var(--edit-profile-required)' }}>*</span></h3>
+              <h3>Описание<span className="edit-profile-required">*</span></h3>
               <div 
                 className={`edit-profile-description-box ${isBioOverflowing ? 'is-overflowing' : ''} ${isBioExpanded ? 'is-expanded' : ''}`}
                 onClick={() => { if (bioRef.current) bioRef.current.focus(); }}
@@ -880,9 +854,8 @@ function EditProfile() {
                   const isMore = !isExpanded && idx === visibleCount - 1 && remainingCount > 0;
                   
                   return (
-                    <div 
-                      key={photo.id || `edit-ph-${idx}`} 
-                      className={`profile-photos__item ${photo.isPlaceholder ? 'profile-photos__item--empty' : ''} ${isMore ? 'profile-photos__item--more' : ''} ${isHidden ? 'profile-photos__item--hidden' : ''}`}
+                    <div
+                      key={photo.id || `edit-ph-${idx}`}
                       onClick={() => {
                         if (isMore) {
                           setIsExpanded(true);
@@ -892,11 +865,7 @@ function EditProfile() {
                         setAvatarUrl(photo.url);
                         setCurrentPhotoId(photo.id);
                       }}
-                      style={{
-                        cursor: (photo.isPlaceholder && !isMore) ? 'default' : 'pointer', 
-                        position: 'relative',
-                        display: isHidden ? 'none' : 'flex'
-                      }}
+                      className={`profile-photos__item ${photo.isPlaceholder ? 'profile-photos__item--empty' : ''} ${isMore ? 'profile-photos__item--more' : ''} ${isHidden ? 'profile-photos__item--hidden' : ''} ${(photo.isPlaceholder && !isMore) ? '' : 'is-clickable'}`}
                     >
                       {photo.url ? (
                         <>
@@ -917,11 +886,11 @@ function EditProfile() {
                           )}
                         </>
                       ) : (
-                        <div className="profile-photos__empty-slot" style={{ background: 'var(--edit-profile-photo-empty-bg)', width: '100%', height: '100%', position: 'relative' }}>
+                        <div className="profile-photos__empty-slot">
                           {isMore && (
                             <>
                               <div className="profile-photos__film"></div>
-                              <div className="profile-photos__more" style={{zIndex: 20}}>+{remainingCount}</div>
+                              <div className="profile-photos__more">+{remainingCount}</div>
                             </>
                           )}
                         </div>

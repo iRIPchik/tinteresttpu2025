@@ -16,9 +16,28 @@ my-react-app/k8s/app-secret.yaml
 
 # Large artifacts / local dumps (do not commit)
 db-dumps/
+my-react-app/backend/AgentSandbox/artifacts/
+/my-react-app/backend/AgentSandbox/exports/
+/my-react-app/backend/StorageService/storage/
 TInterestAPI.zip
 tools/helm/helm.zip
 tools/helm/windows-amd64/helm.exe
+
+# Local plans, reports and experiment tooling
+/tasks/
+/docs/*
+!/docs/agent-personas.json
+/tools/sandbox-data/
+/tools/backend-baseline.ps1
+/tools/backend-controlled-checks.ps1
+/tools/backend-runtime-checks.ps1
+/tools/verify-backend-static.ps1
+/tools/verify-backend-static.py
+/my-react-app/backend/AgentSandbox/README.md
+/my-react-app/backend/observability/README.md
+
+# Local copy of coursework
+/my-react-app/frontend/web/git/
 
 # Local browser profiles / Playwright state
 pw-dark-profile/

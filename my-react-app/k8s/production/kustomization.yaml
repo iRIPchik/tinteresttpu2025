@@ -1,0 +1,83 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: tinterest
+resources:
+  - ../namespace.yaml
+  - ../postgres-init-configmap.yaml
+  - ../app-config.yaml
+  - ../postgres.yaml
+  - ../backend.yaml
+  - ../frontend.yaml
+  - migration-jobs.yaml
+  - redis.yaml
+  - policies.yaml
+patches:
+  - path: ../production-overlay.yaml
+  - target:
+      group: apps
+      version: v1
+      kind: Deployment
+      name: api
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/containers/0/env/16
+        value:
+          name: ConnectionStrings__DefaultConnection
+          valueFrom:
+            secretKeyRef: { name: app-secret, key: API_CONNECTION_STRING }
+  - target:
+      group: apps
+      version: v1
+      kind: Deployment
+      name: messenger
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/containers/0/env/13
+        value:
+          name: ConnectionStrings__DefaultConnection
+          valueFrom:
+            secretKeyRef: { name: app-secret, key: MESSENGER_CONNECTION_STRING }
+  - target:
+      group: apps
+      version: v1
+      kind: Deployment
+      name: notificationservice
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/containers/0/env/4
+        value:
+          name: ConnectionStrings__DefaultConnection
+          valueFrom:
+            secretKeyRef: { name: app-secret, key: NOTIFICATIONS_CONNECTION_STRING }
+  - target:
+      group: apps
+      version: v1
+      kind: Deployment
+      name: api
+    patch: |-
+      - op: remove
+        path: /spec/template/spec/containers/0/env/18
+  - target:
+      group: apps
+      version: v1
+      kind: Deployment
+      name: notificationservice
+    patch: |-
+      - op: remove
+        path: /spec/template/spec/containers/0/env/5
+images:
+  # These values are safe defaults only. Set the real registry and immutable
+  # release tag before a rollout, for example:
+  # kustomize edit set image ghcr.io/YOUR_LOGIN/tinterest-api=registry.example.com/tinterest/tinterest-api:2026.11.10
+  - name: ghcr.io/YOUR_LOGIN/tinterest-api
+    newName: registry.example.com/tinterest/tinterest-api
+    newTag: SET_ME
+  - name: ghcr.io/YOUR_LOGIN/tinterest-messenger
+    newName: registry.example.com/tinterest/tinterest-messenger
+    newTag: SET_ME
+  - name: ghcr.io/YOUR_LOGIN/tinterest-notifications
+    newName: registry.example.com/tinterest/tinterest-notifications
+    newTag: SET_ME
+  - name: ghcr.io/YOUR_LOGIN/tinterest-storage
+    newName: registry.example.com/tinterest/tinterest-storage
+    newTag: SET_ME

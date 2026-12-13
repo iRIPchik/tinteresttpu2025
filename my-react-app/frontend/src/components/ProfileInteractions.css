@@ -1,0 +1,25 @@
+.profile-page--own .profile-card__avatar-wrap,
+.user-profile-page .profile-card__avatar-wrap.is-clickable {
+  cursor: pointer;
+}
+
+.profile-page--own .profile-details__about,
+.profile-page--own .profile-photos__item,
+.user-profile-page .profile-details__about {
+  cursor: default;
+}
+
+.profile-page--own .profile-details__about.is-clickable,
+.profile-page--own .profile-photos__item.is-clickable,
+.user-profile-page .profile-details__about.is-clickable,
+.user-profile-page .profile-photos__item.is-clickable {
+  cursor: pointer;
+}
+
+.profile-page__file-input {
+  position: absolute;
+  width: 0;
+  height: 0;
+  opacity: 0;
+  overflow: hidden;
+}

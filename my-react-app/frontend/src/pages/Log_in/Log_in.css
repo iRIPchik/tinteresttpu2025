@@ -1,0 +1,395 @@
+/* Login page styles. */
+
+.log_in {
+  --log-in-scale-width: min(100vw, 160rem);
+  --log-in-content-width: clamp(18.5rem, calc(var(--log-in-scale-width) * 466 / 1920), 38.8333rem);
+  --log-in-main-top: clamp(2.5rem, calc(var(--log-in-scale-width) * 70 / 1920), 5.8333rem);
+  --log-in-main-bottom: clamp(1.75rem, calc(var(--log-in-scale-width) * 64 / 1920), 5.3333rem);
+  --log-in-main-gap: clamp(1rem, calc(var(--log-in-scale-width) * 24 / 1920), 2rem);
+  --log-in-field-gap: clamp(0.875rem, calc(var(--log-in-scale-width) * 20 / 1920), 1.6667rem);
+  --log-in-title-size: clamp(2rem, calc(var(--log-in-scale-width) * 50 / 1920), 4.1667rem);
+  --log-in-label-size: clamp(0.9375rem, calc(var(--log-in-scale-width) * 18 / 1920), 1.5rem);
+  --log-in-label-line-height: clamp(1.3125rem, calc(var(--log-in-scale-width) * 25 / 1920), 2.0833rem);
+  --log-in-link-size: clamp(0.8125rem, calc(var(--log-in-scale-width) * 16 / 1920), 1.3333rem);
+  --log-in-link-line-height: clamp(1.125rem, calc(var(--log-in-scale-width) * 22 / 1920), 1.8333rem);
+  --log-in-input-height: clamp(2.75rem, calc(var(--log-in-scale-width) * 53 / 1920), 4.4167rem);
+  --log-in-input-font-size: clamp(0.875rem, calc(var(--log-in-scale-width) * 16 / 1920), 1.3333rem);
+  --log-in-input-radius: clamp(0.5rem, calc(var(--log-in-scale-width) * 10 / 1920), 0.8333rem);
+  --log-in-submit-height: clamp(3rem, calc(var(--log-in-scale-width) * 66 / 1920), 5.5rem);
+  --log-in-submit-font-size: clamp(1.125rem, calc(var(--log-in-scale-width) * 24 / 1920), 2rem);
+  --log-in-submit-line-height: clamp(1.3125rem, calc(var(--log-in-scale-width) * 28 / 1920), 2.3333rem);
+  --log-in-register-size: clamp(0.875rem, calc(var(--log-in-scale-width) * 18 / 1920), 1.5rem);
+  --log-in-register-line-height: clamp(1.3125rem, calc(var(--log-in-scale-width) * 25 / 1920), 2.0833rem);
+  --log-in-error-size: clamp(0.8125rem, calc(var(--log-in-scale-width) * 16 / 1920), 1.3333rem);
+  --log-in-error-line-height: clamp(1.125rem, calc(var(--log-in-scale-width) * 22 / 1920), 1.8333rem);
+  background-color: var(--login-page-bg);
+  max-width: 160rem;
+  margin-inline: auto;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.log_in__main {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--log-in-main-gap);
+  width: 100%;
+  padding-inline: clamp(1rem, calc(var(--log-in-scale-width) * 72 / 1920), 6rem);
+  padding-top: var(--log-in-main-top);
+  padding-bottom: var(--log-in-main-bottom);
+}
+
+.log_in--body-only .log_in__main {
+  min-height: 100vh;
+}
+
+.log_in__title {
+  margin: 0;
+  width: 100%;
+  max-width: var(--log-in-content-width);
+  font-family: var(--font-family-base);
+  font-weight: var(--font-weight-bold);
+  font-size: var(--log-in-title-size);
+  line-height: 1;
+  letter-spacing: 0;
+  text-align: center;
+  color: var(--login-title-text);
+}
+
+.log_in__form-wrap {
+  width: 100%;
+  max-width: var(--log-in-content-width);
+  margin-inline: auto;
+}
+
+.log_in__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--log-in-field-gap);
+}
+
+.log_in__label {
+  display: block;
+  margin-bottom: clamp(0.375rem, calc(var(--log-in-scale-width) * 8 / 1920), 0.6667rem);
+  font-family: var(--font-family-base);
+  font-weight: var(--font-weight-medium);
+  font-size: var(--log-in-label-size);
+  line-height: var(--text-line-height-base);
+  letter-spacing: 0.0125rem;
+  color: var(--login-label-text);
+}
+
+.log_in__password-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: clamp(0.625rem, calc(var(--log-in-scale-width) * 12 / 1920), 1rem);
+  margin-bottom: clamp(0.375rem, calc(var(--log-in-scale-width) * 8 / 1920), 0.6667rem);
+}
+
+.log_in__password-head .log_in__label {
+  margin-bottom: 0;
+}
+
+.log_in__link {
+  flex-shrink: 0;
+  font-family: var(--font-family-base);
+  font-weight: var(--font-weight-medium);
+  font-size: var(--log-in-link-size);
+  line-height: var(--text-line-height-base);
+  letter-spacing: 0.0125rem;
+  color: var(--login-link-text);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.log_in__link:hover {
+  text-decoration: underline;
+}
+
+.log_in__field {
+  position: relative;
+}
+
+.log_in__input {
+  box-sizing: border-box;
+  display: block;
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  min-height: var(--log-in-input-height);
+  padding: 0 clamp(0.875rem, calc(var(--log-in-scale-width) * 24 / 1920), 2rem);
+  border: 1px solid var(--login-input-border);
+  border-radius: var(--log-in-input-radius);
+  background-color: var(--login-input-bg) !important;
+  background-image: none !important;
+  background-clip: padding-box;
+  font-family: "PF Highway Sans Pro", var(--font-family-base);
+  font-size: var(--log-in-input-font-size);
+  font-weight: var(--font-weight-regular);
+  line-height: 1.4;
+  letter-spacing: 0.0125rem;
+  color: var(--login-input-text);
+  -webkit-text-fill-color: var(--login-input-text);
+  caret-color: var(--login-input-text);
+  outline: none;
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.log_in__input::placeholder {
+  color: var(--login-input-placeholder);
+  -webkit-text-fill-color: var(--login-input-placeholder);
+  font: inherit;
+  letter-spacing: inherit;
+  opacity: 1 !important;
+}
+
+.log_in__input::-webkit-input-placeholder {
+  color: var(--login-input-placeholder);
+  -webkit-text-fill-color: var(--login-input-placeholder);
+  font: inherit;
+  letter-spacing: inherit;
+  opacity: 1 !important;
+}
+
+.log_in__input::-moz-placeholder {
+  color: var(--login-input-placeholder);
+  font: inherit;
+  letter-spacing: inherit;
+  opacity: 1 !important;
+}
+
+.log_in__input:-ms-input-placeholder {
+  color: var(--login-input-placeholder);
+  font: inherit;
+  letter-spacing: inherit;
+}
+
+.log_in__input::-ms-input-placeholder {
+  color: var(--login-input-placeholder);
+  font: inherit;
+  letter-spacing: inherit;
+}
+
+.log_in__input:-webkit-autofill,
+.log_in__input:-webkit-autofill:hover,
+.log_in__input:-webkit-autofill:focus,
+.log_in__input:-webkit-autofill:active {
+  -webkit-text-fill-color: var(--login-input-text) !important;
+  caret-color: var(--login-input-text) !important;
+  -webkit-box-shadow: 0 0 0 1000px var(--login-input-bg) inset !important;
+  box-shadow: 0 0 0 1000px var(--login-input-bg) inset !important;
+  background-color: var(--login-input-bg) !important;
+  background-image: none !important;
+  border: 1px solid var(--login-input-border) !important;
+  border-radius: var(--log-in-input-radius) !important;
+  transition: background-color 5000s ease-in-out 0s, color 160ms ease, border-color 160ms ease;
+}
+
+.log_in__input--password {
+  padding-right: clamp(2.625rem, calc(var(--log-in-scale-width) * 48 / 1920), 4rem);
+}
+
+.log_in__input:focus-visible {
+  border-color: var(--login-input-focus);
+  box-shadow: 0 0 0 1px var(--login-input-focus);
+}
+
+.log_in__toggle-pass {
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  padding-right: clamp(0.875rem, calc(var(--log-in-scale-width) * 18 / 1920), 1.5rem);
+  border: none;
+  background: transparent;
+  color: var(--login-input-icon);
+  cursor: pointer;
+}
+
+.log_in__toggle-pass:hover {
+  color: var(--login-link-text);
+}
+
+.log_in__error {
+  margin: 0;
+  font-family: var(--font-family-base);
+  font-size: var(--log-in-error-size);
+  line-height: var(--log-in-error-line-height);
+  text-align: center;
+  color: var(--login-error);
+}
+
+.log_in__submit-wrap {
+  margin-top: clamp(0.75rem, calc(var(--log-in-scale-width) * 20 / 1920), 1.6667rem);
+}
+
+.log_in__submit {
+  display: flex;
+  width: 100%;
+  justify-content: center;
+  align-items: center;
+  min-height: var(--log-in-submit-height);
+  padding: 0 clamp(1.25rem, calc(var(--log-in-scale-width) * 32 / 1920), 2.6667rem);
+  border: none;
+  border-radius: var(--log-in-input-radius);
+  background-color: var(--login-submit-bg);
+  font-family: var(--font-family-base);
+  font-weight: var(--font-weight-medium);
+  font-size: var(--log-in-submit-font-size);
+  line-height: var(--log-in-submit-line-height);
+  letter-spacing: 0.0125rem;
+  color: var(--login-submit-text);
+  cursor: pointer;
+  transition: background-color 160ms ease, transform 120ms ease;
+}
+
+.log_in__submit:hover {
+  background-color: var(--login-submit-hover);
+}
+
+.log_in__submit:focus-visible {
+  outline: 0.125rem solid var(--color-accent);
+  outline-offset: 0.125rem;
+}
+
+.log_in__submit:active {
+  transform: translateY(0.0625rem);
+}
+
+.log_in__register {
+  margin: clamp(1.125rem, calc(var(--log-in-scale-width) * 40 / 1920), 3.3333rem) 0 0;
+  font-family: var(--font-family-base);
+  font-weight: var(--font-weight-regular);
+  font-size: var(--log-in-register-size);
+  line-height: var(--log-in-register-line-height);
+  letter-spacing: 0.0125rem;
+  text-align: center;
+  color: var(--login-register-text);
+}
+
+.log_in__register a {
+  font-weight: var(--font-weight-bold);
+  color: var(--login-link-text);
+  text-decoration: none;
+}
+
+.log_in__register a:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 47.99rem) {
+  .log_in {
+    --log-in-scale-width: 100vw;
+    --log-in-content-width: calc(var(--log-in-scale-width) * 328 / 360);
+    --log-in-main-top: calc(var(--log-in-scale-width) * 45 / 360);
+    --log-in-main-bottom: calc(var(--log-in-scale-width) * 16 / 360);
+    --log-in-main-gap: calc(var(--log-in-scale-width) * 12 / 360);
+    --log-in-field-gap: calc(var(--log-in-scale-width) * 16 / 360);
+    --log-in-title-size: calc(var(--log-in-scale-width) * 20 / 360);
+    --log-in-label-size: calc(var(--log-in-scale-width) * 14 / 360);
+    --log-in-label-line-height: calc(var(--log-in-scale-width) * 20 / 360);
+    --log-in-link-size: calc(var(--log-in-scale-width) * 11 / 360);
+    --log-in-link-line-height: calc(var(--log-in-scale-width) * 15.4 / 360);
+    --log-in-input-height: calc(var(--log-in-scale-width) * 36.73 / 360);
+    --log-in-input-font-size: calc(var(--log-in-scale-width) * 11 / 360);
+    --log-in-input-radius: calc(var(--log-in-scale-width) * 4.65 / 360);
+    --log-in-submit-height: calc(var(--log-in-scale-width) * 28 / 360);
+    --log-in-submit-font-size: calc(var(--log-in-scale-width) * 14 / 360);
+    --log-in-submit-line-height: calc(var(--log-in-scale-width) * 14 / 360);
+    --log-in-register-size: calc(var(--log-in-scale-width) * 14 / 360);
+    --log-in-register-line-height: calc(var(--log-in-scale-width) * 20 / 360);
+    --log-in-error-size: calc(var(--log-in-scale-width) * 12 / 360);
+    --log-in-error-line-height: calc(var(--log-in-scale-width) * 16 / 360);
+  }
+
+  .log_in__main {
+    padding-inline: calc(var(--log-in-scale-width) * 16 / 360);
+    padding-top: var(--log-in-main-top);
+    padding-bottom: var(--log-in-main-bottom);
+    gap: var(--log-in-main-gap);
+  }
+
+  .log_in__title {
+    width: 100%;
+    max-width: var(--log-in-content-width);
+    font-size: var(--log-in-title-size);
+    line-height: 1;
+  }
+
+  .log_in__form-wrap {
+    max-width: var(--log-in-content-width);
+  }
+
+  .log_in__form {
+    gap: var(--log-in-field-gap);
+  }
+
+  .log_in__label {
+    margin-bottom: calc(var(--log-in-scale-width) * 6 / 360);
+    font-size: var(--log-in-label-size);
+    line-height: var(--log-in-label-line-height);
+    letter-spacing: 0.0125rem;
+  }
+
+  .log_in__password-head {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: calc(var(--log-in-scale-width) * 8 / 360);
+    margin-bottom: calc(var(--log-in-scale-width) * 6 / 360);
+  }
+
+  .log_in__link {
+    font-size: var(--log-in-link-size);
+    line-height: var(--log-in-link-line-height);
+    letter-spacing: 0.0125rem;
+    white-space: nowrap;
+  }
+
+  .log_in__input {
+    min-height: var(--log-in-input-height);
+    font-size: var(--log-in-input-font-size);
+    line-height: 1.4;
+    letter-spacing: 0;
+    padding: 0 calc(var(--log-in-scale-width) * 16 / 360);
+    border-radius: var(--log-in-input-radius);
+    background-color: var(--login-input-bg);
+  }
+
+  .log_in__input--password {
+    padding-right: calc(var(--log-in-scale-width) * 36 / 360);
+  }
+
+  .log_in__toggle-pass {
+    padding-right: calc(var(--log-in-scale-width) * 16 / 360);
+  }
+
+  .log_in__submit-wrap {
+    margin-top: calc(var(--log-in-scale-width) * 10 / 360);
+  }
+
+  .log_in__submit {
+    min-height: var(--log-in-submit-height);
+    font-size: var(--log-in-submit-font-size);
+    line-height: var(--log-in-submit-line-height);
+    letter-spacing: 0.0125rem;
+    border-radius: calc(var(--log-in-scale-width) * 5 / 360);
+  }
+
+  .log_in__register {
+    margin-top: calc(var(--log-in-scale-width) * 14 / 360);
+    font-size: var(--log-in-register-size);
+    line-height: var(--log-in-register-line-height);
+    letter-spacing: 0;
+  }
+}
+
+
+.log_in .layout-12 {
+  max-width: min(100%, calc(min(100vw, 2560px) * 1464 / 1920));
+}

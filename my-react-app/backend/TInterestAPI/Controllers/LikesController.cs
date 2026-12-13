@@ -158,7 +158,8 @@ public class LikesController : ControllerBase
                 fromFirstName = currentUser.FirstName,
                 fromLastName = currentUser.LastName,
                 occurredAt = likeCreatedAt
-            });
+            },
+            $"like:{currentUser.Id}:{targetId}:{likeCreatedAt.Ticks}");
 
         if (isMutualNew)
         {
@@ -175,7 +176,8 @@ public class LikesController : ControllerBase
                     fromFirstName = targetUser?.FirstName,
                     fromLastName = targetUser?.LastName,
                     occurredAt = mutualAt
-                });
+                },
+                $"mutual:{pairKey}:{mutualAt.Ticks}:{currentUser.Id}");
 
             await SendNotificationAsync(
                 targetId,
@@ -187,9 +189,10 @@ public class LikesController : ControllerBase
                     fromFirstName = currentUser.FirstName,
                     fromLastName = currentUser.LastName,
                     occurredAt = mutualAt
-                });
+                },
+                $"mutual:{pairKey}:{mutualAt.Ticks}:{targetId}");
 
-            await CreateConversationAsync(currentUser.Id, targetId);
+            await CreateConversationAsync(currentUser.Id, targetId, $"conversation:{pairKey}");
         }
 
         return Ok(new { liked = true, isMutual = isMutualNew });
@@ -1042,7 +1045,11 @@ public class LikesController : ControllerBase
             .ToList();
     }
 
-    private async Task SendNotificationAsync(string userId, string type, object payload)
+    private async Task SendNotificationAsync(
+        string userId,
+        string type,
+        object payload,
+        string? idempotencyKey = null)
     {
         var apiKey = _configuration["NotificationService:InternalApiKey"];
         if (string.IsNullOrWhiteSpace(apiKey))
@@ -1052,7 +1059,7 @@ public class LikesController : ControllerBase
         }
 
         var payloadJson = JsonSerializer.Serialize(payload);
-        var request = new InternalNotificationRequest(userId, type, payloadJson);
+        var request = new InternalNotificationRequest(userId, type, payloadJson, idempotencyKey);
         var client = _httpClientFactory.CreateClient("NotificationService");
 
         using var httpRequest = new HttpRequestMessage(HttpMethod.Post, "/api/notifications/internal")
@@ -1061,23 +1068,28 @@ public class LikesController : ControllerBase
         };
 
         httpRequest.Headers.Add("X-Internal-Api-Key", apiKey);
+        if (!string.IsNullOrWhiteSpace(idempotencyKey))
+            httpRequest.Headers.Add("Idempotency-Key", idempotencyKey);
 
         try
         {
             var response = await client.SendAsync(httpRequest);
             if (!response.IsSuccessStatusCode)
             {
-                _logger.LogWarning("NotificationService responded with {StatusCode} for user {UserId}",
-                    response.StatusCode, userId);
+                    _logger.LogWarning("NotificationService responded with {StatusCode}.",
+                        response.StatusCode);
             }
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "Failed to send notification to NotificationService for user {UserId}", userId);
+                _logger.LogWarning(ex, "Failed to send notification to NotificationService.");
         }
     }
 
-    private async Task CreateConversationAsync(string userId1, string userId2)
+    private async Task CreateConversationAsync(
+        string userId1,
+        string userId2,
+        string? idempotencyKey = null)
     {
         var apiKey = _configuration["MessengerService:InternalApiKey"];
         if (string.IsNullOrWhiteSpace(apiKey))
@@ -1094,19 +1106,21 @@ public class LikesController : ControllerBase
         };
 
         httpRequest.Headers.Add("X-Internal-Api-Key", apiKey);
+        if (!string.IsNullOrWhiteSpace(idempotencyKey))
+            httpRequest.Headers.Add("Idempotency-Key", idempotencyKey);
 
         try
         {
             var response = await client.SendAsync(httpRequest);
             if (!response.IsSuccessStatusCode)
             {
-                _logger.LogWarning("MessengerService responded with {StatusCode} for users {UserId1}, {UserId2}",
-                    response.StatusCode, userId1, userId2);
+                _logger.LogWarning("MessengerService responded with {StatusCode} while creating conversation.",
+                    response.StatusCode);
             }
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "Failed to create conversation in MessengerService for users {UserId1}, {UserId2}", userId1, userId2);
+            _logger.LogWarning(ex, "Failed to create conversation in MessengerService.");
         }
     }
 
@@ -1126,6 +1140,10 @@ public class LikesController : ControllerBase
         return string.Equals(providedKey.ToString(), apiKey, StringComparison.Ordinal);
     }
 
-    private record InternalNotificationRequest(string UserId, string Type, string? PayloadJson);
+    private record InternalNotificationRequest(
+        string UserId,
+        string Type,
+        string? PayloadJson,
+        string? IdempotencyKey);
     public record BlockCheckResponse(bool Blocked);
 }

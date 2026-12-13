@@ -1,0 +1,72 @@
+.profile2-page {
+  background-color: var(--theme-light-page-soft);
+  font-family: var(--font-family-base);
+}
+
+.profile2-title,
+.profile2-confirm-text,
+.profile2-action--edit {
+  color: var(--theme-light-text-soft);
+}
+
+.profile2-action--edit:hover {
+  color: var(--theme-light-primary-soft);
+}
+
+.profile2-action--logout {
+  color: var(--theme-light-danger-profile);
+}
+
+.profile2-action--logout:hover {
+  color: var(--theme-light-danger-profile-hover);
+}
+
+.profile2-popover {
+  border: 1px solid var(--theme-light-border-soft);
+  background-color: var(--theme-light-surface);
+}
+
+.profile2-popover--logout {
+  width: 300px;
+}
+
+.profile2-popover--storage {
+  width: 360px;
+}
+
+.profile2-confirm-link {
+  border: 1px solid var(--theme-light-danger-profile);
+  color: var(--theme-light-danger-profile);
+}
+
+.profile2-confirm-link:hover {
+  background-color: var(--theme-light-danger-hover-surface);
+}
+
+.profile2-confirm-button {
+  background-color: var(--theme-light-danger-profile-strong);
+}
+
+.profile2-confirm-button:hover {
+  background-color: var(--theme-light-danger-profile-strong-hover);
+}
+
+.profile2-storage-close {
+  color: var(--theme-light-profile-storage-text);
+}
+
+.profile2-field {
+  border: 1px solid var(--theme-light-border-soft);
+  background-color: var(--theme-light-surface-profile-field);
+  color: var(--theme-light-text-field);
+}
+
+.profile2-tags-panel {
+  border-color: var(--theme-light-border-soft);
+  background-color: var(--theme-light-surface-panel);
+}
+
+.profile2-tag {
+  background-color: var(--theme-light-primary-soft);
+  color: var(--theme-light-surface);
+}

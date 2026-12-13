@@ -1,31 +1,17 @@
 import React, { useState } from 'react';
+import './UiPreview.css';
 
 function UiPreview() {
   const [isActive, setIsActive] = useState(false);
 
   return (
-    <main
-      style={{
-        minHeight: '100vh',
-        background: 'var(--figma-base)',
-        padding: '32px',
-        fontFamily: 'TT Norms Pro, sans-serif',
-      }}
-    >
-      <div
-        style={{
-          maxWidth: '900px',
-          margin: '0 auto',
-          border: '1px solid var(--color-border)',
-          borderRadius: '20px',
-          padding: '24px',
-        }}
-      >
-        <p style={{ margin: '0 0 16px', color: 'var(--color-heading-muted)', fontSize: '14px' }}>
+    <main className="ui-preview">
+      <div className="ui-preview__panel">
+        <p className="ui-preview__label">
           Хобби
         </p>
 
-        <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
+        <div className="ui-preview__chips">
           <button type="button" className="interest-chip">
             Хоббихорсинг
           </button>

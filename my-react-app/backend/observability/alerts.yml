@@ -1,0 +1,96 @@
+groups:
+  - name: tinterest-backend
+    rules:
+      - alert: TInterestServiceDown
+        expr: up{job=~"tinterest-api|messenger|notifications|storage"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "TInterest backend service is down"
+          description: "The scrape target {{ $labels.job }} has been unavailable for more than two minutes."
+          runbook_url: "docs/runbooks/backend-service-down.md"
+
+      - alert: TInterestHttpErrorRateHigh
+        expr: |
+          (
+            sum by (service) (rate(http_requests_received_total{code=~"5.."}[5m]))
+            /
+            clamp_min(sum by (service) (rate(http_requests_received_total[5m])), 1)
+          ) > 0.05
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "TInterest HTTP error rate is high"
+          description: "5xx responses exceed 5% for {{ $labels.service }}."
+          runbook_url: "docs/runbooks/backend-http-errors.md"
+
+      - alert: TInterestNotificationOutboxStale
+        expr: tinterest_notification_outbox_oldest_pending_age_seconds > 300
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Notification outbox is stale"
+          description: "The oldest pending notification has been waiting for more than five minutes."
+          runbook_url: "docs/runbooks/notification-outbox.md"
+
+      - alert: TInterestNotificationDeadLetter
+        expr: tinterest_notification_outbox_dead_letter > 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Notification outbox has dead-letter events"
+          description: "Dead-letter events require operator investigation."
+          runbook_url: "docs/runbooks/notification-outbox.md"
+
+      - alert: TInterestDbErrors
+        expr: sum by (job) (rate({__name__=~".*_db_commands_total", result="error"}[5m])) > 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Database command errors detected"
+          description: "Database command failures are being recorded for {{ $labels.job }}."
+          runbook_url: "docs/runbooks/database-pool.md"
+
+      - alert: TInterestMemoryPressure
+        expr: |
+          max by (job) (
+            {__name__=~".*_runtime_working_set_bytes"}
+          ) > 700000000
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Backend memory pressure"
+          description: "A backend process working set is above the local 700 MB warning threshold."
+          runbook_url: "docs/runbooks/backend-memory.md"
+
+      - alert: TInterestRuntimeHealthUnhealthy
+        expr: |
+          max by (job) ({__name__=~".*_runtime_health_status"}) == 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Backend runtime health is unhealthy"
+          description: "The runtime health gauge has been unhealthy for {{ $labels.job }} for five minutes."
+          runbook_url: "docs/runbooks/backend-health.md"
+
+      - alert: TInterestDbConnectionPoolExhaustion
+        expr: |
+          max by (job) (
+            {__name__=~".*_db_connections_active"}
+            /
+            clamp_min({__name__=~".*_db_connections_max"}, 1)
+          ) > 0.9
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Database connection pool is near exhaustion"
+          description: "A backend process has checked out more than 90% of its configured database pool."
+          runbook_url: "docs/runbooks/database-pool.md"

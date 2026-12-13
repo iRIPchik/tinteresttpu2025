@@ -1,0 +1,11 @@
+**/bin
+**/obj
+**/node_modules
+**/.git
+**/uploads
+**/uploads_tmp
+**/storage
+**/logs
+**/test-results
+TInterestAPI/wwwroot/avatars
+TInterestAPI/wwwroot/uploads

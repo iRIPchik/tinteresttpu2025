@@ -5,15 +5,52 @@ using Microsoft.OpenApi.Models;
 using System.Text;
 using NotificationService.Data;
 using NotificationService.Hubs;
+using NotificationService.Services;
+using Prometheus;
 
 var builder = WebApplication.CreateBuilder(args);
+var migrationJob = string.Equals(Environment.GetEnvironmentVariable("MIGRATION_JOB"), "true", StringComparison.OrdinalIgnoreCase);
+if (migrationJob && string.IsNullOrWhiteSpace(builder.Configuration.GetConnectionString("DefaultConnection")))
+    throw new InvalidOperationException("ConnectionStrings:DefaultConnection must be configured for a migration job.");
+NotificationProductionConfiguration.Validate(
+    builder.Configuration,
+    builder.Environment.IsProduction() && !migrationJob);
+
+if (builder.Environment.IsProduction() && !migrationJob &&
+    string.IsNullOrWhiteSpace(builder.Configuration["InternalAuth:ApiKey"]))
+{
+    throw new InvalidOperationException("InternalAuth:ApiKey must be configured in Production.");
+}
 
 builder.Services.AddControllers();
+NotificationRateLimitingConfiguration.AddRateLimiting(
+    builder.Services,
+    builder.Configuration,
+    builder.Environment.IsProduction());
+builder.Services.AddHostedService<RuntimeMetricsService>();
+var notificationRedisConfiguration = NotificationSignalRConfiguration.GetRedisBackplaneConfiguration(
+    builder.Configuration,
+    builder.Environment.IsProduction() && !migrationJob);
+if (builder.Environment.IsProduction() ||
+    builder.Configuration.GetValue("Retention:NotificationCleanupEnabled", false))
+{
+    builder.Services.AddHostedService<NotificationService.Services.NotificationCleanupService>();
+}
+builder.Services
+    .AddHealthChecks()
+    .AddDbContextCheck<NotificationDbContext>("database", tags: ["ready"]);
+if (!string.IsNullOrWhiteSpace(notificationRedisConfiguration) && !migrationJob)
+{
+    builder.Services.AddSingleton<StackExchange.Redis.IConnectionMultiplexer>(
+        _ => StackExchange.Redis.ConnectionMultiplexer.Connect(notificationRedisConfiguration));
+    builder.Services.AddHealthChecks().AddCheck<RedisConnectivityHealthCheck>("redis", tags: ["ready"]);
+}
 
 // База данных для уведомлений.
 builder.Services.AddDbContext<NotificationDbContext>(options =>
 {
     options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection"))
+           .AddInterceptors(new DbMetricsInterceptor(), new DbConnectionMetricsInterceptor())
            .ConfigureWarnings(warnings => warnings.Ignore(Microsoft.EntityFrameworkCore.Diagnostics.RelationalEventId.PendingModelChangesWarning));
 });
 
@@ -95,7 +132,12 @@ builder.Services.AddAuthentication(options =>
 builder.Services.AddAuthorization();
 
 // SignalR-хаб для доставки уведомлений в реальном времени.
-builder.Services.AddSignalR();
+var notificationSignalR = builder.Services.AddSignalR();
+if (!string.IsNullOrWhiteSpace(notificationRedisConfiguration))
+{
+    notificationSignalR.AddStackExchangeRedis(notificationRedisConfiguration, options =>
+        options.Configuration.ChannelPrefix = StackExchange.Redis.RedisChannel.Literal("tinterest:notifications"));
+}
 
 // Swagger для документации и проверки API.
 builder.Services.AddEndpointsApiExplorer();
@@ -134,6 +176,17 @@ builder.Services.AddSwaggerGen(c =>
 });
 
 var app = builder.Build();
+app.UseHttpMetrics();
+app.Use(async (context, next) =>
+{
+    var correlationId = context.Request.Headers["X-Correlation-ID"].ToString();
+    if (correlationId.Length is > 0 and <= 64 &&
+        correlationId.All(character => char.IsAsciiLetterOrDigit(character) || character == '-'))
+        context.TraceIdentifier = correlationId;
+
+    context.Response.Headers["X-Correlation-ID"] = context.TraceIdentifier;
+    await next();
+});
 
 app.UseCors("AllowFrontend");
 
@@ -150,9 +203,19 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseAuthentication();
+app.UseRateLimiter();
 app.UseAuthorization();
 
 app.MapControllers();
+app.MapHealthChecks("/health/live", new Microsoft.AspNetCore.Diagnostics.HealthChecks.HealthCheckOptions
+{
+    Predicate = _ => false
+});
+app.MapHealthChecks("/health/ready", new Microsoft.AspNetCore.Diagnostics.HealthChecks.HealthCheckOptions
+{
+    Predicate = check => check.Tags.Contains("ready")
+});
+app.MapMetrics();
 // Хаб реального времени для уведомлений.
 app.MapHub<NotificationHub>("/hubs/notifications");
 
@@ -162,7 +225,7 @@ var services = scope.ServiceProvider;
 var logger = services.GetRequiredService<ILogger<Program>>();
 var context = services.GetRequiredService<NotificationDbContext>();
 
-var shouldApplyMigrations = app.Environment.IsDevelopment() ||
+var shouldApplyMigrations = migrationJob || app.Environment.IsDevelopment() ||
     string.Equals(Environment.GetEnvironmentVariable("APPLY_MIGRATIONS"), "true", StringComparison.OrdinalIgnoreCase);
 
 if (shouldApplyMigrations)
@@ -194,6 +257,9 @@ if (shouldApplyMigrations)
         catch (Exception ex)
         {
             logger.LogError(ex, "Error while configuring database");
+            if (!app.Environment.IsDevelopment())
+                throw;
+
             break;
         }
     }
@@ -201,6 +267,12 @@ if (shouldApplyMigrations)
 else
 {
     logger.LogInformation("Skipping migrations because APPLY_MIGRATIONS is not enabled.");
+}
+
+if (migrationJob)
+{
+    Console.WriteLine("Migration job completed; exiting without starting the web host.");
+    return;
 }
 
 app.Run();

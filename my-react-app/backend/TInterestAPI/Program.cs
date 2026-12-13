@@ -9,12 +9,66 @@ using TInterestAPI.Data;
 using TInterestAPI.Models;
 using TInterestAPI.Services;
 using TInterestAPI.Middlewares;
+using TInterestAPI.Filters;
+using Prometheus;
 
 var builder = WebApplication.CreateBuilder(args);
+var migrationJob = string.Equals(Environment.GetEnvironmentVariable("MIGRATION_JOB"), "true", StringComparison.OrdinalIgnoreCase);
+if (migrationJob && string.IsNullOrWhiteSpace(builder.Configuration.GetConnectionString("DefaultConnection")))
+    throw new InvalidOperationException("ConnectionStrings:DefaultConnection must be configured for a migration job.");
+TInterestProductionConfiguration.Validate(
+    builder.Configuration,
+    builder.Environment.IsProduction() && !migrationJob);
+if (builder.Environment.IsProduction() && !migrationJob &&
+    string.IsNullOrWhiteSpace(builder.Configuration["InternalAuth:ApiKey"]))
+{
+    throw new InvalidOperationException("InternalAuth:ApiKey must be configured in Production.");
+}
+if (builder.Environment.IsProduction() && !migrationJob &&
+    string.IsNullOrWhiteSpace(builder.Configuration["NotificationService:InternalApiKey"]))
+{
+    throw new InvalidOperationException(
+        "NotificationService:InternalApiKey must be configured in Production.");
+}
+if (builder.Environment.IsProduction() && !migrationJob &&
+    string.IsNullOrWhiteSpace(builder.Configuration["MessengerService:InternalApiKey"]))
+{
+    throw new InvalidOperationException(
+        "MessengerService:InternalApiKey must be configured in Production.");
+}
+
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddTransient<CorrelationHeaderHandler>();
+builder.Services.AddTransient<ResilientHttpMessageHandler>();
+RateLimitingConfiguration.AddApiRateLimiting(
+    builder.Services,
+    builder.Configuration,
+    builder.Environment.IsProduction());
 
 builder.Configuration.AddJsonFile("auto-login-links.json", optional: true, reloadOnChange: true);
 
-builder.Services.AddDistributedMemoryCache(); // хранилище в памяти
+var redisConfiguration = builder.Configuration["Redis:Configuration"];
+if (builder.Environment.IsProduction() && !migrationJob && string.IsNullOrWhiteSpace(redisConfiguration))
+{
+    throw new InvalidOperationException(
+        "Redis:Configuration must be configured in Production; in-memory distributed cache is demo-only.");
+}
+
+if (string.IsNullOrWhiteSpace(redisConfiguration))
+{
+    // Demo/local default. Production should provide Redis:Configuration.
+    builder.Services.AddDistributedMemoryCache();
+}
+else
+{
+    builder.Services.AddSingleton<StackExchange.Redis.IConnectionMultiplexer>(
+        _ => StackExchange.Redis.ConnectionMultiplexer.Connect(redisConfiguration));
+    builder.Services.AddStackExchangeRedisCache(options =>
+    {
+        options.Configuration = redisConfiguration;
+        options.InstanceName = builder.Configuration["Redis:InstanceName"] ?? "tinterest:";
+    });
+}
 builder.Services.AddSession(options =>
 {
     options.IdleTimeout = TimeSpan.FromMinutes(30); // время жизни сеанса
@@ -28,6 +82,7 @@ builder.Services.AddSession(options =>
 builder.Services.AddDbContext<AppDbContext>(opt =>
 {
     opt.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection"))
+       .AddInterceptors(new DbMetricsInterceptor(), new DbConnectionMetricsInterceptor())
        .EnableDetailedErrors()
        .ConfigureWarnings(warnings => warnings.Ignore(Microsoft.EntityFrameworkCore.Diagnostics.RelationalEventId.PendingModelChangesWarning));
 
@@ -58,6 +113,25 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
 builder.Services.Configure<SmtpSettings>(builder.Configuration.GetSection("SmtpSettings"));
 builder.Services.Configure<AutoLoginOptions>(builder.Configuration.GetSection("AutoLogin"));
 builder.Services.AddScoped<ICustomEmailSender, EmailSender>();
+builder.Services.AddScoped<IUserClusterService, UserClusterService>();
+builder.Services.AddScoped<MatchingRankingQueryService>();
+builder.Services.AddScoped<AvatarStorageReferenceLookup>();
+builder.Services.AddSingleton<AvatarImageProcessingQueue>();
+builder.Services.AddSingleton<IAvatarImageProcessingQueue>(sp =>
+    sp.GetRequiredService<AvatarImageProcessingQueue>());
+builder.Services.AddHostedService(sp => sp.GetRequiredService<AvatarImageProcessingQueue>());
+builder.Services.AddHostedService<ProfileViewCleanupService>();
+builder.Services.AddHostedService<RuntimeMetricsService>();
+if (builder.Environment.IsProduction() ||
+    builder.Configuration.GetValue("Retention:AvatarTempCleanupEnabled", false))
+{
+    builder.Services.AddHostedService<TemporaryAvatarUploadCleanupService>();
+}
+if (builder.Environment.IsProduction() ||
+    builder.Configuration.GetValue("Retention:PersistentStorageCleanupEnabled", false))
+{
+    builder.Services.AddHostedService<AvatarStorageReconciliationService>();
+}
 
 // ⭐ 4. КОРРЕКТНЫЕ НАСТРОЙКИ ДЛЯ MAIL.RU
 // Mail.ru использует порт 465 с SSL или порт 587 с STARTTLS
@@ -98,21 +172,30 @@ builder.Services.AddHttpClient("NotificationService", client =>
 {
     var baseUrl = builder.Configuration["NotificationService:BaseUrl"] ?? "http://localhost:7033";
     client.BaseAddress = new Uri(baseUrl);
-});
+    client.Timeout = TimeSpan.FromSeconds(builder.Configuration.GetValue("HttpClients:TimeoutSeconds", 10));
+}).AddHttpMessageHandler<CorrelationHeaderHandler>()
+  .AddHttpMessageHandler<ResilientHttpMessageHandler>();
 
 // HTTP-клиент для вызовов сервиса сообщений.
 builder.Services.AddHttpClient("MessengerService", client =>
 {
     var baseUrl = builder.Configuration["MessengerService:BaseUrl"] ?? "http://localhost:7032";
     client.BaseAddress = new Uri(baseUrl);
-});
+    client.Timeout = TimeSpan.FromSeconds(builder.Configuration.GetValue("HttpClients:TimeoutSeconds", 10));
+}).AddHttpMessageHandler<CorrelationHeaderHandler>()
+  .AddHttpMessageHandler<ResilientHttpMessageHandler>();
 
 // HTTP-клиент для вызовов сервиса хранилища.
 builder.Services.AddHttpClient("StorageService", client =>
 {
     var baseUrl = builder.Configuration["StorageService:BaseUrl"] ?? "http://localhost:7034";
     client.BaseAddress = new Uri(baseUrl);
-});
+    client.Timeout = TimeSpan.FromSeconds(builder.Configuration.GetValue("HttpClients:TimeoutSeconds", 30));
+    var apiKey = builder.Configuration["InternalAuth:ApiKey"];
+    if (!string.IsNullOrWhiteSpace(apiKey))
+        client.DefaultRequestHeaders.Add("X-Internal-Api-Key", apiKey);
+}).AddHttpMessageHandler<CorrelationHeaderHandler>()
+  .AddHttpMessageHandler<ResilientHttpMessageHandler>();
 
 // ──────────────────────────────────────────────────────────────
 // SWAGGER (упрощенная конфигурация)
@@ -159,6 +242,13 @@ builder.Services.AddSwaggerGen(c =>
 });
 
 builder.Services.AddControllers();
+builder.Services.AddScoped<UploadMetricsActionFilter>();
+builder.Services.AddScoped<AvatarRequestSizeLimitFilter>();
+builder.Services
+    .AddHealthChecks()
+    .AddDbContextCheck<AppDbContext>("database", tags: ["ready"]);
+if (!string.IsNullOrWhiteSpace(redisConfiguration) && !migrationJob)
+    builder.Services.AddHealthChecks().AddCheck<RedisConnectivityHealthCheck>("redis", tags: ["ready"]);
 
 // ⭐ 5. CORS ДЛЯ ФРОНТЕНДА
 builder.Services.AddCors(options =>
@@ -200,11 +290,22 @@ builder.Services.AddCors(options =>
 });
 
 var app = builder.Build();
+app.Use(async (context, next) =>
+{
+    var correlationId = context.Request.Headers["X-Correlation-ID"].ToString();
+    if (correlationId.Length is > 0 and <= 64 &&
+        correlationId.All(character => char.IsAsciiLetterOrDigit(character) || character == '-'))
+        context.TraceIdentifier = correlationId;
+
+    context.Response.Headers["X-Correlation-ID"] = context.TraceIdentifier;
+    await next();
+});
 
 // ──────────────────────────────────────────────────────────────
 // MIDDLEWARE — ПРАВИЛЬНЫЙ ПОРЯДОК
 // ──────────────────────────────────────────────────────────────
 app.UseCors("AllowFrontend");
+app.UseHttpMetrics();
 
 app.UseStaticFiles(new StaticFileOptions
 {
@@ -248,82 +349,84 @@ app.UseSession();
 
 // Аутентификация и авторизация — ПОСЛЕ сессий
 app.UseAuthentication();
+app.UseRateLimiter();
 app.UseAuthorization();
 
 app.UseUserActivity();
 
 app.MapControllers();
+app.MapMetrics();
+app.MapHealthChecks("/health/live", new Microsoft.AspNetCore.Diagnostics.HealthChecks.HealthCheckOptions
+{
+    Predicate = _ => false
+});
+app.MapHealthChecks("/health/ready", new Microsoft.AspNetCore.Diagnostics.HealthChecks.HealthCheckOptions
+{
+    Predicate = check => check.Tags.Contains("ready")
+});
 
 // ──────────────────────────────────────────────────────────────
 // МИГРАЦИИ БАЗЫ ДАННЫХ
 // ──────────────────────────────────────────────────────────────
-using var scope = app.Services.CreateScope();
-var services = scope.ServiceProvider;
-
-var logger = services.GetRequiredService<ILogger<Program>>();
-var context = services.GetRequiredService<AppDbContext>();
-
-var shouldApplyMigrations = app.Environment.IsDevelopment() ||
-    string.Equals(Environment.GetEnvironmentVariable("APPLY_MIGRATIONS"), "true", StringComparison.OrdinalIgnoreCase);
-
-if (shouldApplyMigrations)
 {
-    const int maxDbAttempts = 10;
-    for (var attempt = 1; attempt <= maxDbAttempts; attempt++)
+    using var scope = app.Services.CreateScope();
+    var services = scope.ServiceProvider;
+
+    var logger = services.GetRequiredService<ILogger<Program>>();
+    var context = services.GetRequiredService<AppDbContext>();
+
+    var shouldApplyMigrations = migrationJob || app.Environment.IsDevelopment() ||
+        string.Equals(Environment.GetEnvironmentVariable("APPLY_MIGRATIONS"), "true", StringComparison.OrdinalIgnoreCase);
+
+    if (shouldApplyMigrations)
     {
-        try
+        const int maxDbAttempts = 10;
+        for (var attempt = 1; attempt <= maxDbAttempts; attempt++)
         {
-            var pendingMigrations = context.Database.GetPendingMigrations();
-            if (pendingMigrations.Any())
+            try
             {
-                Console.WriteLine($"Applying migrations: {string.Join(", ", pendingMigrations)}");
-                await context.Database.MigrateAsync();
-                Console.WriteLine("Migrations applied");
-            }
-            else
-            {
-                Console.WriteLine("Database is up to date, no migrations needed");
-            }
-
-            // Гарантированное заполнение справочника Clusters при старте
-            var existingClusters = await context.Clusters.Select(c => c.Id).ToListAsync();
-            foreach (var cl in TInterestAPI.Services.OnboardingData.Clusters)
-            {
-                if (!existingClusters.Contains(cl.Id))
+                var pendingMigrations = context.Database.GetPendingMigrations();
+                if (pendingMigrations.Any())
                 {
-                    context.Clusters.Add(new TInterestAPI.Data.Cluster
-                    {
-                        Id = cl.Id,
-                        Code = cl.Code,
-                        Name = cl.Name,
-                        Family = cl.Family.ToString()
-                    });
+                    Console.WriteLine($"Applying migrations: {string.Join(", ", pendingMigrations)}");
+                    await context.Database.MigrateAsync();
+                    Console.WriteLine("Migrations applied");
                 }
-            }
-            await context.SaveChangesAsync();
-            Console.WriteLine("Clusters seeded successfully");
+                else
+                {
+                    Console.WriteLine("Database is up to date, no migrations needed");
+                }
 
-            break;
-        }
-        catch (Exception ex) when (attempt < maxDbAttempts)
-        {
-            logger.LogWarning(ex, "Database not ready, retrying {Attempt}/{MaxAttempts}", attempt, maxDbAttempts);
-            await Task.Delay(TimeSpan.FromSeconds(3));
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "Error while configuring database");
-            break;
+                break;
+            }
+            catch (Exception ex) when (attempt < maxDbAttempts)
+            {
+                logger.LogWarning(ex, "Database not ready, retrying {Attempt}/{MaxAttempts}", attempt, maxDbAttempts);
+                await Task.Delay(TimeSpan.FromSeconds(3));
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, "Error while configuring database");
+                if (app.Environment.IsProduction() ||
+                    app.Configuration.GetValue<bool>("Startup:FailOnMigrationError"))
+                    throw;
+            }
         }
     }
-}
-else
-{
-    logger.LogInformation("Skipping migrations because APPLY_MIGRATIONS is not enabled.");
+    else
+    {
+        logger.LogInformation("Skipping migrations because APPLY_MIGRATIONS is not enabled.");
+    }
 }
 
 // ──────────────────────────────────────────────────────────────
 Console.WriteLine("TInterest API ЗАПУЩЕН УСПЕШНО!");
 Console.WriteLine($"Swagger UI(Нужно перейти по этой ссылке): http://localhost:7031/swagger");
+
+if (migrationJob)
+{
+    Console.WriteLine("Migration job completed; exiting without starting the web host.");
+    return;
+}
 
 app.Run();

@@ -1,0 +1,33 @@
+.home-faq {
+  background-color: var(--faq-page-bg);
+}
+
+.home-faq-subtitle,
+.home-faq-item-btn {
+  color: var(--faq-title-text);
+}
+
+.home-faq-item-icon-slot {
+  color: var(--faq-icon-text);
+}
+
+.home-faq-item-icon {
+  background-color: var(--faq-closed-bg);
+}
+
+.home-faq-item-icon--open {
+  background-color: var(--faq-open-bg);
+}
+
+.home-faq-item-icon--open svg path {
+  stroke: var(--faq-icon-open-foreground);
+}
+
+.home-faq-item-icon--closed svg path {
+  stroke: var(--faq-icon-closed-foreground);
+}
+
+.home-faq-item-answer {
+  color: var(--faq-answer-text);
+  background-color: var(--faq-answer-bg);
+}

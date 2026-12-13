@@ -1,0 +1,137 @@
+.home {
+  --space-20: clamp(0.875rem, 1.0417vw, 2.5rem);
+  --space-24: clamp(1rem, 1.25vw, 3rem);
+  --space-48: clamp(1.5rem, 2.5vw, 6rem);
+  --space-56: clamp(1.75rem, 2.9167vw, 7rem);
+  --space-70: clamp(2rem, 3.6458vw, 9rem);
+  --space-100: clamp(2rem, 5.2083vw, 13rem);
+  overflow-x: visible;
+}
+
+
+.text-display {
+  font-family: var(--font-family-base);
+  font-size: var(--text-h1-size);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--text-line-height-tight);
+  color: var(--color-primary);
+}
+
+.text-h1 {
+  font-family: var(--font-family-base);
+  font-size: var(--text-h1-size);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--text-line-height-tight);
+  color: var(--color-text-main);
+}
+
+.text-h2 {
+  font-family: var(--font-family-base);
+  font-size: var(--text-h2-size);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--text-line-height-tight);
+  color: var(--color-text-main);
+}
+
+.text-h3 {
+  font-family: var(--font-family-base);
+  font-size: var(--text-h3-size);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--text-line-height-base);
+  color: var(--color-text-main);
+}
+
+
+.section-title-main {
+  font-family: var(--font-family-base);
+  font-size: clamp(2.25rem, 2.8vw, 7rem);
+  font-weight: var(--font-weight-bold);
+  line-height: 1;
+  color: var(--color-text-headings);
+}
+
+.offer-card-title {
+  font-family: var(--font-family-base);
+  font-size: clamp(1rem, 1.875vw, 5rem);
+  font-weight: var(--font-weight-bold);
+  line-height: 1.1112;
+  letter-spacing: 0.01em;
+  color: var(--color-text-headings);
+}
+
+.offer-card-desc {
+  font-family: var(--font-family-base);
+  font-size: clamp(0.625rem, 1.25vw, 3.5rem);
+  font-weight: var(--font-weight-regular);
+  line-height: 0.9;
+  letter-spacing: 0.06em;
+  color: var(--figma-base);
+}
+
+.text-body {
+  font-family: var(--font-family-base);
+  font-size: var(--text-body-size);
+  font-weight: var(--font-weight-regular);
+  line-height: var(--text-line-height-loose);
+  color: var(--color-text-main);
+}
+
+.text-body-light {
+  font-family: var(--font-family-base);
+  font-size: var(--text-body-size);
+  font-weight: var(--font-weight-light);
+  line-height: var(--text-line-height-loose);
+  color: var(--color-text-main);
+}
+
+.text-link {
+  font-family: var(--font-family-base);
+  font-size: var(--text-body-size);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--text-line-height-base);
+  color: var(--color-text-main);
+  text-decoration: underline;
+}
+
+
+.interest-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 3.625rem;
+  padding: 0.9375rem;
+  border-radius: 0.625rem;
+  border: 0.05rem solid var(--color-primary);
+  background: transparent;
+  color: var(--color-surface);
+  font-family: var(--font-family-base);
+  font-size: 1.25rem;
+  font-weight: var(--font-weight-medium);
+  line-height: 1.4;
+  letter-spacing: 0.0125rem;
+  cursor: pointer;
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, transform 120ms ease;
+}
+
+.interest-chip:hover {
+  background: var(--accent-orange-18);
+}
+
+.interest-chip:active {
+  transform: translateY(0.0625rem);
+}
+
+.interest-chip:focus-visible {
+  outline: 0.125rem solid var(--color-accent);
+  outline-offset: 0.125rem;
+}
+
+.interest-chip--active,
+.interest-chip[aria-pressed="true"],
+.interest-chip[data-state="active"] {
+  background: var(--color-primary);
+  border-color: transparent;
+  color: var(--color-surface);
+}
+
+

@@ -1,0 +1,86 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: api-migrations
+  namespace: tinterest
+spec:
+  backoffLimit: 3
+  ttlSecondsAfterFinished: 86400
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: api-migrations
+          image: ghcr.io/YOUR_LOGIN/tinterest-api:latest
+          command: ["dotnet", "TInterestAPI.dll"]
+          env:
+            - name: ASPNETCORE_ENVIRONMENT
+              value: Production
+            - name: MIGRATION_JOB
+              value: "true"
+            - name: APPLY_MIGRATIONS
+              value: "true"
+            - name: Jwt__Key
+              valueFrom:
+                secretKeyRef: { name: app-secret, key: JWT_KEY }
+            - name: ConnectionStrings__DefaultConnection
+              valueFrom:
+                secretKeyRef: { name: app-secret, key: API_MIGRATION_CONNECTION_STRING }
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: messenger-migrations
+  namespace: tinterest
+spec:
+  backoffLimit: 3
+  ttlSecondsAfterFinished: 86400
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: messenger-migrations
+          image: ghcr.io/YOUR_LOGIN/tinterest-messenger:latest
+          command: ["dotnet", "MessengerService.dll"]
+          env:
+            - name: ASPNETCORE_ENVIRONMENT
+              value: Production
+            - name: MIGRATION_JOB
+              value: "true"
+            - name: APPLY_MIGRATIONS
+              value: "true"
+            - name: Jwt__Key
+              valueFrom:
+                secretKeyRef: { name: app-secret, key: JWT_KEY }
+            - name: ConnectionStrings__DefaultConnection
+              valueFrom:
+                secretKeyRef: { name: app-secret, key: MESSENGER_MIGRATION_CONNECTION_STRING }
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: notification-migrations
+  namespace: tinterest
+spec:
+  backoffLimit: 3
+  ttlSecondsAfterFinished: 86400
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: notification-migrations
+          image: ghcr.io/YOUR_LOGIN/tinterest-notifications:latest
+          command: ["dotnet", "NotificationService.dll"]
+          env:
+            - name: ASPNETCORE_ENVIRONMENT
+              value: Production
+            - name: MIGRATION_JOB
+              value: "true"
+            - name: APPLY_MIGRATIONS
+              value: "true"
+            - name: Jwt__Key
+              valueFrom:
+                secretKeyRef: { name: app-secret, key: JWT_KEY }
+            - name: ConnectionStrings__DefaultConnection
+              valueFrom:
+                secretKeyRef: { name: app-secret, key: NOTIFICATIONS_MIGRATION_CONNECTION_STRING }

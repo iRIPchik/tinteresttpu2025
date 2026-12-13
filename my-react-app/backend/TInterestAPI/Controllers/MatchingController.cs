@@ -18,6 +18,8 @@ public class MatchingController : ControllerBase
     private readonly AppDbContext _context;
     private readonly ILogger<MatchingController> _logger;
     private readonly IDistributedCache _cache;
+    private readonly MatchingRankingQueryService _rankingQuery;
+    private readonly bool _diagnosticsEnabled;
     private const double MinMatchPercent = 40.0;
     private const double MatchThresholdStepPercent = 5.0;
     private const double AbsoluteMinMatchPercent = 0.0;
@@ -27,12 +29,16 @@ public class MatchingController : ControllerBase
         UserManager<ApplicationUser> userManager,
         AppDbContext context,
         ILogger<MatchingController> logger,
-        IDistributedCache cache)
+        IDistributedCache cache,
+        IConfiguration? configuration = null,
+        MatchingRankingQueryService? rankingQuery = null)
     {
         _userManager = userManager;
         _context = context;
         _logger = logger;
         _cache = cache;
+        _rankingQuery = rankingQuery ?? new MatchingRankingQueryService(context);
+        _diagnosticsEnabled = configuration?.GetValue("Matching:DiagnosticsEnabled", false) ?? false;
     }
 
     // 1) Batch - пачка карточек
@@ -44,7 +50,16 @@ public class MatchingController : ControllerBase
         var currentUser = await _userManager.GetUserAsync(User);
         if (currentUser == null) return Unauthorized();
 
+        BackendMetrics.MatchingBatchRequests.Inc();
+        var matchingStopwatch = Stopwatch.StartNew();
+
         count = Math.Clamp(count, 1, 100);
+        void RecordMatchingMetrics(int selectedCount)
+        {
+            matchingStopwatch.Stop();
+            BackendMetrics.MatchingBatchSelected.Observe(selectedCount);
+            BackendMetrics.MatchingBatchDuration.Observe(matchingStopwatch.Elapsed.TotalSeconds);
+        }
 
         var session = await GetOrCreateBatchSessionAsync(sessionId, currentUser.Id);
         var batchSessionId = session.SessionId;
@@ -57,11 +72,6 @@ public class MatchingController : ControllerBase
         if (!currentUser.IsOnboardingCompleted)
             return BadRequest("Сначала пройдите анкету");
 
-        // Диагностика — опционально (в проде можно убрать)
-        var totalUsers = await _context.Users.AsNoTracking().CountAsync();
-        var onboardedUsers = await _context.Users.AsNoTracking().CountAsync(u => u.IsOnboardingCompleted);
-        LogDiag("Users: total={Total}, onboarded={Onboarded}", totalUsers, onboardedUsers);
-
         // Мои кластеры (топ-5)
         var myClusters = await _context.UserClusters
             .AsNoTracking()
@@ -73,17 +83,18 @@ public class MatchingController : ControllerBase
             .ToListAsync();
 
         if (myClusters.Count == 0)
+        {
+            RecordMatchingMetrics(0);
             return BadRequest("Кластеры не рассчитаны. Перепройдите/сохраните анкету.");
+        }
 
         var myClusterIds = myClusters.Select(x => x.ClusterId).Distinct().ToArray();
-        var myPrimaryIds = myClusters.Where(x => x.IsPrimary).Select(x => x.ClusterId).Distinct().ToArray();
 
         LogDiag("MyClusters: count={Cnt}", myClusters.Count);
         foreach (var c in myClusters)
             LogDiag("Cluster: id={ClusterId}, score={Score}, primary={Primary}", c.ClusterId, c.Score, c.IsPrimary);
 
         LogDiag("myClusterIds: [{Ids}]", string.Join(",", myClusterIds));
-        LogDiag("myPrimaryIds: [{Ids}]", string.Join(",", myPrimaryIds));
 
         // cutoff на просмотры
         var cutoffDate = DateTime.UtcNow.AddDays(-30);
@@ -107,94 +118,18 @@ public class MatchingController : ControllerBase
         var selectedIdSet = new HashSet<string>(StringComparer.Ordinal);
         var selectedScores = new Dictionary<string, double>(capacity: count, StringComparer.Ordinal);
         var scoredPool = new Dictionary<string, double>(StringComparer.Ordinal);
+        var scoredAnswersByUser = new Dictionary<string, Dictionary<int, int[]>>(StringComparer.Ordinal);
 
         // Главный рычаг скорости: сколько кандидатов берём на страницу ранжирования
         int preselect = Math.Clamp(count * 12, 60, 200);
         var excludeIds = seenIds.Count > 0 ? seenIds.ToArray() : Array.Empty<string>();
 
-        var candidateCount = await _context.CandidateRankRows
-            .FromSqlInterpolated($@"
-WITH my AS (
-    SELECT uc.""ClusterId"", uc.""Score"", uc.""IsPrimary""
-    FROM ""UserClusters"" uc
-    WHERE uc.""UserId"" = {currentUser.Id}
-      AND uc.""ClusterId"" = ANY ({myClusterIds})
-),
-cand_cluster AS (
-    SELECT (uc.""UserId"")::text AS ""Id"",
-           COUNT(*)::int AS ""OverlapCount"",
-           SUM(LEAST(uc.""Score"", my.""Score""))::double precision AS ""OverlapWeight"",
-           BOOL_OR(my.""IsPrimary"") AS ""HitsPrimary""
-    FROM ""UserClusters"" uc
-    JOIN my ON my.""ClusterId"" = uc.""ClusterId""
-    WHERE uc.""UserId"" <> {currentUser.Id}
-    GROUP BY uc.""UserId""
-),
-cand_rank AS (
-    SELECT (u.""Id"")::text as ""Id"",
-           COALESCE(cc.""OverlapWeight"", 0)::double precision AS ""OverlapWeight"",
-           COALESCE(cc.""OverlapCount"", 0)::int AS ""OverlapCount"",
-           COALESCE(cc.""HitsPrimary"", FALSE) AS ""HitsPrimary""
-    FROM ""AspNetUsers"" u
-    LEFT JOIN cand_cluster cc ON (u.""Id"")::text = cc.""Id""
-    WHERE u.""IsOnboardingCompleted"" = TRUE
-      AND (u.""Id"")::text <> {currentUser.Id}
-      AND NOT ((u.""Id"")::text = ANY ({excludeIds}))
-      AND NOT EXISTS (
-          SELECT 1 FROM ""ProfileViews"" p
-          WHERE p.""ViewerId"" = {currentUser.Id}
-            AND p.""ViewedAt"" >= {cutoffDate}
-            AND p.""ViewedId"" = u.""Id""
-      )
-      AND NOT EXISTS (
-          SELECT 1 FROM ""Likes"" l
-          WHERE l.""FromUserId"" = {currentUser.Id}
-            AND l.""ToUserId"" = u.""Id""
-            AND l.""IsDislike"" = FALSE
-      )
-      AND NOT EXISTS (
-          SELECT 1 FROM ""Likes"" l
-          WHERE l.""FromUserId"" = {currentUser.Id}
-            AND l.""ToUserId"" = u.""Id""
-            AND l.""IsDislike"" = TRUE
-      )
-      AND NOT EXISTS (
-          SELECT 1 FROM ""UserBlocks"" b
-          WHERE (b.""BlockerId"" = {currentUser.Id} AND b.""BlockedId"" = u.""Id"")
-             OR (b.""BlockerId"" = u.""Id"" AND b.""BlockedId"" = {currentUser.Id})
-      )
-)
-SELECT ""Id"", ""OverlapWeight"", ""OverlapCount"", ""HitsPrimary""
-FROM cand_rank
-")
-            .AsNoTracking()
-            .CountAsync();
-
-        if (candidateCount == 0)
-            return Ok(Array.Empty<object>());
-
         int page = 0;
-        int maxPages = Math.Max(1, (int)Math.Ceiling(candidateCount / (double)preselect));
-        const int baseOffset = 0;
         double currentThreshold = MinMatchPercent;
+        BatchRankCursor? rankCursor = null;
 
-        LogDiag("Batch session: id={SessionId}, seen={Seen}, candCount={CandCount}, maxPages={MaxPages}, threshold={Threshold}",
-            batchSessionId, seenIds.Count, candidateCount, maxPages, currentThreshold);
-
-        // Диагностика исключений (опционально)
-        var viewedExcluded = await _context.ProfileViews.AsNoTracking()
-            .Where(v => v.ViewerId == currentUser.Id && v.ViewedAt >= cutoffDate)
-            .Select(v => v.ViewedId)
-            .Distinct()
-            .CountAsync();
-
-        var likedExcluded = await _context.Likes.AsNoTracking()
-            .Where(l => l.FromUserId == currentUser.Id && !l.IsDislike)
-            .Select(l => l.ToUserId)
-            .Distinct()
-            .CountAsync();
-
-        LogDiag("Excluded: viewedLast30d={ViewedCnt}, likedByMe={LikedCnt}", viewedExcluded, likedExcluded);
+        LogDiag("Batch session: seen={Seen}, threshold={Threshold}",
+            seenIds.Count, currentThreshold);
 
         void AddFromScoredPool(double minScore)
         {
@@ -214,75 +149,30 @@ FROM cand_rank
             }
         }
 
-        while (selectedIds.Count < count && page < maxPages)
+        while (selectedIds.Count < count)
         {
-            if (baseOffset + page * preselect >= candidateCount)
-                break;
-
             var swTotal = Stopwatch.StartNew();
             var swRank = Stopwatch.StartNew();
 
             // 1) Rank: получаем Id кандидатов и overlap-метрики (быстрый этап на SQL)
             // !!! ФИКС: приводим Id к ::text, чтобы дальше всё было string и не было text=uuid
-            var ranked = await _context.CandidateRankRows
-                .FromSqlInterpolated($@"
-WITH my AS (
-    SELECT uc.""ClusterId"", uc.""Score"", uc.""IsPrimary""
-    FROM ""UserClusters"" uc
-    WHERE uc.""UserId"" = {currentUser.Id}
-      AND uc.""ClusterId"" = ANY ({myClusterIds})
-),
-cand_cluster AS (
-    SELECT (uc.""UserId"")::text AS ""Id"",
-           COUNT(*)::int AS ""OverlapCount"",
-           SUM(LEAST(uc.""Score"", my.""Score""))::double precision AS ""OverlapWeight"",
-           BOOL_OR(my.""IsPrimary"") AS ""HitsPrimary""
-    FROM ""UserClusters"" uc
-    JOIN my ON my.""ClusterId"" = uc.""ClusterId""
-    WHERE uc.""UserId"" <> {currentUser.Id}
-    GROUP BY uc.""UserId""
-),
-cand_rank AS (
-    SELECT (u.""Id"")::text as ""Id"",
-           COALESCE(cc.""OverlapWeight"", 0)::double precision AS ""OverlapWeight"",
-           COALESCE(cc.""OverlapCount"", 0)::int AS ""OverlapCount"",
-           COALESCE(cc.""HitsPrimary"", FALSE) AS ""HitsPrimary""
-    FROM ""AspNetUsers"" u
-    LEFT JOIN cand_cluster cc ON (u.""Id"")::text = cc.""Id""
-    WHERE u.""IsOnboardingCompleted"" = TRUE
-      AND (u.""Id"")::text <> {currentUser.Id}
-      AND NOT ((u.""Id"")::text = ANY ({excludeIds}))
-      AND NOT EXISTS (
-          SELECT 1 FROM ""ProfileViews"" p
-          WHERE p.""ViewerId"" = {currentUser.Id}
-            AND p.""ViewedAt"" >= {cutoffDate}
-            AND p.""ViewedId"" = u.""Id""
-      )
-      AND NOT EXISTS (
-          SELECT 1 FROM ""Likes"" l
-          WHERE l.""FromUserId"" = {currentUser.Id}
-            AND l.""ToUserId"" = u.""Id""
-            AND l.""IsDislike"" = FALSE
-      )
-      AND NOT EXISTS (
-          SELECT 1 FROM ""Likes"" l
-          WHERE l.""FromUserId"" = {currentUser.Id}
-            AND l.""ToUserId"" = u.""Id""
-            AND l.""IsDislike"" = TRUE
-      )
-      AND NOT EXISTS (
-          SELECT 1 FROM ""UserBlocks"" b
-          WHERE (b.""BlockerId"" = {currentUser.Id} AND b.""BlockedId"" = u.""Id"")
-             OR (b.""BlockerId"" = u.""Id"" AND b.""BlockedId"" = {currentUser.Id})
-      )
-)
-SELECT ""Id"", ""OverlapWeight"", ""OverlapCount"", ""HitsPrimary""
-FROM cand_rank
-ORDER BY ""HitsPrimary"" DESC, ""OverlapWeight"" DESC, ""OverlapCount"" DESC, ""Id""
-LIMIT {preselect} OFFSET {baseOffset + page * preselect};
-")
-                .AsNoTracking()
-                .ToListAsync();
+            var ranked = await _rankingQuery.RankAsync(
+                new MatchingRankingRequest(
+                    CurrentUserId: currentUser.Id,
+                    MyClusterIds: myClusterIds,
+                    Mode: MatchingRankingMode.Batch,
+                    Limit: preselect,
+                    ExcludeIds: excludeIds,
+                    ViewedSince: cutoffDate,
+                    Cursor: rankCursor is null
+                        ? null
+                        : new MatchingRankingCursor(
+                            QueryHit: 0,
+                            PrimaryHit: rankCursor.HitsPrimary ? 1 : 0,
+                            OverlapWeight: rankCursor.OverlapWeight,
+                            OverlapCount: rankCursor.OverlapCount,
+                            Id: rankCursor.Id)),
+                HttpContext.RequestAborted);
 
             swRank.Stop();
 
@@ -298,6 +188,12 @@ LIMIT {preselect} OFFSET {baseOffset + page * preselect};
 
             if (ranked.Count == 0)
                 break;
+
+            rankCursor = new BatchRankCursor(
+                ranked[^1].HitsPrimary,
+                ranked[^1].OverlapWeight,
+                ranked[^1].OverlapCount,
+                ranked[^1].Id);
 
             // 2) Догружаем ответы для всех кандидатов текущей страницы и считаем точный score.
             var topIds = ranked
@@ -320,7 +216,8 @@ LIMIT {preselect} OFFSET {baseOffset + page * preselect};
                     g => g.Key,
                     g => g.ToDictionary(x => x.QuestionId, x => x.SelectedOptionIds ?? Array.Empty<int>())
                 );
-
+            foreach (var pair in answersByUser)
+                scoredAnswersByUser[pair.Key] = pair.Value;
             swLoadAnswers.Stop();
 
             LogDiag("Answers loaded (ranked page): candidates={TopN}, rows={Rows}, distinctUsers={Users}",
@@ -427,19 +324,6 @@ LIMIT {preselect} OFFSET {baseOffset + page * preselect};
         {
             var selectedIdsArray = selectedIds.ToArray();
 
-            var selectedAnswers = await _context.OnboardingAnswers
-                .AsNoTracking()
-                .Where(o => selectedIdsArray.Contains(o.UserId) && o.QuestionId >= 1 && o.QuestionId <= 7)
-                .Select(o => new { o.UserId, o.QuestionId, o.SelectedOptionIds })
-                .ToListAsync();
-
-            var selectedAnswersByUser = selectedAnswers
-                .GroupBy(a => a.UserId)
-                .ToDictionary(
-                    g => g.Key,
-                    g => g.ToDictionary(x => x.QuestionId, x => x.SelectedOptionIds ?? Array.Empty<int>())
-                );
-
             var profiles = await _context.Users
                 .AsNoTracking()
                 .Where(u => selectedIdsArray.Contains(u.Id))
@@ -464,7 +348,7 @@ LIMIT {preselect} OFFSET {baseOffset + page * preselect};
                 if (!profilesById.TryGetValue(id, out var profile))
                     continue;
 
-                if (selectedAnswersByUser.TryGetValue(id, out var ans))
+                if (scoredAnswersByUser.TryGetValue(id, out var ans))
                     profile.Answers = ans;
 
                 selected.Add(profile);
@@ -499,6 +383,7 @@ LIMIT {preselect} OFFSET {baseOffset + page * preselect};
             seenIds.Add(user.Id);
 
         await SaveBatchSessionAsync(batchSessionId, currentUser.Id, seenIds);
+        RecordMatchingMetrics(selected.Count);
 
         return Ok(result);
     }
@@ -985,253 +870,27 @@ LIMIT {preselect} OFFSET {baseOffset + page * preselect};
         }
 
         // 6) Ранжирование + фильтры + keyset pagination
-        List<CandidateRankRowWithKeys> ranked;
-
-        if (cur == null)
-        {
-            ranked = await _context.Set<CandidateRankRowWithKeys>()
-                .FromSqlInterpolated($@"
-WITH params AS (
-    SELECT
-        {city}::text         AS city,
-        {jobTitle}::text     AS job,
-        {qNorm}::text        AS q,
-        {minBirthDate}::date AS min_bd,
-        {maxBirthDate}::date AS max_bd,
-        {hobbyArr}::int[]    AS hobby
-),
-my AS (
-    SELECT uc.""ClusterId"", uc.""Score"", uc.""IsPrimary""
-    FROM ""UserClusters"" uc
-    WHERE uc.""UserId"" = {currentUser.Id}
-      AND uc.""ClusterId"" = ANY ({myClusterIds})
-),
-cand_cluster AS (
-    SELECT uc.""UserId"" AS ""Id"",
-           COUNT(*)::int AS ""OverlapCount"",
-           SUM(LEAST(uc.""Score"", my.""Score""))::double precision AS ""OverlapWeight"",
-           BOOL_OR(my.""IsPrimary"") AS ""HitsPrimary""
-    FROM ""UserClusters"" uc
-    JOIN my ON my.""ClusterId"" = uc.""ClusterId""
-    WHERE uc.""UserId"" <> {currentUser.Id}
-    GROUP BY uc.""UserId""
-),
-cand_filtered AS (
-    SELECT
-        u.""Id"" AS ""Id"",
-        COALESCE(cc.""OverlapWeight"", 0)::double precision AS ""OverlapWeight"",
-        COALESCE(cc.""OverlapCount"", 0)::int AS ""OverlapCount"",
-        COALESCE(cc.""HitsPrimary"", FALSE) AS ""HitsPrimary"",
-        (CASE WHEN COALESCE(cc.""HitsPrimary"", FALSE) THEN 1 ELSE 0 END) AS hp,
-
-        -- q НЕ фильтрует, а только повышает в выдаче (qh = 1/0)
-        (CASE
-            WHEN params.q IS NULL OR params.q = '' THEN 0
-            WHEN LEFT(params.q, 1) = '@' THEN
-                CASE WHEN u.""Nickname"" IS NOT NULL AND u.""Nickname"" ILIKE ('%' || params.q || '%') THEN 1 ELSE 0 END
-            ELSE
-                CASE WHEN
-                    ((COALESCE(u.""FirstName"", '') || ' ' || COALESCE(u.""LastName"", '')) ILIKE ('%' || params.q || '%') OR (COALESCE(u.""LastName"", '') || ' ' || COALESCE(u.""FirstName"", '')) ILIKE ('%' || params.q || '%'))
-                    OR
-                    (u.""LastName""  IS NOT NULL AND u.""LastName""  ILIKE ('%' || params.q || '%'))
-                THEN 1 ELSE 0 END
-         END) AS qh
-
-    FROM ""AspNetUsers"" u
-    LEFT JOIN cand_cluster cc ON u.""Id"" = cc.""Id""
-    CROSS JOIN params
-    WHERE u.""Id"" <> {currentUser.Id}
-      AND NOT EXISTS (
-          SELECT 1 FROM ""UserBlocks"" b
-          WHERE (b.""BlockerId"" = {currentUser.Id} AND b.""BlockedId"" = u.""Id"")
-             OR (b.""BlockerId"" = u.""Id"" AND b.""BlockedId"" = {currentUser.Id})
-      )
-      AND NOT EXISTS (
-          SELECT 1 FROM ""Likes"" l
-          WHERE l.""FromUserId"" = {currentUser.Id}
-            AND l.""ToUserId"" = u.""Id""
-            AND l.""IsDislike"" = TRUE
-      )
-      AND (
-          params.q IS NULL OR params.q = '' OR
-          (LEFT(params.q, 1) = '@' AND u.""Nickname"" IS NOT NULL AND u.""Nickname"" ILIKE ('%' || params.q || '%')) OR
-          (LEFT(params.q, 1) <> '@' AND (
-              ((COALESCE(u.""FirstName"", '') || ' ' || COALESCE(u.""LastName"", '')) ILIKE ('%' || params.q || '%') OR (COALESCE(u.""LastName"", '') || ' ' || COALESCE(u.""FirstName"", '')) ILIKE ('%' || params.q || '%'))
-              OR
-              (u.""LastName""  IS NOT NULL AND u.""LastName""  ILIKE ('%' || params.q || '%'))
-          ))
-      )
-
-      -- city filter
-      AND (
-          params.city IS NULL OR params.city = '' OR
-          (u.""City"" IS NOT NULL AND u.""City"" ILIKE ('%' || params.city || '%'))
-      )
-
-      -- jobTitle filter
-      AND (
-          params.job IS NULL OR params.job = '' OR
-          (u.""JobTitle"" IS NOT NULL AND u.""JobTitle"" ILIKE ('%' || params.job || '%'))
-      )
-
-      -- age filter
-      AND (
-          params.min_bd IS NULL OR (u.""BirthDate"" IS NOT NULL AND u.""BirthDate"" >= params.min_bd)
-      )
-      AND (
-          params.max_bd IS NULL OR (u.""BirthDate"" IS NOT NULL AND u.""BirthDate"" <= params.max_bd)
-      )
-
-      -- hobbies filter (Q1)
-      AND (
-          array_length(params.hobby, 1) IS NULL OR array_length(params.hobby, 1) = 0 OR
-          EXISTS (
-              SELECT 1
-              FROM ""OnboardingAnswers"" oa
-              WHERE oa.""UserId"" = u.""Id""
-                AND oa.""QuestionId"" = 1
-                AND oa.""SelectedOptionIds"" && params.hobby
-          )
-      )
-)
-SELECT
-    ""Id"",
-    ""OverlapWeight"",
-    ""OverlapCount"",
-    ""HitsPrimary"",
-    qh,
-    hp
-FROM cand_filtered
-ORDER BY qh DESC, hp DESC, ""OverlapWeight"" DESC, ""OverlapCount"" DESC, ""Id"" DESC
-LIMIT {count};
-")
-                .AsNoTracking()
-                .ToListAsync();
-        }
-        else
-        {
-            ranked = await _context.Set<CandidateRankRowWithKeys>()
-                .FromSqlInterpolated($@"
-WITH params AS (
-    SELECT
-        {city}::text         AS city,
-        {jobTitle}::text     AS job,
-        {qNorm}::text        AS q,
-        {minBirthDate}::date AS min_bd,
-        {maxBirthDate}::date AS max_bd,
-        {hobbyArr}::int[]    AS hobby,
-
-        {cur.Qh}::int                  AS cur_qh,
-        {cur.Hp}::int                  AS cur_hp,
-        {cur.OverlapWeight}::double precision AS cur_w,
-        {cur.OverlapCount}::int        AS cur_cnt,
-        {cur.Id}::text                 AS cur_id
-),
-my AS (
-    SELECT uc.""ClusterId"", uc.""Score"", uc.""IsPrimary""
-    FROM ""UserClusters"" uc
-    WHERE uc.""UserId"" = {currentUser.Id}
-      AND uc.""ClusterId"" = ANY ({myClusterIds})
-),
-cand_cluster AS (
-    SELECT uc.""UserId"" AS ""Id"",
-           COUNT(*)::int AS ""OverlapCount"",
-           SUM(LEAST(uc.""Score"", my.""Score""))::double precision AS ""OverlapWeight"",
-           BOOL_OR(my.""IsPrimary"") AS ""HitsPrimary""
-    FROM ""UserClusters"" uc
-    JOIN my ON my.""ClusterId"" = uc.""ClusterId""
-    WHERE uc.""UserId"" <> {currentUser.Id}
-    GROUP BY uc.""UserId""
-),
-cand_filtered AS (
-    SELECT
-        u.""Id"" AS ""Id"",
-        COALESCE(cc.""OverlapWeight"", 0)::double precision AS ""OverlapWeight"",
-        COALESCE(cc.""OverlapCount"", 0)::int AS ""OverlapCount"",
-        COALESCE(cc.""HitsPrimary"", FALSE) AS ""HitsPrimary"",
-        (CASE WHEN COALESCE(cc.""HitsPrimary"", FALSE) THEN 1 ELSE 0 END) AS hp,
-
-        (CASE
-            WHEN params.q IS NULL OR params.q = '' THEN 0
-            WHEN LEFT(params.q, 1) = '@' THEN
-                CASE WHEN u.""Nickname"" IS NOT NULL AND u.""Nickname"" ILIKE ('%' || params.q || '%') THEN 1 ELSE 0 END
-            ELSE
-                CASE WHEN
-                    ((COALESCE(u.""FirstName"", '') || ' ' || COALESCE(u.""LastName"", '')) ILIKE ('%' || params.q || '%') OR (COALESCE(u.""LastName"", '') || ' ' || COALESCE(u.""FirstName"", '')) ILIKE ('%' || params.q || '%'))
-                    OR
-                    (u.""LastName""  IS NOT NULL AND u.""LastName""  ILIKE ('%' || params.q || '%'))
-                THEN 1 ELSE 0 END
-         END) AS qh
-
-    FROM ""AspNetUsers"" u
-    LEFT JOIN cand_cluster cc ON u.""Id"" = cc.""Id""
-    CROSS JOIN params
-    WHERE u.""Id"" <> {currentUser.Id}
-      AND NOT EXISTS (
-          SELECT 1 FROM ""UserBlocks"" b
-          WHERE (b.""BlockerId"" = {currentUser.Id} AND b.""BlockedId"" = u.""Id"")
-             OR (b.""BlockerId"" = u.""Id"" AND b.""BlockedId"" = {currentUser.Id})
-      )
-      AND NOT EXISTS (
-          SELECT 1 FROM ""Likes"" l
-          WHERE l.""FromUserId"" = {currentUser.Id}
-            AND l.""ToUserId"" = u.""Id""
-            AND l.""IsDislike"" = TRUE
-      )
-      AND (
-          params.q IS NULL OR params.q = '' OR
-          (LEFT(params.q, 1) = '@' AND u.""Nickname"" IS NOT NULL AND u.""Nickname"" ILIKE ('%' || params.q || '%')) OR
-          (LEFT(params.q, 1) <> '@' AND (
-              ((COALESCE(u.""FirstName"", '') || ' ' || COALESCE(u.""LastName"", '')) ILIKE ('%' || params.q || '%') OR (COALESCE(u.""LastName"", '') || ' ' || COALESCE(u.""FirstName"", '')) ILIKE ('%' || params.q || '%'))
-              OR
-              (u.""LastName""  IS NOT NULL AND u.""LastName""  ILIKE ('%' || params.q || '%'))
-          ))
-      )
-
-      AND (
-          params.city IS NULL OR params.city = '' OR
-          (u.""City"" IS NOT NULL AND u.""City"" ILIKE ('%' || params.city || '%'))
-      )
-      AND (
-          params.job IS NULL OR params.job = '' OR
-          (u.""JobTitle"" IS NOT NULL AND u.""JobTitle"" ILIKE ('%' || params.job || '%'))
-      )
-      AND (
-          params.min_bd IS NULL OR (u.""BirthDate"" IS NOT NULL AND u.""BirthDate"" >= params.min_bd)
-      )
-      AND (
-          params.max_bd IS NULL OR (u.""BirthDate"" IS NOT NULL AND u.""BirthDate"" <= params.max_bd)
-      )
-      AND (
-          array_length(params.hobby, 1) IS NULL OR array_length(params.hobby, 1) = 0 OR
-          EXISTS (
-              SELECT 1
-              FROM ""OnboardingAnswers"" oa
-              WHERE oa.""UserId"" = u.""Id""
-                AND oa.""QuestionId"" = 1
-                AND oa.""SelectedOptionIds"" && params.hobby
-          )
-      )
-)
-SELECT
-    ""Id"",
-    ""OverlapWeight"",
-    ""OverlapCount"",
-    ""HitsPrimary"",
-    qh,
-    hp
-FROM cand_filtered
-CROSS JOIN params
-WHERE
-    (qh, hp, ""OverlapWeight"", ""OverlapCount"", ""Id"")
-    <
-    (params.cur_qh, params.cur_hp, params.cur_w, params.cur_cnt, params.cur_id)
-ORDER BY qh DESC, hp DESC, ""OverlapWeight"" DESC, ""OverlapCount"" DESC, ""Id"" DESC
-LIMIT {count};
-")
-                .AsNoTracking()
-                .ToListAsync();
-        }
+        var ranked = await _rankingQuery.RankAsync(
+            new MatchingRankingRequest(
+                CurrentUserId: currentUser.Id,
+                MyClusterIds: myClusterIds,
+                Mode: MatchingRankingMode.Feed,
+                Limit: count,
+                City: city,
+                JobTitle: jobTitle,
+                MinBirthDate: minBirthDate,
+                MaxBirthDate: maxBirthDate,
+                HobbyIds: hobbyArr,
+                Search: qNorm,
+                Cursor: cur is null
+                    ? null
+                    : new MatchingRankingCursor(
+                        QueryHit: cur.Qh,
+                        PrimaryHit: cur.Hp,
+                        OverlapWeight: cur.OverlapWeight,
+                        OverlapCount: cur.OverlapCount,
+                        Id: cur.Id)),
+            HttpContext.RequestAborted);
 
         if (ranked.Count == 0)
             return Ok(new { items = Array.Empty<object>(), nextCursor = (string?)null });
@@ -1408,6 +1067,12 @@ LIMIT {count};
     {
         public List<string> SeenIds { get; set; } = new();
     }
+
+    private sealed record BatchRankCursor(
+        bool HitsPrimary,
+        double OverlapWeight,
+        int OverlapCount,
+        string Id);
 
     private async Task<List<string>> RecycleRecentProfileViewsAsync(
         string viewerId,
@@ -1644,7 +1309,10 @@ LIMIT {count};
     }
     private void LogDiag(string message, params object[] args)
     {
-        _logger.LogWarning("[MATCH-DIAG] " + message, args);
+        if (!_diagnosticsEnabled)
+            return;
+
+        _logger.LogDebug("[MATCH-DIAG] " + message, args);
     }
 
 }
