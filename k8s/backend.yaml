@@ -95,6 +95,10 @@ spec:
                 secretKeyRef:
                   name: app-secret
                   key: INTERNAL_API_KEY
+            - name: NotificationOutbox__Enabled
+              value: "true"
+            - name: Security__FailClosedBlockCheck
+              value: "true"
           envFrom:
             - configMapRef:
                 name: app-config
@@ -250,6 +254,10 @@ spec:
                 secretKeyRef:
                   name: app-secret
                   key: INTERNAL_API_KEY
+            - name: NotificationOutbox__Enabled
+              value: "true"
+            - name: Security__FailClosedBlockCheck
+              value: "true"
           envFrom:
             - configMapRef:
                 name: app-config
