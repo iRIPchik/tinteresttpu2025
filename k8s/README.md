@@ -211,6 +211,7 @@ k8s/app-config.yaml
 ```yaml
 CORS_ORIGINS: https://tinterest.safronspace.ru
 App__BaseUrl: https://tinterest.safronspace.ru
+Redis__Configuration: redis:6379,abortConnect=false
 SmtpSettings__Host: smtp.gmail.com
 SmtpSettings__Port: "465"
 ```
