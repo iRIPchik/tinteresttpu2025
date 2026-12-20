@@ -65,4 +65,4 @@ docker compose up -d
 | [docker-compose.yml](docker-compose.yml) | Локальный стек PostgreSQL, API-сервисов, MailHog и клиента |
 | [_unclassified/](_unclassified/) | Сохранённые локальные артефакты и материалы для ручного разбора |
 
-CD для удалённого сервера в этот этап не включён: для него нужны параметры доступа и секреты окружения сервера. CI запускается GitHub Actions на push и pull request.
+CI и CD запускаются GitHub Actions. Workflow `connectivity-check.yml` запускается вручную и проверяет семь секретов Environment `production`, вход в Docker Hub, SSH-доступ под `cd-agent` и `tinterest-deploy status`. Workflow `cd.yml` запускается после push в `main`: он выполняет тесты, собирает и публикует пять образов с полным lowercase `GITHUB_SHA`, обновляет Kubernetes namespace `tinterest`, ждёт rollout и выполняет HTTP smoke test. Значения секретов в репозитории и логах не выводятся.

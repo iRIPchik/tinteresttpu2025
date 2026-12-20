@@ -1,0 +1,143 @@
+name: Production CD
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  REGISTRY: safron300
+  IMAGE_TAG: ${{ github.sha }}
+
+jobs:
+  backend-quality:
+    name: Проверка backend
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '9.0.x'
+      - name: Восстановить зависимости backend
+        run: dotnet restore backend/TInterestAPI/TInterestAPI.sln
+      - name: Собрать backend
+        run: dotnet build backend/TInterestAPI/TInterestAPI.sln --no-restore --configuration Release
+      - name: Запустить smoke-тесты backend
+        run: >-
+          dotnet test backend/TInterestAPI/TInterestAPI.sln
+          --no-build --configuration Release --verbosity normal
+          --filter
+          "FullyQualifiedName~ImageProcessingLicenseDecisionTests|FullyQualifiedName~OnboardingAnswerValidatorTests|FullyQualifiedName~RateLimitingConfigurationTests"
+
+  frontend-quality:
+    name: Проверка frontend
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20.x'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Установить зависимости frontend
+        run: npm ci
+      - name: Запустить UI-тесты
+        run: npm test -- --watchAll=false --runInBand
+      - name: Собрать production bundle
+        run: npm run build
+
+  build-and-push:
+    name: Сборка и публикация Docker-образов
+    needs: [backend-quality, frontend-quality]
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - name: Нормализовать полный SHA
+        id: tag
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_SHA,,}"
+          [[ "$tag" =~ ^[0-9a-f]{40}$ ]]
+          echo "value=$tag" >> "$GITHUB_OUTPUT"
+      - name: Войти в Docker Hub
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf '%s' "$DOCKERHUB_TOKEN" | docker login --username "$DOCKERHUB_USERNAME" --password-stdin
+      - name: Собрать пять образов
+        env:
+          TAG: ${{ steps.tag.outputs.value }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker build -f backend/TInterestAPI/Dockerfile -t "$REGISTRY/tinterest-api:$TAG" backend
+          docker build -f backend/MessengerService/Dockerfile -t "$REGISTRY/tinterest-messenger:$TAG" backend
+          docker build -t "$REGISTRY/tinterest-notifications:$TAG" backend/NotificationService
+          docker build -t "$REGISTRY/tinterest-storage:$TAG" backend/StorageService
+          docker build -t "$REGISTRY/tinterest-frontend:$TAG" frontend
+      - name: Отправить пять образов в Docker Hub
+        env:
+          TAG: ${{ steps.tag.outputs.value }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker push "$REGISTRY/tinterest-api:$TAG"
+          docker push "$REGISTRY/tinterest-frontend:$TAG"
+          docker push "$REGISTRY/tinterest-messenger:$TAG"
+          docker push "$REGISTRY/tinterest-notifications:$TAG"
+          docker push "$REGISTRY/tinterest-storage:$TAG"
+
+  deploy:
+    name: Деплой в Kubernetes production
+    needs: build-and-push
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Подготовить SSH
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          install -m 700 -d "$HOME/.ssh"
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
+          printf '%s\n' "$DEPLOY_SSH_KEY" > "$HOME/.ssh/deploy_key"
+          chmod 600 "$HOME/.ssh/known_hosts" "$HOME/.ssh/deploy_key"
+      - name: Обновить образы и дождаться rollout
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          TAG: ${{ github.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="${TAG,,}"
+          [[ "$tag" =~ ^[0-9a-f]{40}$ ]]
+          ssh_base=(ssh -i "$HOME/.ssh/deploy_key" -p "$DEPLOY_PORT" -o BatchMode=yes -o StrictHostKeyChecking=yes "$DEPLOY_USER@$DEPLOY_HOST")
+          for service in api frontend messenger notificationservice storageservice; do
+            "${ssh_base[@]}" "sudo -n /usr/local/sbin/tinterest-deploy set-image $service $tag"
+          done
+          for service in api frontend messenger notificationservice storageservice; do
+            "${ssh_base[@]}" "sudo -n /usr/local/sbin/tinterest-deploy rollout $service"
+          done
+      - name: Проверить production HTTP
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location \
+            --retry 5 --retry-delay 5 --retry-all-errors \
+            --max-time 30 \
+            https://tinterest.safronspace.ru/
