@@ -261,7 +261,7 @@ const getMessageMarginTop = (row, index, rows, currentUserId) => {
 function Chats() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { loading: onboardingLoading } = useOnboardingGuard();
+  useOnboardingGuard();
   useEffect(() => {
     const token = localStorage.getItem('token');
     if (!token) {
@@ -276,7 +276,7 @@ function Chats() {
   const [showBlockModal, setShowBlockModal] = useState(false);
   const [chatItems, setChatItems] = useState([]);
   const [selectedChat, setSelectedChat] = useState(null);
-  const [showChatPanel, setShowChatPanel] = useState(false); // Default to list on mobile
+  const [, setShowChatPanel] = useState(false); // Default to list on mobile
   const [showScrollToBottom, setShowScrollToBottom] = useState(false);
   const [chatFilterQuery, setChatFilterQuery] = useState('');
 
@@ -317,11 +317,10 @@ function Chats() {
     () => buildUnreadByConversation(messageNotifications),
     [messageNotifications]
   );
-  const isPendingChat = Boolean(selectedChat?.isPending);
   const isDemoChat = Boolean(selectedChat && !selectedChat.isBackend && !selectedChat.isPending);
-  const activeMessages = selectedChat?.isBackend
+  const activeMessages = useMemo(() => selectedChat?.isBackend
     ? (messagesByChatId[selectedChat.id] || [])
-    : (isDemoChat ? demoMessages : []);
+    : (isDemoChat ? demoMessages : []), [selectedChat, messagesByChatId, isDemoChat]);
   const messageRows = buildMessageRows(activeMessages);
   const isBlocked = selectedChat ? Boolean(blockedByChatId[selectedChat.id]) : false;
 
@@ -619,7 +618,7 @@ function Chats() {
       isActive = false;
       clearInterval(intervalId);
     };
-  }, [selectedChat?.id, selectedChat?.isBackend]);
+  }, [selectedChat?.id, selectedChat?.isBackend, currentUserId]);
 
   useEffect(() => {
     if (!selectedChat?.isBackend || !selectedChat?.id) return;
@@ -1157,8 +1156,6 @@ function Chats() {
   const selectedAvatar = selectedChat?.avatar || FRONT_DEFAULT_AVATAR;
   const selectedName = selectedChat?.name || '';
   const selectedStatus = selectedChat?.type === 'group' ? 'групповой чат' : formatUserStatus(selectedChat?.isOnline, selectedChat?.lastSeenAt);
-  const hasUnreadMessages = messageNotifications.length > 0;
-
   return (
     <div className="profile-page search-page chats-page">
       <main className="search-page__main flex-grow mx-auto pb-4 md:pb-0">

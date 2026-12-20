@@ -36,9 +36,11 @@ export function clearAnswers() {
   }
 }
 
-export default {
+const onboardingStorage = {
   getAnswers,
   setAnswer,
   setAnswers,
   clearAnswers
 };
+
+export default onboardingStorage;

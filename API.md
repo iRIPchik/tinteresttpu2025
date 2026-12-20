@@ -22,6 +22,7 @@ Protected endpoints use `Authorization: Bearer <JWT>`. Internal service endpoint
 | `GET` | `/api/Likes/blacklist` | `LikesController.GetBlacklist` | JWT |
 | `POST` | `/api/Likes/blacklist/{userId}` | `LikesController.ToggleBlacklist` | JWT |
 | `POST` | `/api/Likes/dislike/{userId}` | `LikesController.ToggleDislike` | JWT |
+| `PUT` | `/api/Likes/reaction/{userId}` | `LikesController.SetReaction` | JWT |
 | `GET` | `/api/Likes/disliked-by-me` | `LikesController.GetDislikedByMe` | JWT |
 | `GET` | `/api/Likes/internal/blocks/exists` | `LikesController.IsBlockedInternal` | JWT |
 | `POST` | `/api/Likes/like/{userId}` | `LikesController.ToggleLike` | JWT |

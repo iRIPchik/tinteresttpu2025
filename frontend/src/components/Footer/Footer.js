@@ -43,13 +43,13 @@ function Footer({ variant }) {
 
   const socialLinks = (
     <div className="footer__socials">
-      <a href="#" className="icon-link" aria-label="VK">
+      <a href="https://vk.com/" className="icon-link" aria-label="VK">
         <img src={vk} alt="VK" />
       </a>
-      <a href="#" className="icon-link" aria-label="Telegram">
+      <a href="https://t.me/" className="icon-link" aria-label="Telegram">
         <img src={tg} alt="TG" />
       </a>
-      <a href="#" className="icon-link" aria-label="Одноклассники">
+      <a href="https://ok.ru/" className="icon-link" aria-label="Одноклассники">
         {okIcon}
       </a>
     </div>

@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { primeFeedData } from './utils/feedPrefetch';
-import { Home, Log_in, Registrations, Profile, EditProfile, Search,
+import { Home, Log_in as Login, Registrations, Profile, EditProfile, Search,
   NewQuestionnaire, Chats, Profile2, AutoLogin } from './pages';
 import Feed from './pages/Feed/Feed';
 import Sympathies from './pages/Sympathies/Sympathies';
@@ -77,7 +77,7 @@ function App() {
           <Route element={<AppLayout />}>
             <Route path="/" element={<Home />} />
             <Route path="/feed" element={<Feed />} />
-            <Route path="/log_in" element={<Log_in />} />
+            <Route path="/log_in" element={<Login />} />
             <Route path="/auto-login/:linkId" element={<AutoLogin />} />
             <Route path="/registrations" element={<Registrations />} />
             <Route path="/search" element={<Search />} />

@@ -50,12 +50,9 @@ function Sympathies() {
     typeof window === 'undefined' ? 4 : getSympathiesGridColumns(window.innerWidth)
   ));
   const {
-    hasLikeNotifications,
-    hasMutualNotifications,
     likeNotificationIds,
     likeNotificationIdsByUserId,
     likeNotificationIdsWithoutUser,
-    likeNotificationCount,
     mutualNotificationIdsByUserId,
     markNotificationsRead,
     markSympathyNotificationsReadAll,
@@ -418,9 +415,13 @@ function Sympathies() {
         }, 360);
       }
 
-      const resp = await fetch(`${API_BASE}/api/Likes/like/${userId}`, {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${token}` }
+      const resp = await fetch(`${API_BASE}/api/Likes/reaction/${userId}`, {
+        method: 'PUT',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ state: nextLiked ? 'like' : 'none' })
       });
 
       if (resp.status === 401) {

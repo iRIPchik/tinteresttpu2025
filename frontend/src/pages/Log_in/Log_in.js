@@ -96,7 +96,7 @@ function Log_in() {
             <div>
               <div className="log_in__password-head">
                 <label htmlFor="password" className="log_in__label">Пароль</label>
-                <a href="#" className="log_in__link">Забыли пароль?</a>
+                <a href="/reset-password" className="log_in__link">Забыли пароль?</a>
               </div>
 
               <div className="log_in__field">

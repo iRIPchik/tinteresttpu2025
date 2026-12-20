@@ -15,14 +15,14 @@ import './Profile.css';
 
 function Profile() {
   const navigate = useNavigate();
-  const { loading: onboardingLoading } = useOnboardingGuard();
+  useOnboardingGuard();
   const [userData, setUserData] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [friendsCount, setFriendsCount] = useState(null);
+  const [, setFriendsCount] = useState(null);
   const [showLogoutModal, setShowLogoutModal] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
   const [isDescExpanded, setIsDescExpanded] = useState(false);
-  const [isDescOverflowing, setIsDescOverflowing] = useState(false);
+  const [isDescOverflowing] = useState(false);
   const descRef = useRef(null);
 
   const [visibleCount, setVisibleCount] = useState(5);

@@ -9,7 +9,7 @@ import './Profile2.css';
 
 function Profile() {
   const navigate = useNavigate();
-  const { loading: onboardingLoading } = useOnboardingGuard();
+  useOnboardingGuard();
   const [showLogoutModal, setShowLogoutModal] = useState(false);
   const [showStorage, setShowStorage] = useState(false);
   const [userData, setUserData] = useState(null);
@@ -85,12 +85,6 @@ function Profile() {
       isActive = false;
     };
   }, [navigate]);
-
-  const handleLogout = () => {
-    localStorage.removeItem('token');
-    localStorage.removeItem('user');
-    navigate('/log_in');
-  };
 
   if (loading) return <div className="flex justify-center items-center min-h-screen">Загрузка...</div>;
 

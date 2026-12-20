@@ -198,6 +198,166 @@ public class LikesController : ControllerBase
         return Ok(new { liked = true, isMutual = isMutualNew });
     }
 
+    [HttpPut("reaction/{userId}")]
+    public async Task<IActionResult> SetReaction(
+        string userId,
+        [FromBody] SetReactionRequest request)
+    {
+        var currentUser = await _userManager.GetUserAsync(User);
+        if (currentUser == null) return Unauthorized();
+
+        var targetId = userId?.Trim();
+        if (string.IsNullOrWhiteSpace(targetId))
+            return BadRequest("userId обязателен");
+
+        if (currentUser.Id == targetId)
+            return BadRequest("Нельзя изменить реакцию на себя");
+
+        var state = request?.State?.Trim().ToLowerInvariant();
+        if (state is not ("like" or "dislike" or "none"))
+            return BadRequest(new
+            {
+                error = "state must be one of: like, dislike, none"
+            });
+
+        if (state is "like" or "dislike" &&
+            await IsBlockedAsync(currentUser.Id, targetId))
+            return BadRequest("Пользователь недоступен");
+
+        var existing = await _context.Likes
+            .FirstOrDefaultAsync(l =>
+                l.FromUserId == currentUser.Id &&
+                l.ToUserId == targetId);
+
+        var currentState = existing == null
+            ? "none"
+            : existing.IsDislike ? "dislike" : "like";
+
+        if (currentState == state)
+        {
+            var isMutual = state == "like" && await _context.Likes.AnyAsync(l =>
+                l.FromUserId == targetId &&
+                l.ToUserId == currentUser.Id &&
+                !l.IsDislike);
+
+            return Ok(new
+            {
+                state,
+                liked = state == "like",
+                disliked = state == "dislike",
+                isMutual
+            });
+        }
+
+        var pairKey = BuildPairKey(currentUser.Id, targetId);
+        var friendship = await _context.Friendships
+            .FirstOrDefaultAsync(f => f.PairKey == pairKey);
+
+        if (existing != null)
+            _context.Likes.Remove(existing);
+
+        if (friendship != null && state != "like")
+            _context.Friendships.Remove(friendship);
+
+        var likeCreatedAt = DateTime.UtcNow;
+        if (state is "like" or "dislike")
+        {
+            _context.Likes.Add(new Like
+            {
+                FromUserId = currentUser.Id,
+                ToUserId = targetId,
+                CreatedAt = likeCreatedAt,
+                IsDislike = state == "dislike"
+            });
+        }
+
+        await _context.SaveChangesAsync();
+
+        var isMutualNew = state == "like" && await _context.Likes.AnyAsync(l =>
+            l.FromUserId == targetId &&
+            l.ToUserId == currentUser.Id &&
+            !l.IsDislike);
+
+        if (state == "like" && isMutualNew)
+        {
+            var friendshipExists = await _context.Friendships
+                .AnyAsync(f => f.PairKey == pairKey);
+
+            if (!friendshipExists)
+            {
+                _context.Friendships.Add(new Friendship
+                {
+                    UserId1 = currentUser.Id,
+                    UserId2 = targetId,
+                    PairKey = pairKey,
+                    BecameFriendsAt = DateTime.UtcNow
+                });
+                await _context.SaveChangesAsync();
+            }
+        }
+
+        if (state == "like")
+        {
+            await SendNotificationAsync(
+                targetId,
+                "like_changed",
+                new
+                {
+                    fromUserId = currentUser.Id,
+                    fromNickname = currentUser.Nickname,
+                    fromFirstName = currentUser.FirstName,
+                    fromLastName = currentUser.LastName,
+                    occurredAt = likeCreatedAt
+                },
+                $"like:{currentUser.Id}:{targetId}:{likeCreatedAt.Ticks}");
+
+            if (isMutualNew)
+            {
+                var targetUser = await _userManager.FindByIdAsync(targetId);
+                var mutualAt = DateTime.UtcNow;
+
+                await SendNotificationAsync(
+                    currentUser.Id,
+                    "mutual_like",
+                    new
+                    {
+                        fromUserId = targetId,
+                        fromNickname = targetUser?.Nickname,
+                        fromFirstName = targetUser?.FirstName,
+                        fromLastName = targetUser?.LastName,
+                        occurredAt = mutualAt
+                    },
+                    $"mutual:{pairKey}:{mutualAt.Ticks}:{currentUser.Id}");
+
+                await SendNotificationAsync(
+                    targetId,
+                    "mutual_like",
+                    new
+                    {
+                        fromUserId = currentUser.Id,
+                        fromNickname = currentUser.Nickname,
+                        fromFirstName = currentUser.FirstName,
+                        fromLastName = currentUser.LastName,
+                        occurredAt = mutualAt
+                    },
+                    $"mutual:{pairKey}:{mutualAt.Ticks}:{targetId}");
+
+                await CreateConversationAsync(
+                    currentUser.Id,
+                    targetId,
+                    $"conversation:{pairKey}");
+            }
+        }
+
+        return Ok(new
+        {
+            state,
+            liked = state == "like",
+            disliked = state == "dislike",
+            isMutual = isMutualNew
+        });
+    }
+
     [HttpPost("dislike/{userId}")]
     public async Task<IActionResult> ToggleDislike(string userId)
     {
@@ -1146,4 +1306,5 @@ public class LikesController : ControllerBase
         string? PayloadJson,
         string? IdempotencyKey);
     public record BlockCheckResponse(bool Blocked);
+    public sealed record SetReactionRequest(string State);
 }

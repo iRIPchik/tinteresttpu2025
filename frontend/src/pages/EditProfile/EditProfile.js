@@ -10,12 +10,6 @@ import '../../components/ProfileInteractions.css';
 import '../Profile/Profile.css';
 import './EditProfile.css';
 
-const popularCities = [
-  "Москва", "Санкт-Петербург", "Новосибирск", "Екатеринбург", "Казань", 
-  "Нижний Новгород", "Челябинск", "Самара", "Омск", "Ростов-на-Дону", 
-  "Уфа", "Красноярск", "Воронеж", "Пермь", "Волгоград"
-];
-
 const AutoWidthInput = ({ value, onChange, placeholder, className, style }) => {
   return (
     <div className={`${className} auto-width-input`} style={style}>
@@ -35,7 +29,7 @@ const AutoWidthInput = ({ value, onChange, placeholder, className, style }) => {
 
 function EditProfile() {
   const navigate = useNavigate();
-  const { loading: onboardingLoading } = useOnboardingGuard();
+  useOnboardingGuard();
   const [loadingProfile, setLoadingProfile] = useState(true);
   const [showPhotoMenu, setShowPhotoMenu] = useState(false);
   const [showPhotoModal, setShowPhotoModal] = useState(false);
@@ -92,7 +86,7 @@ function EditProfile() {
   const [visibleCount, setVisibleCount] = useState(5);
   const [remainingCount, setRemainingCount] = useState(0);
   const containerRef = useRef(null);
-  const [headerWidth, setHeaderWidth] = useState('100%');
+  const [, setHeaderWidth] = useState('100%');
 
   // Fetch cities from API with debounce
   useEffect(() => {

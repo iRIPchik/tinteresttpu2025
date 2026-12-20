@@ -13,7 +13,7 @@ import '../Profile/Profile.css';
 export default function UserProfile() {
   const { userId } = useParams();
   const navigate = useNavigate();
-  const { loading: onboardingLoading } = useOnboardingGuard();
+  useOnboardingGuard();
   const photosContainerRef = useRef(null);
   const [userData, setUserData] = useState(null);
   const [loading, setLoading] = useState(true);

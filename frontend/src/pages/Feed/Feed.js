@@ -68,7 +68,7 @@ const mergeUniqueById = (left, right, blockedIds = new Set()) => {
 
 export default function Feed(){
   const navigate = useNavigate();
-  const { loading: onboardingLoading } = useOnboardingGuard();
+  useOnboardingGuard();
   const [feed, setFeed] = useState([]); // fresh cards from server
   const [history, setHistory] = useState([]); // previously viewed (oldest first)
   const [historyOffset, setHistoryOffset] = useState(0);
@@ -78,7 +78,6 @@ export default function Feed(){
   const MAX_TAG_LENGTH = 24;
   const MAX_TAG_WORD_LENGTH = 18;
   const HISTORY_FETCH = 10;
-  const CARD_SHIFT_MS = 420;
   const DESKTOP_NEXT_PHASE1_MS = 280;
   const DESKTOP_NEXT_PHASE2_MS = 360;
   const MOBILE_CARD_SLIDE_MS = 650;
@@ -167,7 +166,6 @@ export default function Feed(){
       ? `${Math.ceil(value)}px`
       : `${Math.floor(value)}px`
   );
-  const toStrictCssPixels = (value) => `${Math.floor(value)}px`;
   const toSafeCssPixels = (value, extra = 1) => `${Math.ceil(value + extra)}px`;
   const getDesktopTagBlockHeight = (rows, rowHeight, rowGap, topSpace, bottomSpace) => (
     rows <= 0
@@ -176,7 +174,7 @@ export default function Feed(){
   );
   const [viewedSet, setViewedSet] = useState(() => new Set());
   const [likedSet, setLikedSet] = useState(() => new Set(JSON.parse(localStorage.getItem('liked_candidates') || '[]')));
-  const [isFetching, setIsFetching] = useState(false);
+  const [, setIsFetching] = useState(false);
   const [likeAnimations, setLikeAnimations] = useState({});
   const [loading, setLoading] = useState(true);
   const [index, setIndex] = useState(0);
@@ -378,6 +376,8 @@ export default function Feed(){
     };
     load();
     return ()=>{ active = false; };
+  // The loader is intentionally mounted once; it reads the current auth/session state.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   },[]);
 
   // Reset finished state if we receive more data while showing the "finished" screen
@@ -412,6 +412,8 @@ export default function Feed(){
     const card = itemsToShow[idx];
     if (!card) return;
     markCardViewed(card);
+  // markCardViewed is stable for the lifetime of this page.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [index, feed, history, viewedSet, isAnimating]);
 
   useEffect(() => {
@@ -489,6 +491,8 @@ export default function Feed(){
     return { direction, fromIndex, toIndex, phase, runId: transitionRunRef.current };
   };
 
+  // These navigation handlers intentionally close over the current scene state.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   const next = ()=>{
     if (isAnimating) return;
     const isDesktopViewport = window.innerWidth >= 768;
@@ -586,6 +590,7 @@ export default function Feed(){
     }
   };
 
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   const prev = ()=>{
     if (isAnimating) return;
     const isDesktopViewport = window.innerWidth >= 768;
@@ -669,6 +674,18 @@ export default function Feed(){
     const token = localStorage.getItem('token');
     if (token){
       try{
+        const reactionResp = await fetch(`${API_BASE}/api/Likes/reaction/${id}`, {
+          method: 'PUT',
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ state: 'dislike' })
+        });
+        if (!reactionResp.ok) {
+          console.warn('dislike failed');
+        }
+
         const sessionId = getMatchSessionId();
         const viewedUrl = sessionId
           ? `${API_BASE}/api/Matching/viewed?sessionId=${encodeURIComponent(sessionId)}`
@@ -718,7 +735,14 @@ export default function Feed(){
     }));
 
     try{
-      const resp = await fetch(`${API_BASE}/api/Likes/like/${id}`, { method: 'POST', headers: { 'Authorization': `Bearer ${token}` } });
+      const resp = await fetch(`${API_BASE}/api/Likes/reaction/${id}`, {
+        method: 'PUT',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ state: nextLiked ? 'like' : 'none' })
+      });
       if (!resp.ok) {
         console.warn('like failed, reverting');
         // revert optimistic change
@@ -813,28 +837,6 @@ export default function Feed(){
       rows += 1;
       if (rows > maxRows) break;
       currentRowWidth = pillWidth;
-      visibleCount += 1;
-    }
-
-    return visibleCount;
-  };
-
-  const getVisibleTagCountFromDom = (tagsRoot, maxRows) => {
-    if (!tagsRoot || maxRows <= 0) return 0;
-    const pills = Array.from(tagsRoot.children || []);
-    if (pills.length === 0) return 0;
-
-    let rowCount = 0;
-    let visibleCount = 0;
-    let lastTop = null;
-
-    for (const pill of pills) {
-      const top = pill.offsetTop;
-      if (lastTop === null || Math.abs(top - lastTop) > 1) {
-        rowCount += 1;
-        lastTop = top;
-      }
-      if (rowCount > maxRows) break;
       visibleCount += 1;
     }
 
@@ -1208,6 +1210,7 @@ export default function Feed(){
     if (!desktopSlots || currentCenterId !== expectedCenterId) {
       setDesktopSlots(buildDesktopSlots(index, currentItems, cardLayouts));
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [feed, history, index, isAnimating]);
 
   useLayoutEffect(() => {
@@ -1417,6 +1420,7 @@ export default function Feed(){
       observer.disconnect();
       window.removeEventListener('resize', schedule);
     };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [feed, history, index, cardTransition]);
 
   if (loading) return <div className="feed-page feed-root">Загрузка...</div>;
@@ -1437,7 +1441,6 @@ export default function Feed(){
     : (transitionFromIndex ?? index);
   const idx = Math.max(0, Math.min(displayIndex, itemsToShow.length - 1));
   const card = itemsToShow[idx];
-  const transitionFromCard = transitionFromIndex !== null ? itemsToShow[transitionFromIndex] : null;
   const currentDesktopScene = isDesktop
     ? (
         isAnimating && desktopSlotTransition
