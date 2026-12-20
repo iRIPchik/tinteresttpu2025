@@ -1,0 +1,93 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: tinterest
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d tinterest"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    ports:
+      - "5433:5432"
+    volumes:
+      - ./db-init:/docker-entrypoint-initdb.d
+      - tinterest-db:/var/lib/postgresql/data
+
+  api:
+    build:
+      context: ..
+      dockerfile: TInterestAPI/Dockerfile
+      target: dev
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://0.0.0.0:7031
+      ConnectionStrings__DefaultConnection: Host=db;Port=5432;Database=tinterest;Username=postgres;Password=postgres;Pooling=true;Minimum Pool Size=0;Maximum Pool Size=10;Command Timeout=60;Timeout=15
+      Jwt__Key: ${JWT_KEY}
+      App__BaseUrl: ${APP_BASE_URL:-http://localhost:7031}
+      NotificationService__BaseUrl: http://notificationservice:7033
+      NotificationService__InternalApiKey: ${INTERNAL_API_KEY}
+      InternalAuth__ApiKey: ${INTERNAL_API_KEY}
+      SmtpSettings__Host: ${SMTP_HOST:-smtp.gmail.com}
+      SmtpSettings__Port: ${SMTP_PORT:-465}
+      SmtpSettings__Username: ${SMTP_USERNAME}
+      SmtpSettings__Password: ${SMTP_PASSWORD}
+      DOTNET_WATCH_POLLING_FILE_WATCHER: "1"
+    ports:
+      - "7031:7031"
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - .:/src/TInterestAPI
+      - ../StorageService:/src/StorageService
+
+  notificationservice:
+    build:
+      context: ../NotificationService
+      dockerfile: Dockerfile
+      target: dev
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://0.0.0.0:7033
+      ConnectionStrings__DefaultConnection: Host=db;Port=5432;Database=tinterest_notifications;Username=postgres;Password=postgres;Pooling=true;Minimum Pool Size=0;Maximum Pool Size=10;Command Timeout=60;Timeout=15
+      Jwt__Key: ${JWT_KEY}
+      InternalAuth__ApiKey: ${INTERNAL_API_KEY}
+      DOTNET_WATCH_POLLING_FILE_WATCHER: "1"
+    ports:
+      - "7033:7033"
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - ../NotificationService:/src
+
+  messenger:
+    build:
+      context: ../MessengerService
+      dockerfile: Dockerfile
+      target: dev
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://0.0.0.0:7032
+      ConnectionStrings__DefaultConnection: Host=db;Port=5432;Database=tinterest_messenger;Username=postgres;Password=postgres;Pooling=true;Minimum Pool Size=0;Maximum Pool Size=10;Command Timeout=60;Timeout=15
+      Jwt__Key: ${JWT_KEY}
+      NotificationService__BaseUrl: http://notificationservice:7033
+      NotificationService__InternalApiKey: ${INTERNAL_API_KEY}
+      TInterestApi__BaseUrl: http://api:7031
+      TInterestApi__InternalApiKey: ${INTERNAL_API_KEY}
+      DOTNET_WATCH_POLLING_FILE_WATCHER: "1"
+    ports:
+      - "7032:7032"
+    depends_on:
+      db:
+        condition: service_healthy
+      notificationservice:
+        condition: service_started
+    volumes:
+      - ../MessengerService:/src
+
+volumes:
+  tinterest-db:

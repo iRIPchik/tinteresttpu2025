@@ -1,43 +1,42 @@
+# Build and dependency output
 **/bin/
 **/obj/
 **/node_modules/
-.vs/
+**/build/
+**/.vs/
 *.user
 *.suo
 .DS_Store
 thumbs.db
+desktop.ini
 *.log
 *.log.*
 logs/
-**/logs/
+
+# Local configuration and credentials
 *.env
 *.env.*
-my-react-app/k8s/app-secret.yaml
+!.env.example
+k8s/app-secret.yaml
+k8s/yandex/
 
-# Large artifacts / local dumps (do not commit)
+# Runtime data and generated files
+**/uploads/
+**/uploads_tmp/
+**/storage/
+**/artifacts/
 db-dumps/
-my-react-app/backend/AgentSandbox/artifacts/
-/my-react-app/backend/AgentSandbox/exports/
-/my-react-app/backend/StorageService/storage/
-TInterestAPI.zip
-tools/helm/helm.zip
-tools/helm/windows-amd64/helm.exe
+*.lscache
 
-# Local plans, reports and experiment tooling
-/tasks/
-/docs/*
-!/docs/agent-personas.json
-/tools/sandbox-data/
-/tools/backend-baseline.ps1
-/tools/backend-controlled-checks.ps1
-/tools/backend-runtime-checks.ps1
-/tools/verify-backend-static.ps1
-/tools/verify-backend-static.py
-/my-react-app/backend/AgentSandbox/README.md
-/my-react-app/backend/observability/README.md
+# Local coursework and agent workspace
+_unclassified/
+frontend/web/git/
+docs/
 
-# Local copy of coursework
-/my-react-app/frontend/web/git/
-
-# Local browser profiles / Playwright state
-pw-dark-profile/
+# Required repository deliverables
+!BUILD/
+!BUILD/**
+!TESTS/
+!TESTS/**
+!AI_AGENTS/
+!AI_AGENTS/**
