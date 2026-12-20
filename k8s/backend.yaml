@@ -90,6 +90,11 @@ spec:
                   key: INTERNAL_API_KEY
             - name: StorageService__BaseUrl
               value: http://storageservice:7034
+            - name: StorageService__InternalApiKey
+              valueFrom:
+                secretKeyRef:
+                  name: app-secret
+                  key: INTERNAL_API_KEY
           envFrom:
             - configMapRef:
                 name: app-config
@@ -240,6 +245,11 @@ spec:
                   key: INTERNAL_API_KEY
             - name: StorageService__BaseUrl
               value: http://storageservice:7034
+            - name: StorageService__InternalApiKey
+              valueFrom:
+                secretKeyRef:
+                  name: app-secret
+                  key: INTERNAL_API_KEY
           envFrom:
             - configMapRef:
                 name: app-config
@@ -301,7 +311,7 @@ spec:
               valueFrom:
                 secretKeyRef:
                   name: app-secret
-                  key: MESSENGER_STORAGE_API_KEY
+                  key: INTERNAL_API_KEY
           volumeMounts:
             - name: api-avatars
               mountPath: /app/storage/avatars
