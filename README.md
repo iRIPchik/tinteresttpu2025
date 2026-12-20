@@ -57,6 +57,8 @@ docker compose up -d
 | [README.md](README.md) | Описание, команда, запуск и критический пользовательский путь |
 | [BUILD/](BUILD/) | Инструкция по сборке и локальному запуску |
 | [API.md](API.md) | Индекс HTTP API, правила авторизации и ссылки на Swagger |
+| [AGENTS.md](AGENTS.md) | Правила работы ИИ-агента с репозиторием |
+| [SPEC.md](SPEC.md) | Спецификация продукта, архитектуры и production-критериев |
 | [PRESENTATION.pptx](PRESENTATION.pptx) | Презентация проекта |
 | [AI_AGENTS/](AI_AGENTS/) | Материалы и инструкции ИИ-агентов |
 | [frontend/](frontend/) | React-клиент; каталог получил понятное имя вместо `my-react-app` |
