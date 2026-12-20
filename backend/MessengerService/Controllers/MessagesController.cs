@@ -159,6 +159,18 @@ public class MessagesController : ControllerBase
         return NoContent();
     }
 
+    [HttpGet("operations/{operationId:guid}")]
+    public async Task<ActionResult<MessageDto>> FindSentMessage(Guid conversationId, Guid operationId)
+    {
+        var sender = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrWhiteSpace(sender)) return Unauthorized();
+        if (!await _db.ConversationMembers.AnyAsync(m => m.ConversationId == conversationId && m.UserId == sender))
+            return Forbid();
+        var message = await _db.Messages.AsNoTracking().FirstOrDefaultAsync(m =>
+            m.ConversationId == conversationId && m.SenderId == sender && m.ClientOperationId == operationId);
+        return message == null ? NotFound() : Ok(MessageMapping.ToDto(message));
+    }
+
     [HttpPost]
     public async Task<ActionResult<MessageDto>> SendMessage(Guid conversationId, [FromBody] SendMessageRequest request)
     {
@@ -197,8 +209,20 @@ public class MessagesController : ControllerBase
             return BadRequest(textError);
         }
 
+        if (request.ClientOperationId == Guid.Empty) return BadRequest();
+        async Task<ActionResult<MessageDto>?> ReplayAsync()
+        {
+            var previous = await _db.Messages.AsNoTracking().SingleOrDefaultAsync(m =>
+                m.SenderId == userId && m.ClientOperationId == request.ClientOperationId);
+            if (previous == null) return null;
+            if (previous.ConversationId != conversationId || previous.Text != normalizedText) return Conflict();
+            return Ok(MessageMapping.ToDto(previous));
+        }
+        if (request.ClientOperationId.HasValue && await ReplayAsync() is { } replay) return replay;
+
         var message = new Message
         {
+            ClientOperationId = request.ClientOperationId,
             ConversationId = conversationId,
             SenderId = userId,
             Text = normalizedText
@@ -206,7 +230,16 @@ public class MessagesController : ControllerBase
 
         _db.Messages.Add(message);
         await AddNotificationOutboxRecordsAsync(conversationId, message);
-        await _db.SaveChangesAsync();
+        try
+        {
+            await _db.SaveChangesAsync();
+        }
+        catch (DbUpdateException ex) when (request.ClientOperationId.HasValue && IsUniqueViolation(ex))
+        {
+            _db.ChangeTracker.Clear();
+            if (await ReplayAsync() is { } concurrent) return concurrent;
+            throw;
+        }
 
         var dto = MessageMapping.ToDto(message);
 
@@ -1172,7 +1205,7 @@ public class MessagesController : ControllerBase
         }
     }
 
-    public record SendMessageRequest(string Text);
+    public record SendMessageRequest(string Text, Guid? ClientOperationId = null);
     public class SendMessageWithAttachmentRequest
     {
         public string? Text { get; set; }

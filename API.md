@@ -22,6 +22,7 @@ Protected endpoints use `Authorization: Bearer <JWT>`. Internal service endpoint
 | `GET` | `/api/Likes/blacklist` | `LikesController.GetBlacklist` | JWT |
 | `POST` | `/api/Likes/blacklist/{userId}` | `LikesController.ToggleBlacklist` | JWT |
 | `POST` | `/api/Likes/dislike/{userId}` | `LikesController.ToggleDislike` | JWT |
+| `GET` | `/api/Likes/reaction/{userId}` | `LikesController.GetReaction` | JWT |
 | `PUT` | `/api/Likes/reaction/{userId}` | `LikesController.SetReaction` | JWT |
 | `GET` | `/api/Likes/disliked-by-me` | `LikesController.GetDislikedByMe` | JWT |
 | `GET` | `/api/Likes/internal/blocks/exists` | `LikesController.IsBlockedInternal` | JWT |
@@ -51,7 +52,6 @@ Protected endpoints use `Authorization: Bearer <JWT>`. Internal service endpoint
 | `GET` | `/api/Profile/{userId}/avatars` | `ProfileController.GetUserAvatars` | JWT |
 | `POST` | `/api/TestUsers/create` | `TestUsersController.CreateTestUser` | service key |
 | `DELETE` | `/api/TestUsers/delete` | `TestUsersController.DeleteUser` | service key |
-| `POST` | `/api/internal/simulation/events` | `SimulationEventsController.Ingest` | service key |
 | `GET` | `/api/media/avatar-thumb` | `MediaController.GetAvatarThumb` | public |
 
 ## MessengerService
@@ -62,6 +62,7 @@ Protected endpoints use `Authorization: Bearer <JWT>`. Internal service endpoint
 | `POST` | `/api/conversations/direct/{otherUserId}/messages` | `MessagesController.SendDirectMessage` | JWT |
 | `POST` | `/api/conversations/direct/{otherUserId}/messages/with-attachment` | `MessagesController.SendDirectMessageWithAttachment` | JWT |
 | `GET` | `/api/conversations/{conversationId:guid}/messages` | `MessagesController.GetMessages` | JWT |
+| `GET` | `/api/conversations/{conversationId:guid}/messages/operations/{operationId:guid}` | `MessagesController.FindSentMessage` | JWT |
 | `POST` | `/api/conversations/{conversationId:guid}/messages` | `MessagesController.SendMessage` | JWT |
 | `PUT` | `/api/conversations/{conversationId:guid}/messages/read` | `MessagesController.MarkMessagesAsRead` | JWT |
 | `POST` | `/api/conversations/{conversationId:guid}/messages/with-attachment` | `MessagesController.SendMessageWithAttachment` | JWT |
@@ -103,3 +104,7 @@ Each service also exposes `GET /health/live` (process liveness) and `GET /health
 | NotificationService | http://localhost:7033/swagger |
 | StorageService | http://localhost:7034/swagger |
 
+
+### Confirming a message after a timeout
+
+`POST /api/conversations/{conversationId}/messages` accepts `{ "text": "...", "clientOperationId": "<uuid>" }`. The operation ID is optional. For one sender, repeating the same operation, conversation and text returns the stored message without a second notification. Reusing the ID for another payload returns 409. `GET /api/conversations/{conversationId}/messages/operations/{operationId}` looks up the current sender's message. This contract applies to the text endpoint of an existing conversation.

@@ -34,6 +34,8 @@ docker compose up -d
 
 Для запуска отдельно: `frontend` использует `npm.cmd install` и `npm.cmd start`; backend-проекты находятся в `backend/TInterestAPI`, `backend/MessengerService`, `backend/NotificationService` и `backend/StorageService`. Секреты и рабочие `.env` в репозиторий не добавляются.
 
+Отдельный сервис симуляции пользователей запускается вручную: [настройка и проверка SimulationService](backend/SimulationService/README.md). Для тестов используются временные базы и локальный имитатор LLM.
+
 ## Критический путь пользователя
 
 **Цель** — пройти регистрацию и анкету, открыть персональную ленту, отметить симпатию и перейти к переписке после взаимного интереса.
@@ -48,22 +50,22 @@ docker compose up -d
 | 4 | Нажмите «Нравится». | Симпатия сохраняется; при взаимной симпатии появляется совпадение. |
 | 5 | Откройте «Чаты» и выберите совпадение. | Открывается диалог, можно отправить текстовое сообщение. |
 
-Результаты прогона фиксируются скриншотом успешного запуска GitHub Actions после выполнения CI.
+[Результаты автоматизированного тестирования](TESTS/TESTS.md) содержат команды, сценарии и общий результат. Дополнительное подтверждение CI приведено в `TESTS/github-actions-success.png`.
 
 ## Структура репозитория
 
 | Файл или папка | Содержимое |
 | --- | --- |
 | [README.md](README.md) | Описание, команда, запуск и критический пользовательский путь |
-| [BUILD/](BUILD/) | Инструкция по сборке и локальному запуску |
+| [BUILD/](BUILD/) | Production Docker-сборка, архив образов и инструкция запуска |
+| [TESTS/](TESTS/) | Отчёт автотестов критического пути и подтверждение CI |
 | [API.md](API.md) | Индекс HTTP API, правила авторизации и ссылки на Swagger |
-| [PRESENTATION.pptx](PRESENTATION.pptx) | Презентация проекта |
-| [AI_AGENTS/](AI_AGENTS/) | Материалы и инструкции ИИ-агентов |
+| [PRESENTATION.pptx](PRESENTATION.pptx) | Готовая презентация проекта |
 | [frontend/](frontend/) | React-клиент; каталог получил понятное имя вместо `my-react-app` |
-| [backend/](backend/) | TInterestAPI, MessengerService, NotificationService, StorageService и тесты |
+| [backend/](backend/) | TInterestAPI, MessengerService, NotificationService, StorageService, SimulationService и тесты |
 | [k8s/](k8s/) | Kubernetes-манифесты |
 | [docker-compose.yml](docker-compose.yml) | Локальный стек PostgreSQL, API-сервисов, MailHog и клиента |
-| [_unclassified/](_unclassified/) | Сохранённые локальные артефакты и материалы для ручного разбора |
+| [AI_AGENTS/](AI_AGENTS/) | Документация по инструкциям ИИ-агента |
 
 CI и CD запускаются GitHub Actions. Workflow `connectivity-check.yml` запускается вручную и проверяет семь секретов Environment `production`, вход в Docker Hub, SSH-доступ под `cd-agent` и `tinterest-deploy status`. Workflow `cd.yml` запускается после push в `main`: он выполняет тесты, собирает и публикует пять образов с полным lowercase `GITHUB_SHA`, обновляет Kubernetes namespace `tinterest`, ждёт rollout и выполняет HTTP smoke test. Значения секретов в репозитории и логах не выводятся.
 

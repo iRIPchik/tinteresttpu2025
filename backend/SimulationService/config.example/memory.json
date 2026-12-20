@@ -1,0 +1,86 @@
+{
+  "importance": {
+    "impression": null,
+    "card_exposed": null,
+    "viewed": null,
+    "profile_view": null,
+    "attention_decision": null,
+    "reaction_set": null,
+    "match": null,
+    "conversation_observed": null,
+    "message_observed": null,
+    "message_sent": null,
+    "notification_observed": null,
+    "notification_read": null,
+    "conversation_read": null,
+    "reaction_observed": null,
+    "decision": null
+  },
+  "parameters": {
+    "user_sensitivity": {
+      "value": null,
+      "min": 0,
+      "max": 1
+    },
+    "context_relevance": {
+      "value": null,
+      "min": 0,
+      "max": 1
+    },
+    "emotional_impact": {
+      "value": null,
+      "min": 0,
+      "max": 1
+    },
+    "goal_alignment": {
+      "value": null,
+      "min": 0,
+      "max": 1
+    },
+    "novelty": {
+      "value": null,
+      "min": 0,
+      "max": 1
+    },
+    "confirmation": {
+      "value": null,
+      "min": 0,
+      "max": 1
+    },
+    "causal_discount": {
+      "value": null,
+      "min": 0,
+      "max": 1
+    },
+    "time_decay": {
+      "value": null,
+      "min": 0,
+      "max": 1
+    },
+    "retrieval_priority": {
+      "value": null,
+      "min": 0,
+      "max": 1
+    },
+    "state_update_gain": {
+      "value": null,
+      "min": 0,
+      "max": 1
+    },
+    "model_adjustment": {
+      "value": null,
+      "min": 0,
+      "max": 1
+    }
+  },
+  "diminishing_power": null,
+  "saturation_power": null,
+  "half_life_hours": null,
+  "detail_threshold": null,
+  "summary_threshold": null,
+  "group_minutes": null,
+  "max_memories": null,
+  "recent_messages": null,
+  "summary_chars": null,
+  "message_half_life": null
+}

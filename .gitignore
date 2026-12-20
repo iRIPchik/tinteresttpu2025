@@ -36,7 +36,12 @@ docs/
 # Required repository deliverables
 !BUILD/
 !BUILD/**
+BUILD/*.tar
 !TESTS/
 !TESTS/**
-!AI_AGENTS/
-!AI_AGENTS/**
+
+# Local simulation manifests, experiments and exports
+backend/SimulationService/config.local/
+backend/SimulationService/runs/
+backend/SimulationService/AGENT_PROMPT.md
+backend/SimulationService/AGENT_WORK_PACKAGE.md

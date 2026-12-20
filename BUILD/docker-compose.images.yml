@@ -1,0 +1,118 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: tinterest
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d tinterest"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    volumes:
+      - tinterest-demo-db:/var/lib/postgresql/data
+      - ./db-init:/docker-entrypoint-initdb.d:ro
+
+  mailhog:
+    image: mailhog/mailhog:v1.0.1
+    ports:
+      - "8025:8025"
+
+  api:
+    image: tinterest/api:submission
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://0.0.0.0:7031
+      APPLY_MIGRATIONS: "true"
+      ConnectionStrings__DefaultConnection: Host=db;Port=5432;Database=tinterest;Username=postgres;Password=${POSTGRES_PASSWORD:-postgres};Pooling=true;Minimum Pool Size=0;Maximum Pool Size=10;Command Timeout=60;Timeout=15
+      Jwt__Key: ${JWT_KEY:-demo-jwt-key-change-me-0123456789abcdef0123456789abcdef}
+      InternalAuth__ApiKey: ${INTERNAL_API_KEY:-demo-internal-key-change-me-0123456789abcdef}
+      NotificationService__BaseUrl: http://notificationservice:7033
+      NotificationService__InternalApiKey: ${INTERNAL_API_KEY:-demo-internal-key-change-me-0123456789abcdef}
+      MessengerService__BaseUrl: http://messenger:7032
+      MessengerService__InternalApiKey: ${INTERNAL_API_KEY:-demo-internal-key-change-me-0123456789abcdef}
+      StorageService__BaseUrl: http://storageservice:7034
+      StorageService__InternalApiKey: ${INTERNAL_API_KEY:-demo-internal-key-change-me-0123456789abcdef}
+      NotificationOutbox__Enabled: "true"
+      Security__FailClosedBlockCheck: "true"
+      App__BaseUrl: http://localhost:3000
+      SmtpSettings__Host: mailhog
+      SmtpSettings__Port: "1025"
+    depends_on:
+      db:
+        condition: service_healthy
+      mailhog:
+        condition: service_started
+
+  notificationservice:
+    image: tinterest/notifications:submission
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://0.0.0.0:7033
+      APPLY_MIGRATIONS: "true"
+      ConnectionStrings__DefaultConnection: Host=db;Port=5432;Database=tinterest_notifications;Username=postgres;Password=${POSTGRES_PASSWORD:-postgres};Pooling=true;Minimum Pool Size=0;Maximum Pool Size=10;Command Timeout=60;Timeout=15
+      Jwt__Key: ${JWT_KEY:-demo-jwt-key-change-me-0123456789abcdef0123456789abcdef}
+      InternalAuth__ApiKey: ${INTERNAL_API_KEY:-demo-internal-key-change-me-0123456789abcdef}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  messenger:
+    image: tinterest/messenger:submission
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://0.0.0.0:7032
+      APPLY_MIGRATIONS: "true"
+      ConnectionStrings__DefaultConnection: Host=db;Port=5432;Database=tinterest_messenger;Username=postgres;Password=${POSTGRES_PASSWORD:-postgres};Pooling=true;Minimum Pool Size=0;Maximum Pool Size=10;Command Timeout=60;Timeout=15
+      Jwt__Key: ${JWT_KEY:-demo-jwt-key-change-me-0123456789abcdef0123456789abcdef}
+      InternalAuth__ApiKey: ${INTERNAL_API_KEY:-demo-internal-key-change-me-0123456789abcdef}
+      NotificationService__BaseUrl: http://notificationservice:7033
+      NotificationService__InternalApiKey: ${INTERNAL_API_KEY:-demo-internal-key-change-me-0123456789abcdef}
+      TInterestApi__BaseUrl: http://api:7031
+      TInterestApi__InternalApiKey: ${INTERNAL_API_KEY:-demo-internal-key-change-me-0123456789abcdef}
+      StorageService__BaseUrl: http://storageservice:7034
+      StorageService__InternalApiKey: ${INTERNAL_API_KEY:-demo-internal-key-change-me-0123456789abcdef}
+      NotificationOutbox__Enabled: "true"
+      Security__FailClosedBlockCheck: "true"
+    depends_on:
+      db:
+        condition: service_healthy
+      api:
+        condition: service_started
+      notificationservice:
+        condition: service_started
+
+  storageservice:
+    image: tinterest/storage:submission
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://0.0.0.0:7034
+      Security__RequireInternalStorageAuth: "true"
+      Security__RequireStorageOwnerAuthorization: "true"
+      InternalAuth__ApiKey: ${INTERNAL_API_KEY:-demo-internal-key-change-me-0123456789abcdef}
+      InternalAuth__MessengerStorageApiKey: ${INTERNAL_API_KEY:-demo-internal-key-change-me-0123456789abcdef}
+      CORS_ORIGINS: http://localhost:3000,http://127.0.0.1:3000
+    volumes:
+      - tinterest-demo-storage:/app/storage
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    image: tinterest/frontend:submission
+    ports:
+      - "3000:80"
+    depends_on:
+      api:
+        condition: service_started
+      messenger:
+        condition: service_started
+      notificationservice:
+        condition: service_started
+      storageservice:
+        condition: service_started
+
+volumes:
+  tinterest-demo-db:
+  tinterest-demo-storage:

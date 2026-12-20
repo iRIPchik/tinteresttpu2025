@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using MessengerService.Models;
 
 namespace MessengerService.Data;
@@ -29,6 +29,10 @@ public class MessengerDbContext : DbContext
             .HasIndex(c => c.DirectKey)
             .IsUnique()
             .HasFilter("\"DirectKey\" IS NOT NULL");
+
+        modelBuilder.Entity<Message>()
+            .HasIndex(m => new { m.SenderId, m.ClientOperationId })
+            .IsUnique();
 
         modelBuilder.Entity<Message>()
             .HasIndex(m => new { m.ConversationId, m.CreatedAt });

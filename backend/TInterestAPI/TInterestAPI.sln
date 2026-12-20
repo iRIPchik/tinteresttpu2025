@@ -11,6 +11,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NotificationService", "..\N
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "TInterestAPI.Tests", "..\TInterestAPI.Tests\TInterestAPI.Tests.csproj", "{7718BED7-6DFB-4E15-8DFA-711FF25F281D}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SimulationService", "..\SimulationService\SimulationService.csproj", "{CE92681A-1C0D-491D-B553-AE5A18E6298F}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -69,6 +71,18 @@ Global
 		{7718BED7-6DFB-4E15-8DFA-711FF25F281D}.Release|x64.Build.0 = Release|Any CPU
 		{7718BED7-6DFB-4E15-8DFA-711FF25F281D}.Release|x86.ActiveCfg = Release|Any CPU
 		{7718BED7-6DFB-4E15-8DFA-711FF25F281D}.Release|x86.Build.0 = Release|Any CPU
+		{CE92681A-1C0D-491D-B553-AE5A18E6298F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{CE92681A-1C0D-491D-B553-AE5A18E6298F}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{CE92681A-1C0D-491D-B553-AE5A18E6298F}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{CE92681A-1C0D-491D-B553-AE5A18E6298F}.Debug|x64.Build.0 = Debug|Any CPU
+		{CE92681A-1C0D-491D-B553-AE5A18E6298F}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{CE92681A-1C0D-491D-B553-AE5A18E6298F}.Debug|x86.Build.0 = Debug|Any CPU
+		{CE92681A-1C0D-491D-B553-AE5A18E6298F}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{CE92681A-1C0D-491D-B553-AE5A18E6298F}.Release|Any CPU.Build.0 = Release|Any CPU
+		{CE92681A-1C0D-491D-B553-AE5A18E6298F}.Release|x64.ActiveCfg = Release|Any CPU
+		{CE92681A-1C0D-491D-B553-AE5A18E6298F}.Release|x64.Build.0 = Release|Any CPU
+		{CE92681A-1C0D-491D-B553-AE5A18E6298F}.Release|x86.ActiveCfg = Release|Any CPU
+		{CE92681A-1C0D-491D-B553-AE5A18E6298F}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

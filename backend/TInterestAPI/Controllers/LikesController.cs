@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -196,6 +196,21 @@ public class LikesController : ControllerBase
         }
 
         return Ok(new { liked = true, isMutual = isMutualNew });
+    }
+
+    [HttpGet("reaction/{userId}")]
+    public async Task<IActionResult> GetReaction(string userId)
+    {
+        var current = await _userManager.GetUserAsync(User);
+        if (current == null) return Unauthorized();
+        if (string.IsNullOrWhiteSpace(userId) || userId == current.Id) return BadRequest();
+        if (await IsBlockedAsync(current.Id, userId)) return NotFound();
+        var reaction = await _context.Likes.AsNoTracking()
+            .FirstOrDefaultAsync(l => l.FromUserId == current.Id && l.ToUserId == userId);
+        var state = reaction == null ? "none" : reaction.IsDislike ? "dislike" : "like";
+        var isMutual = state == "like" && await _context.Likes.AnyAsync(l =>
+            l.FromUserId == userId && l.ToUserId == current.Id && !l.IsDislike);
+        return Ok(new { state, liked = state == "like", disliked = state == "dislike", isMutual });
     }
 
     [HttpPut("reaction/{userId}")]

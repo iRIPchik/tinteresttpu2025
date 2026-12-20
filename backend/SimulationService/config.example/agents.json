@@ -1,0 +1,74 @@
+[
+  {
+    "site_user_id": "LOCAL_PLACEHOLDER_01",
+    "secret_ref": "SIM_AGENT_01",
+    "biography": {},
+    "goal": "",
+    "initial": {},
+    "behavior": "active",
+    "start_after_seconds": 0
+  },
+  {
+    "site_user_id": "LOCAL_PLACEHOLDER_02",
+    "secret_ref": "SIM_AGENT_02",
+    "biography": {},
+    "goal": "",
+    "initial": {},
+    "behavior": "active",
+    "start_after_seconds": 0
+  },
+  {
+    "site_user_id": "LOCAL_PLACEHOLDER_03",
+    "secret_ref": "SIM_AGENT_03",
+    "biography": {},
+    "goal": "",
+    "initial": {},
+    "behavior": "active",
+    "start_after_seconds": 0
+  },
+  {
+    "site_user_id": "LOCAL_PLACEHOLDER_04",
+    "secret_ref": "SIM_AGENT_04",
+    "biography": {},
+    "goal": "",
+    "initial": {},
+    "behavior": "active",
+    "start_after_seconds": 0
+  },
+  {
+    "site_user_id": "LOCAL_PLACEHOLDER_05",
+    "secret_ref": "SIM_AGENT_05",
+    "biography": {},
+    "goal": "",
+    "initial": {},
+    "behavior": "active",
+    "start_after_seconds": 0
+  },
+  {
+    "site_user_id": "LOCAL_PLACEHOLDER_06",
+    "secret_ref": "SIM_AGENT_06",
+    "biography": {},
+    "goal": "",
+    "initial": {},
+    "behavior": "active",
+    "start_after_seconds": 0
+  },
+  {
+    "site_user_id": "LOCAL_PLACEHOLDER_07",
+    "secret_ref": "SIM_AGENT_07",
+    "biography": {},
+    "goal": "",
+    "initial": {},
+    "behavior": "active",
+    "start_after_seconds": 0
+  },
+  {
+    "site_user_id": "LOCAL_PLACEHOLDER_08",
+    "secret_ref": "SIM_AGENT_08",
+    "biography": {},
+    "goal": "",
+    "initial": {},
+    "behavior": "active",
+    "start_after_seconds": 0
+  }
+]

@@ -1,0 +1,20 @@
+{
+  "decision": {
+    "model": "gpt-6-luna",
+    "prompt": "",
+    "version": "1",
+    "stages": {}
+  },
+  "approach": {
+    "model": "gpt-6-luna",
+    "prompt": "",
+    "version": "1",
+    "stages": {}
+  },
+  "avoidance": {
+    "model": "gpt-6-luna",
+    "prompt": "",
+    "version": "1",
+    "stages": {}
+  }
+}

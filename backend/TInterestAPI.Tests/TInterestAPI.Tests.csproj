@@ -22,5 +22,6 @@
     <ProjectReference Include="..\MessengerService\MessengerService.csproj" />
     <ProjectReference Include="..\NotificationService\NotificationService.csproj" />
     <ProjectReference Include="..\StorageService\StorageService.csproj" />
+    <ProjectReference Include="..\SimulationService\SimulationService.csproj" />
   </ItemGroup>
 </Project>

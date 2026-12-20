@@ -73,6 +73,9 @@ namespace MessengerService.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("ClientOperationId")
+                        .HasColumnType("uuid");
+
                     b.Property<Guid>("ConversationId")
                         .HasColumnType("uuid");
 
@@ -93,6 +96,9 @@ namespace MessengerService.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("ConversationId", "CreatedAt");
+
+                    b.HasIndex("SenderId", "ClientOperationId")
+                        .IsUnique();
 
                     b.ToTable("Messages");
                 });
@@ -157,6 +163,9 @@ namespace MessengerService.Migrations
                     b.Property<DateTime?>("LockedUntil")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<DateTime>("OccurredAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("PayloadJson")
                         .IsRequired()
                         .HasColumnType("text");
@@ -164,12 +173,13 @@ namespace MessengerService.Migrations
                     b.Property<DateTime?>("ProcessedAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<DateTime>("OccurredAt")
-                        .HasColumnType("timestamp with time zone");
-
                     b.HasKey("Id");
-                    b.HasIndex("IdempotencyKey").IsUnique();
+
+                    b.HasIndex("IdempotencyKey")
+                        .IsUnique();
+
                     b.HasIndex("ProcessedAt", "AvailableAt", "LockedUntil");
+
                     b.ToTable("OutboxMessages");
                 });
 

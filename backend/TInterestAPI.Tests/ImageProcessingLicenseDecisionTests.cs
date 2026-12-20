@@ -9,7 +9,8 @@ public sealed class ImageProcessingLicenseDecisionTests
     {
         var root = FindRepositoryRoot();
         var document = File.ReadAllText(
-            Path.Combine(root, "AI_AGENTS", "imagesharp-license-decision.md"));
+            Path.Combine(root, "backend", "TInterestAPI.Tests", "Fixtures",
+                "imagesharp-license-decision.md"));
         var project = File.ReadAllText(
             Path.Combine(root, "backend", "TInterestAPI", "TInterestAPI.csproj"));
 
@@ -23,7 +24,8 @@ public sealed class ImageProcessingLicenseDecisionTests
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);
         while (directory is not null &&
-               !File.Exists(Path.Combine(directory.FullName, "AI_AGENTS", "agent-personas.json")))
+               !File.Exists(Path.Combine(directory.FullName, "backend", "TInterestAPI",
+                   "TInterestAPI.sln")))
         {
             directory = directory.Parent;
         }

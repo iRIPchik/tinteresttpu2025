@@ -1,8 +1,0 @@
-# Copy to sandbox-environment.env and replace each value with a local-only secret.
-# This file is passed to Docker Compose for interpolation; do not commit the copy.
-SANDBOX_DB_PASSWORD=replace-with-random-local-password
-SANDBOX_JWT_KEY=replace-with-random-key-at-least-32-bytes
-SANDBOX_INTERNAL_API_KEY=replace-with-random-internal-key
-SANDBOX_AGENT_PASSWORD=replace-with-random-password-containing-uppercase-lowercase-digit-and-symbol
-SANDBOX_API_PORT=17031
-SANDBOX_LLM_BASE_URL=https://panel.safronspace.ru/v1/
