@@ -127,7 +127,6 @@ jobs:
           tag="${TAG,,}"
           [[ "$tag" =~ ^[0-9a-f]{40}$ ]]
           ssh_base=(ssh -i "$HOME/.ssh/deploy_key" -p "$DEPLOY_PORT" -o BatchMode=yes -o StrictHostKeyChecking=yes "$DEPLOY_USER@$DEPLOY_HOST")
-          "${ssh_base[@]}" "KUBECONFIG=/home/cd-agent/.kube/config /usr/local/bin/kubectl -n tinterest patch configmap app-config --type merge --patch '{\"data\":{\"Redis__Configuration\":\"redis:6379,abortConnect=false\"}}'"
           for service in api frontend messenger notificationservice storageservice; do
             "${ssh_base[@]}" "sudo -n /usr/local/sbin/tinterest-deploy set-image $service $tag"
           done
