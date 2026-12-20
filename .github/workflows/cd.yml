@@ -127,11 +127,19 @@ jobs:
           tag="${TAG,,}"
           [[ "$tag" =~ ^[0-9a-f]{40}$ ]]
           ssh_base=(ssh -i "$HOME/.ssh/deploy_key" -p "$DEPLOY_PORT" -o BatchMode=yes -o StrictHostKeyChecking=yes "$DEPLOY_USER@$DEPLOY_HOST")
+          declare -A image_repos=(
+            [api]=api
+            [frontend]=frontend
+            [messenger]=messenger
+            [notificationservice]=notifications
+            [storageservice]=storage
+          )
           for service in api frontend messenger notificationservice storageservice; do
-            "${ssh_base[@]}" "sudo -n /usr/local/sbin/tinterest-deploy set-image $service $tag"
+            image="safron300/tinterest-${image_repos[$service]}:${tag}"
+            "${ssh_base[@]}" "KUBECONFIG=/home/cd-agent/.kube/config /usr/local/bin/kubectl -n tinterest set image deployment/$service $service=$image"
           done
           for service in api frontend messenger notificationservice storageservice; do
-            "${ssh_base[@]}" "sudo -n /usr/local/sbin/tinterest-deploy rollout $service"
+            "${ssh_base[@]}" "KUBECONFIG=/home/cd-agent/.kube/config /usr/local/bin/kubectl -n tinterest rollout status deployment/$service --timeout=30m"
           done
       - name: Проверить production HTTP
         shell: bash
