@@ -134,6 +134,7 @@ jobs:
             [notificationservice]=notifications
             [storageservice]=storage
           )
+          "${ssh_base[@]}" "KUBECONFIG=/home/cd-agent/.kube/config /usr/local/bin/kubectl -n tinterest patch deployment storageservice --type strategic --patch '{\"spec\":{\"template\":{\"spec\":{\"containers\":[{\"name\":\"storageservice\",\"env\":[{\"name\":\"Security__RequireInternalStorageAuth\",\"value\":\"true\"},{\"name\":\"Security__RequireStorageOwnerAuthorization\",\"value\":\"true\"},{\"name\":\"InternalAuth__ApiKey\",\"valueFrom\":{\"secretKeyRef\":{\"name\":\"app-secret\",\"key\":\"INTERNAL_API_KEY\"}}},{\"name\":\"InternalAuth__MessengerStorageApiKey\",\"valueFrom\":{\"secretKeyRef\":{\"name\":\"app-secret\",\"key\":\"MESSENGER_STORAGE_API_KEY\"}}}]}}]}}}}'"
           for service in api frontend messenger notificationservice storageservice; do
             image="safron300/tinterest-${image_repos[$service]}:${tag}"
             "${ssh_base[@]}" "KUBECONFIG=/home/cd-agent/.kube/config /usr/local/bin/kubectl -n tinterest set image deployment/$service $service=$image"

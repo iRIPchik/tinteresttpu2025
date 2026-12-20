@@ -288,6 +288,20 @@ spec:
           env:
             - name: ASPNETCORE_URLS
               value: http://0.0.0.0:7034
+            - name: Security__RequireInternalStorageAuth
+              value: "true"
+            - name: Security__RequireStorageOwnerAuthorization
+              value: "true"
+            - name: InternalAuth__ApiKey
+              valueFrom:
+                secretKeyRef:
+                  name: app-secret
+                  key: INTERNAL_API_KEY
+            - name: InternalAuth__MessengerStorageApiKey
+              valueFrom:
+                secretKeyRef:
+                  name: app-secret
+                  key: MESSENGER_STORAGE_API_KEY
           volumeMounts:
             - name: api-avatars
               mountPath: /app/storage/avatars
