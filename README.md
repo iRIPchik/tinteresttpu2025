@@ -66,3 +66,5 @@ docker compose up -d
 | [_unclassified/](_unclassified/) | Сохранённые локальные артефакты и материалы для ручного разбора |
 
 CI и CD запускаются GitHub Actions. Workflow `connectivity-check.yml` запускается вручную и проверяет семь секретов Environment `production`, вход в Docker Hub, SSH-доступ под `cd-agent` и `tinterest-deploy status`. Workflow `cd.yml` запускается после push в `main`: он выполняет тесты, собирает и публикует пять образов с полным lowercase `GITHUB_SHA`, обновляет Kubernetes namespace `tinterest`, ждёт rollout и выполняет HTTP smoke test. Значения секретов в репозитории и логах не выводятся.
+
+Для production Environment используются секреты `DEPLOY_HOST`, `DEPLOY_PORT`, `DEPLOY_USER`, `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS`, `DOCKERHUB_USERNAME` и `DOCKERHUB_TOKEN`. Workflow использует только их имена и значения GitHub Secrets; вручную добавлять ключи или токены в репозиторий не нужно. Перед первым деплоем запустите `Production connectivity check` через GitHub Actions. При ошибке rollout CD останавливается до HTTP smoke test, поэтому неисправность Kubernetes не маскируется успешной публикацией образов.
