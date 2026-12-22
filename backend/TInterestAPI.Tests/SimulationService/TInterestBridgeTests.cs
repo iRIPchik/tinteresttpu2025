@@ -17,7 +17,9 @@ public sealed partial class SimulationSliceTests
         public string Mode = "feed";
         public int ModelCalls, Views, Puts, Sends, Reads, Choices;
         public bool BreakAfterViews;
+        public Queue<HttpStatusCode> ProviderReplies = new();
         public string State = "none";
+        public string LoginId = "actor-id";
         public JsonNode? LastModelPayload;
         public Func<Choice, Choice> ModelAnswer = choice => choice;
         public List<string> Requests = [];
@@ -31,6 +33,7 @@ public sealed partial class SimulationSliceTests
             if (path == "/completions")
             {
                 ModelCalls++;
+                if (ProviderReplies.TryDequeue(out var code) && code != HttpStatusCode.OK) return Reply(new { }, code);
                 if (Mode == "provider_error" || BreakAfterViews && Views > 0) return Reply(new { }, HttpStatusCode.ServiceUnavailable);
                 var body = await req.Content!.ReadAsStringAsync(ct);
                 LastModelPayload = JsonNode.Parse(body)!;
@@ -87,7 +90,7 @@ public sealed partial class SimulationSliceTests
                     usage = new { prompt_tokens = 20, completion_tokens = 10 } });
             }
             Operations.Add(path);
-            if (path == "/api/Account/login") return Reply(new { userId = Mode == "wrong_account" ? "other" : "actor-id", token = "private-token", isOnboardingCompleted = true });
+            if (path == "/api/Account/login") return Reply(new { userId = Mode == "wrong_account" ? "other" : LoginId, token = "private-token", isOnboardingCompleted = true });
             Assert.Equal("private-token", req.Headers.Authorization!.Parameter);
             var cards = Enumerable.Range(1, 4).Select(n => new { id = "site-user-" + n, firstName = "Alice", avatarUrl = "private-url",
                 answers = new[] { new { questionId = 99, question = "Hobby", selected = new[] { "music" } } }, matchPercentage = 80 }).ToArray();
@@ -237,11 +240,12 @@ public sealed partial class SimulationSliceTests
         };
         var run = await store.Create(config);
         var lease = await Claim(run);
-        await Assert.ThrowsAsync<StopStepException>(() => controller.Handle(lease));
+        await Assert.ThrowsAsync<ModelOutputException>(() => controller.Handle(lease));
         await using var db = store.Open();
         var session = await db.DecisionSessions.SingleAsync(s => s.RunId == run);
         Assert.Equal(6, await db.ModelCalls.CountAsync(c => c.SessionId == session.SessionId && c.Status == "invalid_response"));
         Assert.Equal(0, site.Sends + site.Reads);
+        Assert.Equal(RunStatus.Running, (await db.Runs.SingleAsync(r => r.RunId == run)).Status);
         Assert.False(await db.Events.AnyAsync(e => e.RunId == run && e.EventType == "decision"));
     }
 }

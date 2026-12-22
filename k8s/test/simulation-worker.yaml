@@ -1,0 +1,59 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: simulation-worker
+  namespace: tinterest-test
+spec:
+  # Deliberately disabled until the operator explicitly starts a new run:
+  # kubectl -n tinterest-test scale deploy/simulation-worker --replicas=1
+  replicas: 0
+  selector:
+    matchLabels:
+      app: simulation-worker
+  template:
+    metadata:
+      labels:
+        app: simulation-worker
+    spec:
+      restartPolicy: Always
+      containers:
+        - name: simulation-worker
+          image: tinterest-simulation:server-150-v2
+          imagePullPolicy: Never
+          env:
+            # The run is created and seeded during preparation. Scaling this
+            # deployment must only resume that paused run and must never create
+            # an accidental second run.
+            - name: SIMULATION_RUN_ID
+              value: 297f56c4-689b-4cc5-88bb-f6de3ff6f453
+            - name: SIMULATION_DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: simulation-secret
+                  key: SIMULATION_DB_PASSWORD
+            - name: ConnectionStrings__SimulationDb
+              value: Host=simulation-db;Port=5432;Database=simulation;Username=simulation;Password=$(SIMULATION_DB_PASSWORD)
+            - name: SIM_MODEL_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: simulation-secret
+                  key: SIM_MODEL_KEY
+          envFrom:
+            - secretRef:
+                name: simulation-agents
+          volumeMounts:
+            - name: simulation-config
+              mountPath: /config
+              readOnly: true
+          command:
+            - sh
+            - -lc
+            - |
+              set -eu
+              test -n "${SIMULATION_RUN_ID}"
+              echo "Resuming prepared simulation run: ${SIMULATION_RUN_ID}"
+              exec dotnet /app/SimulationService.dll work "${SIMULATION_RUN_ID}"
+      volumes:
+        - name: simulation-config
+          configMap:
+            name: simulation-config

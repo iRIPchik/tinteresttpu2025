@@ -382,6 +382,7 @@
 
 
   --layout-content-max: 100%;
+  --layout-shell-width: calc(min(100vw, 2560px) * 1464 / 1920);
   --layout-gutter-mobile: clamp(1rem, 3.2vw, 2.75rem);
   --layout-gutter-tablet: clamp(1.5rem, 11.875vw, 18rem);
   --footer-top-space: clamp(2rem, 2.9167vw, 6rem);

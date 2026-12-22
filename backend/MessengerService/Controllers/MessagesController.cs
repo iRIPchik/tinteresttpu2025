@@ -1079,13 +1079,17 @@ public class MessagesController : ControllerBase
             return;
         }
 
+        var routing = GetNotificationRouting();
         var payload = JsonSerializer.Serialize(new
         {
             conversationId,
             messageId = message.Id,
             senderId = message.SenderId,
             text = message.Text,
-            createdAt = message.CreatedAt
+            createdAt = message.CreatedAt,
+            origin = routing.Origin,
+            priority = routing.Priority,
+            wake_reason = routing.WakeReason
         });
 
         var apiKey = _configuration["NotificationService:InternalApiKey"];
@@ -1143,13 +1147,17 @@ public class MessagesController : ControllerBase
                 .Select(member => member.UserId)
                 .ToArrayAsync();
 
+        var routing = GetNotificationRouting();
         var payload = JsonSerializer.Serialize(new
         {
             conversationId,
             messageId = message.Id,
             senderId = message.SenderId,
             text = message.Text,
-            createdAt = message.CreatedAt
+            createdAt = message.CreatedAt,
+            origin = routing.Origin,
+            priority = routing.Priority,
+            wake_reason = routing.WakeReason
         });
 
         foreach (var recipientId in recipients)
@@ -1203,6 +1211,16 @@ public class MessagesController : ControllerBase
             _logger.LogWarning(ex, "Failed to check block status.");
             return _configuration.GetValue("Security:FailClosedBlockCheck", false);
         }
+    }
+
+    private (string Origin, string Priority, string? WakeReason) GetNotificationRouting()
+    {
+        // This is derived from a signed claim issued only by AutoLogin. A
+        // browser-supplied header cannot promote an ordinary message.
+        var isOperator = User.HasClaim("tinterest_access_mode", "operator_demo");
+        return isOperator
+            ? ("human_operator", "interactive", "direct_message")
+            : ("user", "normal", null);
     }
 
     public record SendMessageRequest(string Text, Guid? ClientOperationId = null);

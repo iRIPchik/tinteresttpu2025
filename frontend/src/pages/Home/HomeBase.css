@@ -347,17 +347,18 @@
 }
 
 .home-card-swiper-section {
-  width: 100vw;
-  margin-left: calc(50% - 50vw);
-  overflow-x: hidden;
+  width: min(100%, var(--layout-shell-width));
+  margin-left: auto;
+  margin-right: auto;
+  overflow-x: clip;
 }
 
 .home-card-swiper-viewport {
-  width: 100vw;
-  max-width: 100vw;
-  margin-left: calc(50% - 50vw);
-  margin-right: calc(50% - 50vw);
-  overflow: visible;
+  width: 100%;
+  max-width: 100%;
+  margin-left: 0;
+  margin-right: 0;
+  overflow: hidden;
 }
 
 .home-card-swiper-title {

@@ -19,6 +19,15 @@ public sealed class Target(string kind, string id, string? contact = null)
     public JsonNode? Visible { get; set; }
 }
 
+public sealed record NotificationSignal(
+    string Id,
+    string Type,
+    JsonNode Data,
+    Guid Event,
+    string Origin,
+    string Priority,
+    string? WakeReason);
+
 // One instance per decision. References are rebuilt only from that decision's persisted responses.
 public sealed class TInterestBridge(Step step, SiteClient site)
 {
@@ -312,7 +321,9 @@ public sealed class TInterestBridge(Step step, SiteClient site)
         await step.Record(site.Prefix + ":sent", "message_sent", result, site.LastEvent, chat.Contact, key);
         return result;
     }
-    public List<(string Id, string Type, JsonNode Data, Guid Event)> Signals { get; } = [];
+    // Routing metadata is retained for the controller, but is deliberately not
+    // included in Data and therefore never exposed to the language model.
+    public List<NotificationSignal> Signals { get; } = [];
     async Task<JsonNode> Notifications(int limit, string suffix)
     {
         var response = await site.Call("notices", Notices + "?limit=" + limit + suffix);
@@ -324,6 +335,9 @@ public sealed class TInterestBridge(Step step, SiteClient site)
             try { payload = JsonNode.Parse(n["payloadJson"]?.ToString() ?? "{}") as JsonObject ?? new(); }
             catch (System.Text.Json.JsonException) { }
             var type = n["type"]?.ToString() ?? "unknown";
+            var origin = payload["origin"]?.ToString() ?? "unknown";
+            var priority = payload["priority"]?.ToString() ?? "normal";
+            var wakeReason = payload["wake_reason"]?.ToString();
             var contact = (payload["senderId"] ?? payload["fromUserId"])?.ToString();
             var target = new Target("notification", Id(n), contact) { Chat = payload["conversationId"]?.ToString() };
             var key = Put(target);
@@ -334,7 +348,7 @@ public sealed class TInterestBridge(Step step, SiteClient site)
             var signal = data.DeepClone();
             data["notification_ref"] = key;
             var id = await step.Record(key + ":notice", "notification_observed", data, site.LastEvent, contact, key);
-            Signals.Add((target.Id, type, signal, id));
+            Signals.Add(new NotificationSignal(target.Id, type, signal, id, origin, priority, wakeReason));
             items.Add(data);
         }
         return Page("notifications", items, items.Count == limit && before != null ? "&before=" + Esc(before) : null);

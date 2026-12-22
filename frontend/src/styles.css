@@ -1,11 +1,18 @@
+/* One shared page shell. Desktop uses the same fixed design width as the header. */
+.layout-12 {
+  width: min(calc(100% - (var(--layout-gutter-mobile) * 2)), var(--layout-content-max));
+}
+
 @media (min-width: 48rem) {
 
   .layout-12 {
-    width: min(calc(100% - (var(--layout-gutter-tablet) * 2)), var(--layout-content-max));
+    width: min(100%, var(--layout-shell-width));
+    max-width: min(var(--layout-content-max), var(--layout-shell-width));
   }
 
   .footer__inner {
-    width: min(calc(100% - (var(--layout-gutter-tablet) * 2)), var(--layout-content-max));
+    width: min(100%, var(--layout-shell-width));
+    max-width: min(var(--layout-content-max), var(--layout-shell-width));
   }
 
   .site-link {

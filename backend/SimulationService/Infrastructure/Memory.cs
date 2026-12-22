@@ -48,7 +48,10 @@ public static class Memory
         var memories = recent.Concat(important).DistinctBy(m => m.MemoryId).OrderByDescending(m => m.CreatedAtVirtual).Select(m =>
         {
             var age = Math.Max(0, (step.Start - m.CreatedAtVirtual).TotalHours);
-            var decay = Math.Pow(0.5, age * parameters["time_decay"].Value / policy.HalfLifeHours);
+            var halfLife = m.MemoryType == "generated_personal_detail"
+                ? policy.GeneratedDetailHalfLife ?? Math.Max(1, policy.HalfLifeHours / 4)
+                : policy.HalfLifeHours;
+            var decay = Math.Pow(0.5, age * parameters["time_decay"].Value / halfLife);
             if (m.ContactKey != null && m.MemoryType is "message_observed" or "message_sent")
             {
                 int position = distance.GetValueOrDefault(m.ContactKey);
@@ -99,9 +102,12 @@ public static class Memory
         var gain = values["state_update_gain"].Value;
         foreach (var request in choice.Updates ?? [])
         {
-            var peer = request.ContactRef == null ? null : Peer(bridge.Get(request.ContactRef)!.Contact!);
+            if (!values.ContainsKey(request.Parameter) && request.ContactRef == null) continue;
+            string? contact = request.ContactRef == null ? null : bridge.Get(request.ContactRef)?.Contact;
+            if (request.ContactRef != null && contact == null) continue;
+            var peer = contact == null ? null : Peer(contact);
             var target = peer == null ? values : Wire.Read<Dictionary<string, Weight>>(peer.RelationshipJson);
-            var before = target[request.Parameter];
+            if (!target.TryGetValue(request.Parameter, out var before)) continue;
             var after = target[request.Parameter] = Adjust(before, request, policy, gain);
             if (peer != null) peer.RelationshipJson = Wire.Json(target);
             changes.Add(new { request, before, after });
@@ -130,6 +136,29 @@ public static class Memory
                 ImportanceScore = (decimal)score, ContentJson = Wire.Json(new MemoryItem(detail, summary,
                     Clean(insight?.Topic ?? fact.EventType), Clean(insight?.Sentiment ?? "neutral"), person, Mine: item.Data["mine"]?.GetValue<bool>())) });
             sources.Add(fact.EventId);
+        }
+        foreach (var detail in choice.GeneratedDetails ?? [])
+        {
+            var clean = Clean(detail.Summary);
+            tx.Db.AgentMemories.Add(new AgentMemory
+            {
+                MemoryId = Guid.NewGuid(),
+                AgentId = agent,
+                SourceEventId = cause,
+                MemoryType = "generated_personal_detail",
+                CreatedAtVirtual = tx.Now,
+                // Synthetic details are useful for conversation, but decay faster
+                // and never receive the importance of a site observation.
+                ImportanceScore = (decimal)Math.Clamp(
+                    detail.Relevance * values["model_adjustment"].Value * 0.6, 0, 0.45),
+                ContentJson = Wire.Json(new MemoryItem(
+                    clean,
+                    Short(clean, policy.SummaryChars),
+                    Clean(detail.Topic),
+                    Clean(detail.Sentiment ?? "neutral"),
+                    Mine: true))
+            });
+            sources.Add(cause);
         }
         return tx.Add("memory_update", new { sources, changes }, agent, step.Id, cause);
     }

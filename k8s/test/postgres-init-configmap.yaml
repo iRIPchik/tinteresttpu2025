@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: postgres-init
+  namespace: tinterest-test
+data:
+  01-create-messenger-db.sql: |
+    CREATE DATABASE tinterest_messenger;
+  02-create-notifications-db.sql: |
+    CREATE DATABASE tinterest_notifications;
+
+

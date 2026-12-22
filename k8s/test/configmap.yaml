@@ -1,0 +1,20 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app-config
+  namespace: tinterest-test
+data:
+  ASPNETCORE_ENVIRONMENT: Production
+  App__BaseUrl: https://test.tinterest.safronspace.ru
+  # Production validation requires HTTPS origins. The test UI is normally
+  # reached through a local port-forward and uses relative API URLs.
+  CORS_ORIGINS: https://test.tinterest.safronspace.ru,https://tinterest.safronspace.ru
+  Redis__Configuration: redis:6379,abortConnect=false
+  SmtpSettings__Host: mailhog
+  SmtpSettings__Port: "1025"
+  # The test namespace starts many isolated agent accounts at once. Keep the
+  # authentication limiter high enough for that controlled seed/run burst.
+  RateLimiting__AuthPermitLimit: "300"
+  RateLimiting__AuthWindowSeconds: "60"
+
+

@@ -71,13 +71,6 @@
     border-width: calc(var(--profile-scale-width) * 1 / 360);
   }
 }
-
-
-.layout-12 {
-  width: min(calc(100% - (var(--layout-gutter-mobile) * 2)), var(--layout-content-max));
-}
-
-
 .profile-card__edit-icon path {
   fill: var(--color-primary);
 }

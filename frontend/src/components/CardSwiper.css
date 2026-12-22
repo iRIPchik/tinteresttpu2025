@@ -1,6 +1,7 @@
 .home-card-swiper-section,
 .home-card-swiper-mobile-section {
   background-color: var(--card-swiper-bg);
+  overflow-x: clip;
 }
 
 .home-card-swiper-desktop-text,

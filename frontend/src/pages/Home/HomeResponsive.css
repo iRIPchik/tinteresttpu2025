@@ -180,6 +180,12 @@
 }
 
 @media (max-width: 47.99rem) {
+  .home-card-swiper-section {
+    width: 100%;
+    margin-left: 0;
+    margin-right: 0;
+  }
+
   .home {
     --home-section-width: calc(var(--home-mobile-scale-width) * 328 / 360);
     --home-section-gutter: calc(var(--home-mobile-scale-width) * 16 / 360);

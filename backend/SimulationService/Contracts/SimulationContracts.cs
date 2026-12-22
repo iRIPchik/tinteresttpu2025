@@ -33,13 +33,17 @@ public record Persona(string SiteUserId, string SecretRef, JsonObject Biography,
 public record Weight(double Value, double Min, double Max, int Changes = 0);
 public record MemoryPolicy(Dictionary<string, double> Importance, Dictionary<string, Weight> Parameters,
     double DiminishingPower, double SaturationPower, double HalfLifeHours, double DetailThreshold,
-    double SummaryThreshold, int GroupMinutes, int MaxMemories, int RecentMessages, int SummaryChars, double? MessageHalfLife = null);
+    double SummaryThreshold, int GroupMinutes, int MaxMemories, int RecentMessages, int SummaryChars,
+    double? MessageHalfLife = null, double? GeneratedDetailHalfLife = null);
 public record Settings(string Version, string Provider, string ModelUrl, string KeyRef, string SiteUrl,
     string MessengerUrl, string NotificationUrl, long TokenBudget, int Rpm, int MaxOutputTokens,
     int Parallelism = 10, int MaxRounds = 4, int MaxObservations = 10, int PollSeconds = 60,
     int RetryDelayMs = 1000, int TimeoutSeconds = 60, int MaxRepeated = 3, int MaxSteps = 100,
     int RefLifetimeSeconds = 1800, string ToolVersion = "1", string EventSchema = "1",
-    int MaxRoleCalls = 32, int MaxWallSeconds = 600, string PersonaVersion = "1", string SiteApiVersion = "1");
+    int MaxRoleCalls = 32, int MaxWallSeconds = 600, string PersonaVersion = "1", string SiteApiVersion = "1",
+    int UtcOffsetMinutes = 0, int MaxDebateMessages = 6, int MaxCardsPerSession = 100,
+    int MaxRepeatedIntent = 2, double DebateConfidenceThreshold = 0.68,
+    double DebateUncertaintyThreshold = 0.35);
 public record Experiment(Settings Settings, Persona[] Agents, Dictionary<string, Role> Roles,
     Dictionary<string, ToolDescription> Tools, MemoryPolicy Memory)
 {
@@ -72,10 +76,14 @@ public record Experiment(Settings Settings, Persona[] Agents, Dictionary<string,
             Wire.Check(Uri.TryCreate(url, UriKind.Absolute, out var u) && u.Scheme is "http" or "https" &&
                 u.UserInfo == "" && u.Query == "" && u.Fragment == "", "invalid_endpoint");
         Wire.Check(Secret(s.KeyRef) && Filled(s.Provider) && Filled(s.Version) && Filled(s.ToolVersion) && Filled(s.EventSchema), "invalid_manifest");
+        Wire.Check(s.UtcOffsetMinutes is >= -840 and <= 840, "invalid_utc_offset_minutes");
         Wire.Check(s.TokenBudget > 0 && s.Rpm > 0 && s.Parallelism is >= 1 and <= 20 && s.MaxRounds is >= 1 and <= 4 &&
             s.MaxObservations is >= 1 and <= 100 && s.MaxOutputTokens is > 0 and <= 65536 && s.PollSeconds >= 1 &&
             s.TimeoutSeconds is > 0 and <= 600 && s.RetryDelayMs is >= 0 and <= 60000 && s.MaxRepeated > 0 &&
-            s.MaxSteps > 0 && s.RefLifetimeSeconds > 0 && s.MaxRoleCalls >= 5 && s.MaxWallSeconds > 0, "invalid_limits");
+            s.MaxSteps > 0 && s.RefLifetimeSeconds > 0 && s.MaxRoleCalls >= 5 && s.MaxWallSeconds > 0 &&
+            s.MaxDebateMessages is >= 2 and <= 12 && s.MaxCardsPerSession is >= 5 and <= 1000 &&
+            s.MaxRepeatedIntent is >= 1 and <= 10 && s.DebateConfidenceThreshold is >= 0 and <= 1 &&
+            s.DebateUncertaintyThreshold is >= 0 and <= 1, "invalid_limits");
         Wire.Check(Agents.Length > 0 && Agents.Select(a => a.SiteUserId).Distinct().Count() == Agents.Length &&
             Agents.Select(a => a.SecretRef).Distinct().Count() == Agents.Length, "duplicate_or_missing_agents");
         foreach (var a in Agents)
@@ -94,7 +102,9 @@ public record Experiment(Settings Settings, Persona[] Agents, Dictionary<string,
             Wire.Check(w.Min >= 0 && w.Min < w.Max && w.Max <= 1 && w.Value >= w.Min && w.Value <= w.Max && w.Changes == 0 && Filled(key), "invalid_parameter:" + key);
         Wire.Check(m.DiminishingPower > 0 && m.SaturationPower > 0 && m.HalfLifeHours > 0 && m.SummaryThreshold >= 0 &&
             m.DetailThreshold > m.SummaryThreshold && m.DetailThreshold <= 1 && m.GroupMinutes > 0 && m.MaxMemories > 0 &&
-            m.RecentMessages is > 0 and <= 100 && m.SummaryChars > 0 && m.MessageHalfLife is null or > 0, "invalid_memory");
+            m.RecentMessages is > 0 and <= 100 && m.SummaryChars > 0 &&
+            m.MessageHalfLife is null or > 0 &&
+            m.GeneratedDetailHalfLife is null or > 0, "invalid_memory");
     }
 }
 
@@ -102,13 +112,18 @@ public record ToolIntent(string ToolName, JsonObject Arguments);
 public record Assessment(string CardRef, string Evaluation, string Reason);
 public record Adjustment(string Parameter, string Direction, double Strength, string Reason, string? ContactRef = null);
 public record Recall(string SourceRef, string Summary, string Topic, string Sentiment, double Relevance);
+public record ParameterReview(string Parameter, string Decision, double Strength, string Reason, string? ContactRef = null);
+public record GeneratedDetail(string Summary, string Topic, double Relevance, string? Sentiment = null);
 public record Choice(string Reason, double Confidence, double Uncertainty, string? FirstRole = null,
     string? RequestedRole = null, ToolIntent? Observation = null, string? FinalAction = null, JsonObject? Arguments = null,
     string? Behavior = null, int? NextSeconds = null, string? Goal = null, string? Text = null,
     Assessment[]? Assessments = null, Adjustment[]? Updates = null, Recall[]? Memories = null,
     string[]? Options = null, string[]? Factors = null, string? ExpectedOutcome = null, string? Proposal = null,
-    string? Evidence = null, string? GoalAssessment = null, string? ObservationSummary = null);
+    string? Evidence = null, string? GoalAssessment = null, string? ObservationSummary = null,
+    bool? NeedsSecondOpinion = null, string? Position = null, string? Consensus = null,
+    ParameterReview[]? ParameterReview = null, GeneratedDetail[]? GeneratedDetails = null);
 public record ModelCallRequest(Guid RunId, Guid AgentId, Guid SessionId, string ManifestId, int ContextVersion,
-    string RoleName, string Stage, string PromptVersion, string ToolSchemaVersion, JsonNode Context);
+    string RoleName, string Stage, string PromptVersion, string ToolSchemaVersion, JsonNode Context,
+    string? ValidationError = null);
 public record ToolResult(string Status, Guid ToolCallId, int ContextVersion, JsonNode Data, string? TechnicalCode = null,
     bool ReconciliationRequired = false);

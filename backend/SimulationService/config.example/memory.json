@@ -71,6 +71,31 @@
       "value": null,
       "min": 0,
       "max": 1
+    },
+    "session.engagement": {
+      "value": null,
+      "min": 0,
+      "max": 1
+    },
+    "session.curiosity": {
+      "value": null,
+      "min": 0,
+      "max": 1
+    },
+    "session.satisfaction": {
+      "value": null,
+      "min": 0,
+      "max": 1
+    },
+    "session.frustration": {
+      "value": null,
+      "min": 0,
+      "max": 1
+    },
+    "session.load": {
+      "value": null,
+      "min": 0,
+      "max": 1
     }
   },
   "diminishing_power": null,
@@ -82,5 +107,6 @@
   "max_memories": null,
   "recent_messages": null,
   "summary_chars": null,
-  "message_half_life": null
+  "message_half_life": null,
+  "generated_detail_half_life": null
 }

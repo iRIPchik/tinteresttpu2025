@@ -30,10 +30,13 @@ public sealed class SimulationController(Store store, TokenCache tokens, HttpCli
         if (existing == null)
         {
             var context = new { persona = JsonNode.Parse(agent.PersonaJson), goal = agent.CurrentGoal, behavior = state.BehaviorState,
-                parameters = Memory.Values(state.CoefficientsJson).Where(k => k.Key.StartsWith("personal.") || k.Key.StartsWith("platform.")).ToDictionary(),
+                parameters = Memory.Values(state.CoefficientsJson)
+                    .Where(k => k.Key.StartsWith("personal.") || k.Key.StartsWith("platform.") || k.Key.StartsWith("session."))
+                    .ToDictionary(),
                 adjustable = Memory.Values(state.CoefficientsJson).Keys.Order(), overdue_seconds = Math.Max(0, (step.Start - task.VirtualAt).TotalSeconds),
                 memory = poll ? null : await Memory.Context(step), untrusted_content = JsonNode.Parse(task.PayloadJson),
-                virtual_time = step.Start, trigger = task.EventType, context_version = state.Version };
+                virtual_time = step.Start.ToOffset(TimeSpan.FromMinutes(step.Settings.UtcOffsetMinutes)),
+                trigger = task.EventType, context_version = state.Version };
             session.ContextJson = Wire.Json(context);
             await step.Save(tx =>
             {
@@ -83,7 +86,19 @@ public sealed class SimulationController(Store store, TokenCache tokens, HttpCli
         Wire.Check(state.Version == step.Version && session.CompletedAtVirtual == null, "version_changed");
         var before = new { state.Version, state.BehaviorState, agent.CurrentGoal };
         var applied = result == null || result.Status == "succeeded";
-        var memory = await Memory.Apply(tx, step, bridge, applied ? choice : choice with { Updates = null, Memories = null }, state,
+        var reviewedUpdates = (choice.ParameterReview ?? [])
+            .Where(x => x.Decision is "increase" or "decrease")
+            .Select(x => new Adjustment(x.Parameter, x.Decision, x.Strength, x.Reason, x.ContactRef))
+            .ToArray();
+        var explicitUpdates = choice.Updates ?? [];
+        var mergedUpdates = explicitUpdates
+            .Concat(reviewedUpdates.Where(review => !explicitUpdates.Any(existing =>
+                existing.Parameter == review.Parameter && existing.ContactRef == review.ContactRef)))
+            .ToArray();
+        var appliedChoice = choice with { Updates = mergedUpdates };
+        if (choice.ParameterReview is { Length: > 0 })
+            tx.Add("parameter_review", new { choice.ParameterReview }, id, step.Id, cycle.DecisionEvent);
+        var memory = await Memory.Apply(tx, step, bridge, applied ? appliedChoice : appliedChoice with { Updates = null, Memories = null, GeneratedDetails = null }, state,
             result?.ToolCallId ?? cycle.DecisionEvent);
         var info = JsonNode.Parse(state.StateJson)!.AsObject();
         var count = (info["steps"]?.GetValue<int>() ?? 0) + 1;
@@ -135,6 +150,9 @@ public sealed class SimulationController(Store store, TokenCache tokens, HttpCli
             var known = data["notices"]?.AsArray().Select(n => n!.ToString()).ToHashSet() ?? [];
             var fresh = bridge.Signals.Where(n => !known.Contains(n.Id) &&
                 (state.BehaviorState != "pause_platform" || n.Type is "mutual_like" or "message_received")).ToList();
+            var interactive = fresh
+                .Where(n => n.Origin == "human_operator" && n.Priority == "interactive")
+                .ToList();
             if (result.Status == "succeeded")
             {
                 data["notices"] = Wire.Node(bridge.Signals.Select(n => n.Id));
@@ -146,9 +164,28 @@ public sealed class SimulationController(Store store, TokenCache tokens, HttpCli
             {
                 var payload = JsonNode.Parse(wake.PayloadJson)!;
                 payload["notifications"] = Wire.Node(fresh.Select(n => n.Data));
+                if (interactive.Count > 0)
+                {
+                    payload["priority"] = "interactive";
+                    payload["origin"] = "human_operator";
+                    payload["wake_reason"] = interactive[0].WakeReason ?? "direct_message";
+                }
                 wake.PayloadJson = payload.ToJsonString();
                 wake.ScheduledAt = wake.VirtualAt = tx.Now;
-                wake.CausationEventId = fresh[0].Event;
+                wake.CausationEventId = (interactive.FirstOrDefault()?.Event) ?? fresh[0].Event;
+            }
+            else if (interactive.Count > 0)
+            {
+                // A running poll may be the only lease for this agent. Create
+                // an immediate wake instead of waiting for the next poll cycle.
+                var source = interactive[0].Event;
+                tx.Schedule(id, "agent_wake", source, tx.Now, $"notification:{interactive[0].Id}", new
+                {
+                    notifications = interactive.Select(n => n.Data).ToArray(),
+                    priority = "interactive",
+                    origin = "human_operator",
+                    wake_reason = interactive[0].WakeReason ?? "direct_message"
+                });
             }
             var session = await tx.Db.DecisionSessions.SingleAsync(s => s.SessionId == step.Id);
             session.CompletedAtVirtual = tx.Now;

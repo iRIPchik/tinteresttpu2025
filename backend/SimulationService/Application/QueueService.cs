@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using SimulationService.Contracts;
 using SimulationService.Domain;
 using SimulationService.Infrastructure;
+using System.Text.Json;
 
 namespace SimulationService.Application;
 
@@ -16,9 +17,18 @@ public sealed class QueueService(Store store)
         var tasks = tx.Db.QueueEvents.Where(q => q.Agent!.RunId == runId);
         var active = tasks.Where(q => q.Status == QueueEventStatus.Running || q.Status == QueueEventStatus.Claimed);
         if (await active.CountAsync(ct) >= slots) return null;
-        var task = await tasks.Where(q => (q.Status == QueueEventStatus.Pending || q.Status == QueueEventStatus.RetryScheduled)
+        var candidates = await tasks.Where(q => (q.Status == QueueEventStatus.Pending || q.Status == QueueEventStatus.RetryScheduled)
             && q.ScheduledAt <= tx.Now && q.Agent!.LifecycleStatus == "ready" && !active.Any(a => a.AgentId == q.AgentId))
-            .OrderBy(q => q.ScheduledAt).ThenBy(q => q.CreatedAtWall).FirstOrDefaultAsync(ct);
+            .ToListAsync(ct);
+        // Priority is intentionally kept in the existing JSON payload so this
+        // path needs no migration. An interactive event from the demonstration
+        // operator wins over overdue routine work, while normal events retain
+        // their scheduled-time ordering.
+        var task = candidates
+            .OrderByDescending(q => Priority(q.PayloadJson))
+            .ThenBy(q => q.ScheduledAt)
+            .ThenBy(q => q.CreatedAtWall)
+            .FirstOrDefault();
         if (task == null) return null;
         task.ClaimedBy = Guid.NewGuid().ToString("N");
         task.LeaseUntil = tx.Wall + LeaseTime;
@@ -77,11 +87,28 @@ public sealed class QueueService(Store store)
 
     public Task Interrupt(Lease lease, Exception error) => store.Write(lease.RunId, async tx =>
     {
-        if (!await tx.Db.QueueEvents.AnyAsync(q => q.QueueEventId == lease.TaskId && q.ClaimedBy == lease.Owner)) return false;
-        var task = await tx.Db.QueueEvents.SingleAsync(q => q.QueueEventId == lease.TaskId);
+        var task = await tx.Db.QueueEvents.SingleOrDefaultAsync(q => q.QueueEventId == lease.TaskId && q.ClaimedBy == lease.Owner);
+        if (task == null) return false;
         var status = error is StopStepException or OperationCanceledException ? QueueEventStatus.Interrupted :
             task.AttemptCount >= 3 ? QueueEventStatus.Failed : QueueEventStatus.RetryScheduled;
         var code = error is InvalidDataException ? error.Message : error.GetType().Name;
+        if (error is ModelOutputException invalid)
+        {
+            // Count only rejected batches, not leases lost to pauses or restarts.
+            var sessionId = await tx.Db.DecisionSessions.Where(s => s.QueueEventId == lease.TaskId)
+                .Select(s => s.SessionId).SingleAsync();
+            var batch = 1 + await tx.Db.Events.CountAsync(e => e.SessionId == sessionId && e.EventType == "model_step_deferred");
+            code = invalid.Message;
+            if (batch < invalid.MaxBatches)
+            {
+                await tx.Release(lease, QueueEventStatus.RetryScheduled, code);
+                task.ScheduledAt = tx.Now.AddMinutes(batch);
+                tx.Add("model_step_deferred", new { invalid.CallId, invalid.Stage, invalid.ValidationError, batch, task.ScheduledAt },
+                    lease.AgentId, sessionId, task.CausationEventId);
+                return true;
+            }
+            status = QueueEventStatus.Failed;
+        }
         await tx.Release(lease, status, code);
         if (status == QueueEventStatus.Failed)
         {
@@ -94,4 +121,25 @@ public sealed class QueueService(Store store)
         }
         return true;
     });
+
+    static int Priority(string payload)
+    {
+        try
+        {
+            using var json = JsonDocument.Parse(payload);
+            var value = json.RootElement.TryGetProperty("priority", out var property)
+                ? property.GetString()
+                : null;
+            return value switch
+            {
+                "interactive" => 100,
+                "urgent" => 50,
+                _ => 0
+            };
+        }
+        catch (JsonException)
+        {
+            return 0;
+        }
+    }
 }

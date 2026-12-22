@@ -242,7 +242,11 @@ public class AccountController : ControllerBase
             selectedUser.Nickname,
             currentCounter);
 
-        var token = GenerateJwtToken(selectedUser);
+        // Auto-login is the controlled demonstration entry point. The claim is
+        // signed by the server and lets MessengerService distinguish a message
+        // typed by the commission from a message sent by the simulation agent
+        // using the same account. It is intentionally absent from normal login.
+        var token = GenerateJwtToken(selectedUser, "operator_demo");
         return Ok(new AuthResponseDto
         {
             Token = token,
@@ -639,9 +643,9 @@ public class AccountController : ControllerBase
     //
     // Генерация JWT токена для авторизованного пользователя.
     // 
-    private string GenerateJwtToken(ApplicationUser user)
+    private string GenerateJwtToken(ApplicationUser user, string? accessMode = null)
     {
-        var claims = new[]
+        var claims = new List<Claim>
         {
             new Claim(ClaimTypes.NameIdentifier, user.Id),
             new Claim(JwtRegisteredClaimNames.Sub, user.Id),
@@ -649,6 +653,8 @@ public class AccountController : ControllerBase
             new Claim(JwtRegisteredClaimNames.UniqueName, user.Nickname),
             new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
         };
+        if (!string.IsNullOrWhiteSpace(accessMode))
+            claims.Add(new Claim("tinterest_access_mode", accessMode));
 
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_config["Jwt:Key"]!));
         var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);

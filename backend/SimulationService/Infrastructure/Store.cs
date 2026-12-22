@@ -3,6 +3,7 @@ using SimulationService.Contracts;
 using SimulationService.Domain;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json.Nodes;
 
 namespace SimulationService.Infrastructure;
 
@@ -43,6 +44,7 @@ public sealed class Store(IDbContextFactory<SimulationDbContext> factory, TimePr
             db.Agents.Add(new SimulationAgent { AgentId = id, RunId = run.RunId, SiteUserId = p.SiteUserId,
                 PersonaJson = Wire.Json(p.Biography), CurrentGoal = p.Goal, CreatedAt = now, State = state,
                 Credential = new() { AgentId = id, SecretRef = p.SecretRef, UpdatedAt = now } });
+            SeedPersonaMemories(db, id, p, now);
             var initial = tx.Add("state_update", new { version = 1, p.Behavior, p.Goal, weights }, id, cause: start);
             if (p.Behavior is "left" or "deleted") continue;
             tx.Schedule(id, "agent_wake", initial, now.AddSeconds(p.StartAfterSeconds), "start");
@@ -50,6 +52,51 @@ public sealed class Store(IDbContextFactory<SimulationDbContext> factory, TimePr
         }
         await db.SaveChangesAsync(ct);
         return run.RunId;
+    }
+
+    private static void SeedPersonaMemories(SimulationDbContext db, Guid agentId, Persona persona, DateTimeOffset now)
+    {
+        string Field(string key, string fallback) =>
+            persona.Biography[key]?.ToString() is { Length: > 0 } value ? value : fallback;
+
+        string Interests()
+        {
+            if (persona.Biography["interests"] is not JsonArray interests) return "интересы пока не указаны";
+            var values = interests.Select(x => x?.ToString()).Where(x => !string.IsNullOrWhiteSpace(x)).ToArray();
+            return values.Length == 0 ? "интересы пока не указаны" : string.Join(", ", values);
+        }
+
+        var name = Field("name", "агент");
+        var city = Field("city", "город не указан");
+        var job = Field("job_title", Field("jobTitle", "занятие не указано"));
+        var boundaries = Field("boundaries", "границы не указаны");
+        var avoidance = Field("avoidance", "избегание не указано");
+        var routine = Field("routine", "режим не указан");
+        var platform = Field("platform", "отношение к платформе не указано");
+        var facts = new[]
+        {
+            ("identity", 0.72, $"Профиль: {name}, {Field("age", "возраст не указан")} лет, {city}. Род занятий: {job}.",
+                $"{name}: {city}, {job}"),
+            ("interests", 0.64, $"Устойчивые интересы: {Interests()}.",
+                $"Интересы: {Interests()}"),
+            ("boundaries", 0.70, $"Личные границы: {boundaries} Избегание: {avoidance}.",
+                $"Границы: {boundaries}"),
+            ("goal_routine", 0.68, $"Цель: {persona.Goal}. Режим: {routine}. Отношение к платформе: {platform}.",
+                $"Цель и режим: {persona.Goal}")
+        };
+
+        foreach (var (topic, score, detail, summary) in facts)
+        {
+            db.AgentMemories.Add(new AgentMemory
+            {
+                MemoryId = Guid.NewGuid(),
+                AgentId = agentId,
+                MemoryType = "persona_seed",
+                ImportanceScore = (decimal)score,
+                CreatedAtVirtual = now,
+                ContentJson = Wire.Json(new MemoryItem(detail, summary, topic, "neutral", name, Mine: true))
+            });
+        }
     }
 
     public async Task<T> Write<T>(Guid runId, Func<Journal, Task<T>> action, CancellationToken ct = default,

@@ -1,4 +1,6 @@
 using Microsoft.EntityFrameworkCore;
+using System.Net;
+using System.Text.Json.Nodes;
 using SimulationService.Application;
 using SimulationService;
 using SimulationService.Contracts;
@@ -63,6 +65,35 @@ public sealed partial class SimulationSliceTests : IClassFixture<SimulationDb>, 
     async Task<Lease> Claim(Guid run) => Assert.IsType<Lease>(await queue.Claim(run, 10));
 
     [Fact]
+    public async Task Interactive_queue_payload_wins_over_overdue_routine_work()
+    {
+        var second = config.Agents[0] with
+        {
+            SiteUserId = "operator-target",
+            SecretRef = config.Settings.KeyRef + "_SECOND"
+        };
+        Environment.SetEnvironmentVariable(second.SecretRef, """{"email":"second@example.invalid","password":"mock"}""");
+        try
+        {
+            var run = await store.Create(config with { Agents = [config.Agents[0], second] });
+            await using var db = store.Open();
+            var target = await db.Agents.SingleAsync(a => a.SiteUserId == second.SiteUserId);
+            var routine = await db.QueueEvents.SingleAsync(q => q.AgentId == target.AgentId && q.EventType == "agent_wake");
+            routine.PayloadJson = """{"priority":"interactive","origin":"human_operator"}""";
+            routine.ScheduledAt = routine.VirtualAt = clock.Time.AddMinutes(-5);
+            await db.SaveChangesAsync();
+
+            var lease = await queue.Claim(run, 1);
+            Assert.NotNull(lease);
+            Assert.Equal(target.AgentId, lease!.AgentId);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(second.SecretRef, null);
+        }
+    }
+
+    [Fact]
     public async Task Claim_is_exclusive_recovers_expired_owner_and_freezes_time()
     {
         var run = await store.Create(config);
@@ -110,6 +141,27 @@ public sealed partial class SimulationSliceTests : IClassFixture<SimulationDb>, 
         Assert.False(await db.DecisionRounds.AnyAsync(r => r.SessionId == session.SessionId));
     }
     [Fact]
+    public async Task Local_time_in_every_role_matches_the_utc_instant_even_across_midnight()
+    {
+        clock.Time = new DateTimeOffset(2026, 12, 14, 22, 10, 0, TimeSpan.Zero);
+        site.Mode = "wait";
+        var run = await store.Create(config with { Settings = config.Settings with { UtcOffsetMinutes = 420 } });
+        await controller.Handle(await Claim(run));
+        Assert.NotEmpty(site.Requests);
+        foreach (var request in site.Requests)
+        {
+            var time = JsonNode.Parse(request)!["context"]!["snapshot"]!["virtual_time"]!.GetValue<DateTimeOffset>();
+            Assert.Equal(clock.Time, time);
+            Assert.Equal(TimeSpan.FromHours(7), time.Offset);
+            Assert.Equal(15, time.Day);
+            Assert.Equal(5, time.Hour);
+        }
+        await using var db = store.Open();
+        var session = await db.DecisionSessions.SingleAsync(s => s.RunId == run);
+        Assert.Equal(clock.Time.AddSeconds(600), session.NextCheckAtVirtual);
+    }
+
+    [Fact]
     public async Task Budget_blocks_before_first_http_call()
     {
         var run = await store.Create(config with { Settings = config.Settings with { TokenBudget = 100 } });
@@ -118,6 +170,138 @@ public sealed partial class SimulationSliceTests : IClassFixture<SimulationDb>, 
         Assert.Equal(RunStatus.Paused, (await db.Runs.SingleAsync(r => r.RunId == run)).Status);
         Assert.Equal(0, site.ModelCalls);
     }
+
+    [Fact]
+    public async Task Low_confidence_starts_direct_debate_and_the_last_message_resolves_action()
+    {
+        site.Mode = "wait";
+        site.ModelAnswer = choice =>
+        {
+            var input = JsonNode.Parse(site.Requests.Last())!;
+            var stage = input["stage"]!.ToString();
+            return stage switch
+            {
+                "motive" => choice with
+                {
+                    Confidence = 0.4,
+                    Uncertainty = 0.6,
+                    Proposal = "Нужно проверить, есть ли смысл продолжать."
+                },
+                "debate" => choice with
+                {
+                    Position = "agree",
+                    Consensus = "reached",
+                    FinalAction = "wait",
+                    Behavior = "idle",
+                    NextSeconds = 600,
+                    Reason = "Обе стороны согласились сделать короткую паузу."
+                },
+                _ => choice
+            };
+        };
+        var run = await store.Create(config);
+
+        await controller.Handle(await Claim(run));
+
+        await using var db = store.Open();
+        var session = await db.DecisionSessions.SingleAsync(s => s.RunId == run);
+        Assert.True(session.DebateRequired);
+        Assert.Equal(1, await db.DecisionRounds.CountAsync(r => r.SessionId == session.SessionId));
+        Assert.Contains(await db.ModelCalls
+            .Where(c => c.SessionId == session.SessionId && c.RoleName == "approach")
+            .Select(c => c.Step)
+            .ToArrayAsync(), step => step > 0);
+        Assert.Contains(await db.ModelCalls
+            .Where(c => c.SessionId == session.SessionId && c.RoleName == "avoidance")
+            .Select(c => c.Step)
+            .ToArrayAsync(), step => step > 0);
+        Assert.Contains(site.Requests, request =>
+            JsonNode.Parse(request)!["stage"]!.ToString() == "debate" &&
+            JsonNode.Parse(request)!["context"]!["debate_messages"]!.AsArray().Count >= 2);
+    }
+
+    [Fact]
+    public async Task Observation_result_returns_to_the_motive_that_requested_cards()
+    {
+        site.Mode = "feed";
+        var firstMotive = true;
+        site.ModelAnswer = choice =>
+        {
+            var input = JsonNode.Parse(site.Requests.Last())!;
+            var stage = input["stage"]!.ToString();
+            if (stage == "motive" && firstMotive)
+            {
+                firstMotive = false;
+                return choice with
+                {
+                    Observation = new("get_feed_batch", new() { ["limit"] = 2 }),
+                    Proposal = "Проверю несколько карточек, чтобы понять, есть ли смысл продолжать."
+                };
+            }
+            return stage == "choose" ? choice with
+            {
+                Observation = null,
+                FinalAction = "wait",
+                Behavior = "idle",
+                NextSeconds = 600,
+                Reason = "Данных достаточно для короткой паузы."
+            } : choice;
+        };
+        var run = await store.Create(config);
+
+        await controller.Handle(await Claim(run));
+
+        await using var db = store.Open();
+        var session = await db.DecisionSessions.SingleAsync(s => s.RunId == run);
+        var assess = (await db.ModelCalls.Where(c => c.SessionId == session.SessionId).ToArrayAsync())
+            .Single(c => Wire.Read<ModelCallRequest>(c.RequestJson).Stage == "assess");
+        Assert.Equal("approach", assess.RoleName);
+        var request = Wire.Read<ModelCallRequest>(assess.RequestJson);
+        Assert.Contains(request.Context["untrusted_content"]!.AsArray(),
+            item => item?["data"]?["cards"] is JsonArray cards && cards.Count == 2);
+        Assert.Equal(2, site.Views);
+        Assert.DoesNotContain((await db.ModelCalls.Where(c => c.SessionId == session.SessionId).ToArrayAsync())
+            .Where(c => Wire.Read<ModelCallRequest>(c.RequestJson).Stage == "assess")
+            .Select(c => c.RoleName), role => role == "decision");
+    }
+
+    [Fact]
+    public async Task Unknown_motive_metadata_is_dropped_before_state_commit()
+    {
+        site.Mode = "wait";
+        var firstMotive = true;
+        site.ModelAnswer = choice =>
+        {
+            var input = JsonNode.Parse(site.Requests.Last())!;
+            var stage = input["stage"]!.ToString();
+            if (stage == "motive" && firstMotive)
+            {
+                firstMotive = false;
+                return choice with
+                {
+                    Proposal = "Оставлю решение за медиатором после проверки контекста.",
+                    ParameterReview =
+                    [
+                        new("session.initiative", "increase", 1, "неизвестный параметр"),
+                        new("contact.trust", "increase", 1, "нет текущей ссылки", "old-user-id")
+                    ]
+                };
+            }
+            return choice;
+        };
+        var run = await store.Create(config);
+
+        await controller.Handle(await Claim(run));
+
+        await using var db = store.Open();
+        var session = await db.DecisionSessions.SingleAsync(s => s.RunId == run);
+        Assert.Equal("completed", session.Status);
+        Assert.DoesNotContain(await db.QueueEvents.Where(q => q.AgentId == session.AgentId)
+            .Select(q => q.LastErrorJson).ToArrayAsync(), error => error?.Contains("Exception") == true);
+        var state = await db.AgentStates.SingleAsync(s => s.AgentId == session.AgentId);
+        Assert.DoesNotContain("session.initiative", state.CoefficientsJson);
+    }
+
     [Fact]
     public async Task Pause_after_views_rebuilds_local_refs_without_duplicate_site_writes()
     {
@@ -162,11 +346,108 @@ public sealed partial class SimulationSliceTests : IClassFixture<SimulationDb>, 
     {
         site.Mode = "invalid";
         var run = await store.Create(config);
-        await Assert.ThrowsAsync<StopStepException>(async () => await controller.Handle(await Claim(run)));
+        var lease = await Claim(run);
+        var error = await Assert.ThrowsAsync<ModelOutputException>(() => controller.Handle(lease));
+        await queue.Interrupt(lease, error);
         await using var db = store.Open();
         var session = await db.DecisionSessions.SingleAsync(s => s.RunId == run);
         Assert.Equal(6, await db.ModelCalls.CountAsync(c => c.SessionId == session.SessionId && c.Status == "invalid_response"));
+        Assert.Contains("reason:", error.ValidationError);
+        Assert.Equal(error.ValidationError, JsonNode.Parse(site.Requests[1])!["validation_error"]!.ToString());
+        Assert.Equal(RunStatus.Running, (await db.Runs.SingleAsync(r => r.RunId == run)).Status);
+        Assert.Null(await queue.Claim(run, 10));
         Assert.Equal(["/api/Account/login"], site.Operations);
+    }
+
+    [Fact]
+    public async Task Correction_is_logged_billed_and_not_counted_as_a_provider_failure()
+    {
+        site.Mode = "wait";
+        site.ProviderReplies = new([HttpStatusCode.TooManyRequests, HttpStatusCode.OK,
+            .. Enumerable.Repeat(HttpStatusCode.ServiceUnavailable, 5)]);
+        site.ModelAnswer = choice => site.ModelCalls == 2 ? choice with { Confidence = 2 } : choice;
+        var run = await store.Create(config);
+        await controller.Handle(await Claim(run));
+        await using var db = store.Open();
+        var session = await db.DecisionSessions.SingleAsync(s => s.RunId == run);
+        var calls = await db.ModelCalls.Where(c => c.SessionId == session.SessionId && c.Step == 1)
+            .OrderBy(c => c.AttemptNo).ToArrayAsync();
+        Assert.Equal(8, calls.Length);
+        Assert.Equal("rate_limited", calls[0].Status);
+        Assert.Equal("invalid_response", calls[1].Status);
+        var error = JsonNode.Parse(calls[1].ErrorJson!)!["validation_error"]!.ToString();
+        Assert.Contains("confidence:", error);
+        Assert.Equal(error, Wire.Read<ModelCallRequest>(calls[^1].RequestJson).ValidationError);
+        Assert.Equal(error, JsonNode.Parse(site.Requests[1])!["validation_error"]!.ToString());
+        Assert.True(calls[^1].ReservedTokens > calls[1].ReservedTokens);
+        Assert.Null(JsonNode.Parse(site.Requests[2])!["validation_error"]);
+        Assert.Equal("completed", session.Status);
+        var row = await db.Runs.SingleAsync(r => r.RunId == run);
+        Assert.Equal(RunStatus.Running, row.Status);
+        Assert.Equal(120, row.TokensUsed);
+        Assert.Equal(0, row.TokensReserved);
+    }
+
+    [Fact]
+    public async Task Rejected_choice_defers_one_agent_and_replays_without_duplicate_views()
+    {
+        var second = config.Agents[0] with { SiteUserId = "other-id", SecretRef = config.Settings.KeyRef + "_SECOND", StartAfterSeconds = 1 };
+        Environment.SetEnvironmentVariable(second.SecretRef, """{"email":"second@example.invalid","password":"mock"}""");
+        try
+        {
+            var run = await store.Create(config with { Agents = [config.Agents[0], second], Settings = config.Settings with { PollSeconds = 300 } });
+            var lease = await Claim(run);
+            site.ModelAnswer = c => c.FinalAction != null ? c with { NextSeconds = -1 } : c;
+            var error = await Assert.ThrowsAsync<ModelOutputException>(() => controller.Handle(lease));
+            await queue.Interrupt(lease, error);
+            Assert.Equal(4, site.Views);
+            Assert.Equal(0, site.Puts);
+            await using var db = store.Open();
+            var task = await db.QueueEvents.AsNoTracking().SingleAsync(q => q.QueueEventId == lease.TaskId);
+            Assert.Equal(QueueEventStatus.RetryScheduled, task.Status);
+            Assert.Equal(clock.Time.AddMinutes(1), task.ScheduledAt);
+            Assert.Null(task.ClaimedBy);
+            clock.Time = clock.Time.AddSeconds(1);
+            var other = await Claim(run);
+            Assert.NotEqual(lease.AgentId, other.AgentId);
+            site.Mode = "wait";
+            site.LoginId = second.SiteUserId;
+            site.ModelAnswer = c => c;
+            await controller.Handle(other);
+            Assert.Null(await queue.Claim(run, 10));
+            clock.Time = task.ScheduledAt;
+            site.Mode = "feed";
+            var retry = await Claim(run);
+            Assert.Equal(lease.TaskId, retry.TaskId);
+            await controller.Handle(retry);
+            Assert.Equal(4, site.Views);
+            Assert.Equal(1, site.Puts);
+            Assert.Contains("next_seconds:", JsonNode.Parse(site.Requests.Last())!["validation_error"]!.ToString());
+            Assert.Equal(2, await db.DecisionSessions.CountAsync(s => s.RunId == run && s.Status == "completed"));
+            Assert.False(await db.Events.AnyAsync(e => e.RunId == run && e.EventType == "provider_failed"));
+        }
+        finally { Environment.SetEnvironmentVariable(second.SecretRef, null); }
+    }
+
+    [Fact]
+    public async Task Persistent_invalid_output_is_bounded_without_freezing_run()
+    {
+        site.Mode = "invalid";
+        var run = await store.Create(config with { Settings = config.Settings with { PollSeconds = 600 } });
+        for (var batch = 1; batch <= 3; batch++)
+        {
+            var lease = await Claim(run);
+            var error = await Assert.ThrowsAsync<ModelOutputException>(() => controller.Handle(lease));
+            await queue.Interrupt(lease, error);
+            clock.Time = clock.Time.AddMinutes(batch);
+        }
+        await using var db = store.Open();
+        Assert.Null(await queue.Claim(run, 10));
+        Assert.Equal(2, await db.Events.CountAsync(e => e.RunId == run && e.EventType == "model_step_deferred"));
+        Assert.Equal(1, await db.Events.CountAsync(e => e.RunId == run && e.EventType == "step_failed"));
+        var row = await db.Runs.SingleAsync(r => r.RunId == run);
+        Assert.Equal(RunStatus.Running, row.Status);
+        Assert.Equal(0, row.TokensReserved);
     }
 
     [Fact]
