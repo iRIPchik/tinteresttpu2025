@@ -69,7 +69,7 @@ docker compose up -d
 | [BUILD/](BUILD/) | Инструкция запуска, Docker Compose и контрольная сумма. Архив образов хранится в CodeLab через Git LFS |
 | [TESTS/](TESTS/) | Отчёт автотестов критического пути и подтверждение CI |
 | [API.md](API.md) | Индекс HTTP API, правила авторизации и ссылки на Swagger |
-| [PRESENTATION.pptx](PRESENTATION.pptx) | Готовая презентация проекта |
+| [T-Interest.pptx](T-Interest.pptx) | Готовая презентация проекта |
 | [frontend/](frontend/) | React-клиент; каталог получил понятное имя вместо `my-react-app` |
 | [backend/](backend/) | TInterestAPI, MessengerService, NotificationService, StorageService, SimulationService и тесты |
 | [k8s/](k8s/) | Kubernetes-манифесты |
