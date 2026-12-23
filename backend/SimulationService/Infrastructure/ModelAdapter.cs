@@ -109,7 +109,8 @@ public sealed class ModelAdapter(Step step, HttpClient http)
                     }
                     if (data["choices"] is JsonArray { Count: > 0 } list && list[0]?["message"]?["content"]?.GetValue<string>() is { } content)
                     {
-                        (choice, validationError) = ParseChoice(content, stage, validate);
+                        (choice, validationError) = ParseChoice(content, stage, validate,
+                            step.Agent.State?.BehaviorState);
                         if (choice != null) status = "completed";
                     }
                     else validationError = "Missing model content. Return a single JSON object.";
@@ -160,7 +161,8 @@ public sealed class ModelAdapter(Step step, HttpClient http)
         }
     }
 
-    static (Choice? Choice, string? Error) ParseChoice(string content, string stage, Func<Choice, string?> validate)
+    static (Choice? Choice, string? Error) ParseChoice(string content, string stage, Func<Choice, string?> validate,
+        string? currentBehavior)
     {
         try
         {
@@ -169,7 +171,7 @@ public sealed class ModelAdapter(Step step, HttpClient http)
             foreach (var key in new[] { "reason", "confidence", "uncertainty" })
                 if (!root.ContainsKey(key)) return (null, $"{key}: required field is missing.");
             var projected = ProjectForStage(root, stage);
-            Normalize(projected, stage);
+            Normalize(projected, stage, currentBehavior);
             var candidate = projected.Deserialize<Choice>(Wire.Options)!;
             var error = validate(candidate);
             return error == null ? (candidate, null) : (null, error);
@@ -215,7 +217,7 @@ public sealed class ModelAdapter(Step step, HttpClient http)
         return result;
     }
 
-    static void Normalize(JsonObject root, string stage)
+    static void Normalize(JsonObject root, string stage, string? currentBehavior)
     {
         NormalizeNumber(root, "confidence", asInteger: false);
         NormalizeNumber(root, "uncertainty", asInteger: false);
@@ -235,6 +237,42 @@ public sealed class ModelAdapter(Step step, HttpClient http)
         if (root["final_action"] is JsonArray actions && actions.Count == 1 &&
             actions[0] is JsonValue actionValue && actionValue.TryGetValue<string>(out var actionName))
             root["final_action"] = actionName;
+
+        // Providers occasionally return the next-step request together with
+        // the action that should be executed. These fields are alternatives in
+        // the protocol. Resolve the harmless ambiguity at the adapter seam so
+        // a useful answer is not discarded and retried six times:
+        // - a concrete write wins over a read/request;
+        // - a read wins over a request for the other motive.
+        // This does not invent an action; it only removes an already supplied
+        // competing alternative before the normal validator runs.
+        if (stage == "choose")
+        {
+            if (root["final_action"] != null)
+            {
+                root.Remove("observation");
+                root.Remove("requested_role");
+            }
+            else if (root["observation"] != null)
+            {
+                root.Remove("requested_role");
+            }
+        }
+        else if (stage == "debate" && root["final_action"] != null)
+        {
+            root.Remove("observation");
+        }
+
+        // A final write without scheduling metadata is still unambiguous. Keep
+        // the agent's current behavior and use a short ordinary wake delay so
+        // the answer can be executed and the session can complete.
+        if (root["final_action"] != null && stage is ("choose" or "final" or "debate"))
+        {
+            root["behavior"] ??= currentBehavior ?? "idle";
+            if (root["behavior"]?.ToString() is not ("left" or "deleted"))
+                root["next_seconds"] ??= 300;
+        }
+
         if (root["arguments"] is not null and not JsonObject)
         {
             if (root["arguments"] is JsonValue argumentValue &&
