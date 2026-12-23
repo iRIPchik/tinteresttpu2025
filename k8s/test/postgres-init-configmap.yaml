@@ -8,5 +8,3 @@ data:
     CREATE DATABASE tinterest_messenger;
   02-create-notifications-db.sql: |
     CREATE DATABASE tinterest_notifications;
-
-

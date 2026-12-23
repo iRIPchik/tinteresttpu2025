@@ -64,6 +64,18 @@ public sealed partial class SimulationSliceTests : IClassFixture<SimulationDb>, 
     }
     async Task<Lease> Claim(Guid run) => Assert.IsType<Lease>(await queue.Claim(run, 10));
 
+    // These scenarios exercise pause/resume, independently of the live provider retry policy.
+    async Task<Guid> CreateRunWithFiveRetries()
+    {
+        var id = await store.Create(config);
+        await using var db = store.Open();
+        var run = await db.Runs.SingleAsync(r => r.RunId == id);
+        var manifest = Wire.Read<Manifest>(run.ManifestJson);
+        run.ManifestJson = Wire.Json(manifest with { RetryCount = 5 });
+        await db.SaveChangesAsync();
+        return id;
+    }
+
     [Fact]
     public async Task Interactive_queue_payload_wins_over_overdue_routine_work()
     {
@@ -120,7 +132,7 @@ public sealed partial class SimulationSliceTests : IClassFixture<SimulationDb>, 
     public async Task Provider_failure_six_attempts_then_resume_same_session()
     {
         site.Mode = "provider_error";
-        var run = await store.Create(config);
+        var run = await CreateRunWithFiveRetries();
         var lease = await Claim(run);
         var failure = await Assert.ThrowsAsync<StopStepException>(() => controller.Handle(lease));
         await queue.Interrupt(lease, failure);
@@ -306,7 +318,7 @@ public sealed partial class SimulationSliceTests : IClassFixture<SimulationDb>, 
     public async Task Pause_after_views_rebuilds_local_refs_without_duplicate_site_writes()
     {
         site.BreakAfterViews = true;
-        var run = await store.Create(config);
+        var run = await CreateRunWithFiveRetries();
         var lease = await Claim(run);
         var failure = await Assert.ThrowsAsync<StopStepException>(() => controller.Handle(lease));
         Assert.Equal(4, site.Views);

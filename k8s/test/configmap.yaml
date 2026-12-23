@@ -16,5 +16,3 @@ data:
   # authentication limiter high enough for that controlled seed/run burst.
   RateLimiting__AuthPermitLimit: "300"
   RateLimiting__AuthWindowSeconds: "60"
-
-

@@ -96,6 +96,41 @@
       "value": null,
       "min": 0,
       "max": 1
+    },
+    "motivation.approach": {
+      "value": null,
+      "min": 0,
+      "max": 1
+    },
+    "motivation.avoidance": {
+      "value": null,
+      "min": 0,
+      "max": 1
+    },
+    "exploration_drive": {
+      "value": null,
+      "min": 0,
+      "max": 1
+    },
+    "search_persistence": {
+      "value": null,
+      "min": 0,
+      "max": 1
+    },
+    "social_reward": {
+      "value": null,
+      "min": 0,
+      "max": 1
+    },
+    "social_threat": {
+      "value": null,
+      "min": 0,
+      "max": 1
+    },
+    "platform.familiarity": {
+      "value": null,
+      "min": 0,
+      "max": 1
     }
   },
   "diminishing_power": null,

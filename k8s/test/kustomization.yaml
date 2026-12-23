@@ -10,5 +10,3 @@ resources:
   - frontend.yaml
   - simulation-db.yaml
   - simulation-worker.yaml
-
-

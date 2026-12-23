@@ -14,7 +14,16 @@ T-Interest — корпоративное приложение для знако
 
 ## Инструкция по запуску
 
-Для запуска с нуля нужны Docker Desktop, Docker Compose, Node.js 20+ и .NET SDK 9 (последние два нужны для запуска без контейнеров). Из корня репозитория выполните:
+**Готовая демоверсия.** Достаточно Docker Desktop с Linux-контейнерами и Docker Compose. Скачайте [архив образов из CodeLab](https://codelab.tpu.ru/epb4/tinteresttpu2025/-/raw/main/BUILD/tinterest-images.tar) в папку `BUILD`, если его там ещё нет. Сохраните рядом файл Compose и папку `db-init`. Из корня репозитория выполните:
+
+```powershell
+docker load -i BUILD/tinterest-images.tar
+docker compose -f BUILD/docker-compose.images.yml up -d
+```
+
+Откройте [приложение](http://localhost:3000) и [локальную почту для подтверждения регистрации](http://localhost:8025). Для проверки взаимной симпатии и чата создайте две учётные записи в разных браузерах и заполните обе анкеты. [Проверка архива и остановка демоверсии](BUILD/README.md).
+
+**Запуск из исходников.** Вместо готовой сборки можно запустить стек для разработки. Из корня репозитория выполните:
 
 ```powershell
 docker compose build
@@ -57,7 +66,7 @@ docker compose up -d
 | Файл или папка | Содержимое |
 | --- | --- |
 | [README.md](README.md) | Описание, команда, запуск и критический пользовательский путь |
-| [BUILD/](BUILD/) | Production Docker-сборка, архив образов и инструкция запуска |
+| [BUILD/](BUILD/) | Инструкция запуска, Docker Compose и контрольная сумма. Архив образов хранится в CodeLab через Git LFS |
 | [TESTS/](TESTS/) | Отчёт автотестов критического пути и подтверждение CI |
 | [API.md](API.md) | Индекс HTTP API, правила авторизации и ссылки на Swagger |
 | [PRESENTATION.pptx](PRESENTATION.pptx) | Готовая презентация проекта |

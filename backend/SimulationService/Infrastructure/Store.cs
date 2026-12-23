@@ -8,7 +8,7 @@ using System.Text.Json.Nodes;
 namespace SimulationService.Infrastructure;
 
 public sealed record Manifest(string Id, Experiment Config, Dictionary<string, string> Arguments,
-    string ClockMode = "real_time", int RetryCount = 5, string SchemaVersion = "1");
+    string ClockMode = "real_time", int RetryCount = 1_000_000, string SchemaVersion = "1");
 public sealed class StopStepException : Exception;
 public sealed record Lease(Guid RunId, Guid AgentId, Guid TaskId, string Owner);
 

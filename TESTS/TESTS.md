@@ -15,20 +15,32 @@
 
 Критический путь проверяется набором интеграционных тестов backend и UI-тестами frontend. Тесты работают на изолированных базах и тестовых контейнерах, поэтому не используют публичные аккаунты и реальные пользовательские данные.
 
-## Запущенные проверки
+## Проверки от 23 декабря 2026 года
 
 | Команда | Результат |
 | --- | --- |
-| `dotnet test backend/TInterestAPI/TInterestAPI.sln --configuration Release --verbosity normal` | **150 пройдено, 0 ошибок** |
+| `dotnet test backend/TInterestAPI/TInterestAPI.sln -c Release --no-restore` после восстановления зависимостей | **158 пройдено, 0 ошибок**, включая 38 проверок SimulationService |
 | `npm test -- --watchAll=false --runInBand` из `frontend/` | **16 пройдено, 0 ошибок** |
-| `npm run build` из `frontend/` | **Production bundle собран успешно** |
-| `dotnet test backend/TInterestAPI.Tests/TInterestAPI.Tests.csproj --filter FullyQualifiedName~SimulationService` | **30 пройдено, 0 ошибок** |
+| `npm run build` при сборке Docker-образа клиента | Собран production bundle |
+| `docker load` и запуск `BUILD/docker-compose.images.yml` с пустыми томами | Запустились 7 контейнеров, открылись клиент и MailHog, все 4 API вернули `Healthy` на `/health/ready` |
+
+Примеры тестов из итогового прогона:
+
+| Тест | Что проверяет | Результат |
+| --- | --- | --- |
+| `GetBatch_ReturnsUniqueCandidatesWithinRequestedBound` | Лента выдаёт уникальные карточки в пределах заданного количества | Пройден |
+| `Isolated_site_match_chat_and_notification_roundtrip` | Вход, просмотр анкет, взаимная симпатия, чат, сообщения и уведомления | Пройден |
+| `MarkMessagesAsRead_UsesSetBasedUpdate` | Отметка сообщений прочитанными | Пройден |
+| `Provider_failure_six_attempts_then_resume_same_session` | Пауза при исчерпании пяти повторов в тестовой конфигурации и продолжение сессии | Пройден |
+| `Pause_after_views_rebuilds_local_refs_without_duplicate_site_writes` | При возобновлении действия на сайте не дублируются | Пройден |
+| `ProfileCardLike.test.js` | Работа симпатий в карточке профиля | Пройден |
+| `MessageAttachments.test.js` | Вложения в чате | Пройден |
 
 Backend-набор включает интеграционные проверки регистрации, анкеты, рекомендаций, просмотра профиля, симпатий, взаимного интереса, чатов, сообщений, уведомлений, миграций, ограничений доступа, хранилища и критических сценариев SimulationService. Frontend-набор проверяет карточки ленты, действия симпатии, чат и работу интерфейсных компонентов.
 
 ## Общий результат
 
-**Все запущенные тесты успешно пройдены.** Ошибок критического пути не обнаружено.
+**Итоговый прогон: 174 теста пройдено, 0 ошибок, 0 пропущено.** Интеграционные и компонентные проверки охватывают отдельные этапы пользовательского пути. Запуск сборки проверен отдельно.
 
 В выводе сборки есть предупреждения NuGet о версии `Microsoft.AspNetCore.SignalR.StackExchangeRedis`; они не привели к ошибкам компиляции или тестирования.
 

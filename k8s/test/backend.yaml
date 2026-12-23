@@ -327,5 +327,3 @@ spec:
     - name: http
       port: 7034
       targetPort: 7034
-
-
